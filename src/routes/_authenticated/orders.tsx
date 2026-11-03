@@ -1,0 +1,424 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { MobileCards, CardItem, CardHead, CardField, CardValues, CardValue, AccordionCard, AccordionList, DetailGrid, EmptyState, ListToolbar, StatusPill } from "@/components/data-cards";
+import { Label } from "@/components/ui/label";
+import { ClipboardList, Plus, Trash2, Upload } from "lucide-react";
+import { OrdersImport } from "@/components/orders-import";
+import { PartyQuickAdd } from "@/components/party-quick-add";
+import { OrderReturnReceive } from "@/components/order-return-receive";
+import { toast } from "sonner";
+import { fmtEGP, fmtDate } from "@/lib/dafter";
+import {
+  ORDER_STATUS, RETURN_STATE, SETTLE_STATUS, dafterRpc, newKey, selectCls, useAgents, useBeneficiaryList, useOrders, useProductList, useProductNames, useProgress, useRefreshAll, useZones, type Order,
+} from "@/lib/delivery";
+
+export const Route = createFileRoute("/_authenticated/orders")({
+  head: () => ({
+    meta: [
+      { title: "الطلبات | dafter" },
+      { name: "description", content: "إنشاء ومتابعة الطلبات: الإسناد، التأجيل، التسليم الكلي والجزئي." },
+      { property: "og:title", content: "الطلبات | dafter" },
+      { property: "og:description", content: "إنشاء ومتابعة الطلبات وحالاتها التشغيلية." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: OrdersPage,
+});
+
+type Line = { product_id: string; quantity: string; unit_price: string };
+
+function OrdersPage() {
+  const { data: orders } = useOrders();
+  const { data: agents } = useAgents();
+  const { data: zones } = useZones();
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [agentF, setAgentF] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [actOrder, setActOrder] = useState<Order | null>(null);
+  const [deliverOrder, setDeliverOrder] = useState<Order | null>(null);
+  const [recv, setRecv] = useState<{ order: Order; mode: "full" | "partial" } | null>(null);
+
+  const filtered = (orders ?? []).filter((o) => {
+    if (status === "due" ? o.settlement_status !== "due" : status === "closed" ? o.settlement_status !== "closed" : status && o.status !== status) return false;
+    if (agentF && o.agent_id !== agentF) return false;
+    if (q.trim() && !`${o.order_no} ${o.beneficiaries?.name ?? ""} ${o.delivery_zones?.name ?? ""} ${o.agents?.name ?? ""}`.includes(q.trim())) return false;
+    return true;
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">الطلبات</h1>
+        <div className="flex gap-2"><Button variant="outline" onClick={() => setImportOpen(true)}><Upload className="ml-1 h-4 w-4" />استيراد</Button><Button onClick={() => setCreateOpen(true)}><Plus className="ml-1 h-4 w-4" />طلب جديد</Button></div>
+      </div>
+      <ListToolbar
+        search={q}
+        onSearch={setQ}
+        placeholder="بحث برقم الطلب أو المستفيد أو المنطقة أو المندوب"
+        filterCount={[status, agentF].filter(Boolean).length}
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen((v) => !v)}
+        resultCount={filtered.length}
+        onClear={() => { setStatus(""); setAgentF(""); setQ(""); }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5"><Label>الحالة</Label>
+            <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="">كل الحالات</option>
+              {Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <option value="due">مستحق للتقفيل</option><option value="closed">مغلق / تمت تسويته</option>
+            </select></div>
+          <div className="space-y-1.5"><Label>المندوب</Label>
+            <select className={selectCls} value={agentF} onChange={(e) => setAgentF(e.target.value)}>
+              <option value="">كل المناديب</option>
+              {(agents ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select></div>
+        </div>
+      </ListToolbar>
+      {!orders ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">جاري التحميل...</p>
+      ) : !filtered.length ? (
+        <EmptyState title={orders.length ? "لا توجد طلبات مطابقة" : "لا توجد طلبات بعد"} hint={orders.length ? "جرّب تعديل البحث أو مسح الفلاتر." : "اضغط «طلب جديد» أو «استيراد» للبدء."} />
+      ) : (
+        <AccordionList>
+          {filtered.map((o) => (
+            <AccordionCard
+              key={o.id}
+              icon={<ClipboardList className="size-4" />}
+              title={`#${o.order_no} · ${o.beneficiaries?.name ?? "—"}`}
+              subtitle={`${fmtDate(o.occurred_at)} · ${o.delivery_zones?.name ?? "—"}`}
+              badge={<StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill>}
+              value={fmtEGP(o.total_amount)}
+              actions={
+                <>
+                  <Button size="sm" variant="outline" onClick={() => setActOrder(o)}>إجراء</Button>
+                  {["received", "partially_delivered", "returned_partial"].includes(o.status) && (
+                    <Button size="sm" onClick={() => setDeliverOrder(o)}>تسليم</Button>
+                  )}
+                </>
+              }
+            >
+              <DetailGrid>
+                <CardField label="المستفيد">{o.beneficiaries?.name}</CardField>
+                <CardField label="المنطقة">{o.delivery_zones?.name}</CardField>
+                <CardField label="المندوب">{o.agents?.name ?? "—"}</CardField>
+                <CardField label="الإجمالي">{fmtEGP(o.total_amount)}</CardField>
+                <CardField label="الحالة">
+                  {ORDER_STATUS[o.status]}{o.is_postponed && o.status !== "postponed" ? " · مؤجل" : ""}
+                  {o.return_state && o.return_state !== "none" ? <span className="block text-xs text-destructive">{RETURN_STATE[o.return_state]}</span> : null}
+                </CardField>
+                <CardField label="التقفيل">{SETTLE_STATUS[o.settlement_status]}</CardField>
+              </DetailGrid>
+            </AccordionCard>
+          ))}
+        </AccordionList>
+      )}
+
+      <OrdersImport open={importOpen} onClose={() => setImportOpen(false)} />
+      <CreateOrder open={createOpen} onClose={() => setCreateOpen(false)} zones={zones ?? []} />
+      <OrderActions order={actOrder} onClose={() => setActOrder(null)} agents={agents ?? []} onDeliver={setDeliverOrder} onReceive={(o, m) => setRecv({ order: o, mode: m })} />
+      <Deliver order={deliverOrder} onClose={() => setDeliverOrder(null)} />
+      <OrderReturnReceive order={recv?.order ?? null} mode={recv?.mode ?? "full"} onClose={() => setRecv(null)} />
+    </div>
+  );
+}
+
+function CreateOrder({ open, onClose, zones }: { open: boolean; onClose: () => void; zones: { id: string; name: string; is_active: boolean }[] }) {
+  const { data: products } = useProductList();
+  const refresh = useRefreshAll();
+  const [custName, setCustName] = useState("");
+  const [custPhone, setCustPhone] = useState("");
+  const [zone, setZone] = useState("");
+  const [address, setAddress] = useState("");
+  const [notes, setNotes] = useState("");
+  const [lines, setLines] = useState<Line[]>([{ product_id: "", quantity: "1", unit_price: "" }]);
+  const [busy, setBusy] = useState(false);
+  const keyRef = useRef(newKey());
+  const total = lines.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unit_price || 0), 0);
+
+  function setLine(i: number, patch: Partial<Line>) {
+    setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  }
+  async function submit() {
+    if (!custName.trim()) { toast.error("اكتب اسم العميل"); return; }
+    if (!zone) { toast.error("اختار منطقة التوصيل"); return; }
+    const items = lines.filter((l) => l.product_id);
+    if (!items.length) { toast.error("أضف منتجًا واحدًا على الأقل"); return; }
+    for (const l of items) {
+      if (!(Number(l.quantity) > 0)) { toast.error("الكمية لازم تكون أكبر من صفر"); return; }
+      if (l.unit_price === "" || Number(l.unit_price) < 0) { toast.error("السعر غير صحيح"); return; }
+    }
+    setBusy(true);
+    try {
+      await dafterRpc("dafter_create_order", {
+        p_beneficiary_id: null, p_customer_name: custName.trim(), p_customer_phone: custPhone.trim() || null, p_zone_id: zone, p_idempotency_key: keyRef.current, p_address: address || null, p_notes: notes || null,
+        p_items: items.map((l) => ({ product_id: l.product_id, quantity: Number(l.quantity), unit_price: Number(l.unit_price) })),
+      });
+      toast.success("تم إنشاء الطلب");
+      keyRef.current = newKey();
+      setCustName(""); setCustPhone(""); setZone(""); setAddress(""); setNotes(""); setLines([{ product_id: "", quantity: "1", unit_price: "" }]);
+      refresh(); onClose();
+    } catch { /* toast */ } finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader><DialogTitle>طلب جديد</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2">
+              <div><Label>اسم العميل</Label><Input value={custName} onChange={(e) => setCustName(e.target.value)} /></div>
+              <div><Label>الهاتف</Label><Input dir="ltr" value={custPhone} onChange={(e) => setCustPhone(e.target.value)} /></div></div>
+            <div><Label>منطقة التوصيل</Label>
+              <select className={selectCls} value={zone} onChange={(e) => setZone(e.target.value)}>
+                <option value="">اختار</option>{zones.filter((z) => z.is_active).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </select></div>
+          </div>
+          <Input placeholder="العنوان" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <div className="space-y-2">
+            <Label>المنتجات (أضف سطرًا مستقلًا لكل سعر مختلف — مثل 3×500 و2×450)</Label>
+            {lines.map((l, i) => (
+              <div key={i} className="grid grid-cols-12 gap-2">
+                <select className={`${selectCls} col-span-5`} value={l.product_id}
+                  onChange={(e) => { const p = products?.find((x) => x.id === e.target.value); setLine(i, { product_id: e.target.value, unit_price: l.unit_price || String(p?.sale_price ?? "") }); }}>
+                  <option value="">المنتج</option>{(products ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <Input className="col-span-2" type="number" min={0} placeholder="الكمية" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
+                <Input className="col-span-3" type="number" min={0} placeholder="سعر القطعة" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} />
+                <Button className="col-span-2" variant="ghost" size="icon" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" onClick={() => setLines([...lines, { product_id: "", quantity: "1", unit_price: "" }])}><Plus className="ml-1 h-4 w-4" />سطر</Button>
+          </div>
+          <Input placeholder="ملاحظات" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <p className="font-bold">الإجمالي: {fmtEGP(total)}</p>
+          <Button disabled={busy} onClick={submit} className="w-full">اعتماد الطلب</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const STATUS_CHOICES: { v: string; label: string }[] = [
+  { v: "deliver", label: "تسليم (كلي أو جزئي)" },
+  { v: "postpone", label: "مؤجل" },
+  { v: "pending_full", label: "مرتجع لم يتم استلامه" },
+  { v: "pending_partial", label: "مرتجع جزئي لم يتم استلامه" },
+  { v: "recv_full", label: "تم استلام المرتجع (كلي)" },
+  { v: "recv_partial", label: "تم استلام المرتجع الجزئي" },
+  { v: "none", label: "إزالة علامة المرتجع" },
+];
+
+function StatusChanger({ order, onDeliver, onDone, onReceive }: { order: Order; onDeliver: () => void; onDone: () => void; onReceive: (m: "full" | "partial") => void }) {
+  const refresh = useRefreshAll();
+  const [choice, setChoice] = useState("");
+  const [reason, setReason] = useState("");
+  const [until, setUntil] = useState("");
+  const [busy, setBusy] = useState(false);
+  const inCustody = !["new", "postponed", "assigned", "cancelled", "returned_full"].includes(order.status);
+  const choices = STATUS_CHOICES.filter((c) => {
+    if (c.v === "postpone") return true;
+    if (!inCustody) return false;
+    if (c.v === "deliver") return ["received", "partially_delivered", "returned_partial"].includes(order.status);
+    if (c.v === "none") return !!order.return_state && order.return_state !== "none";
+    return true;
+  });
+  async function apply() {
+    if (!choice) { toast.error("اختار الحالة الجديدة"); return; }
+    if (choice === "deliver") { onDeliver(); return; }
+    if (choice === "recv_full" || choice === "recv_partial") { onReceive(choice === "recv_full" ? "full" : "partial"); return; }
+    setBusy(true);
+    try {
+      if (choice === "postpone") await dafterRpc("dafter_order_action", { p_order_id: order.id, p_action: "postpone", p_agent_id: null, p_postponed_until: until || null });
+      else await dafterRpc("dafter_set_return_state", { p_order_id: order.id, p_state: choice, p_reason: reason || null });
+      toast.success("تم تحديث الحالة"); refresh(); onDone();
+    } catch { /* toast */ } finally { setBusy(false); }
+  }
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <Label>تعديل الحالة</Label>
+      <div className="flex flex-wrap gap-2 text-xs">
+        <span className="rounded bg-secondary px-2 py-1">التشغيل: {ORDER_STATUS[order.status]}</span>
+        {order.is_postponed && <span className="rounded bg-secondary px-2 py-1">مؤجل{order.postponed_until ? ` حتى ${order.postponed_until}` : ""}</span>}
+        <span className={`rounded px-2 py-1 ${order.return_state && order.return_state !== "none" ? "bg-destructive/10 text-destructive" : "bg-secondary"}`}>المرتجع: {order.return_state && order.return_state !== "none" ? RETURN_STATE[order.return_state] : "لا يوجد"}</span>
+        <span className="rounded bg-secondary px-2 py-1">التسوية: {SETTLE_STATUS[order.settlement_status]}</span>
+      </div>
+      <select className={selectCls} value={choice} onChange={(e) => setChoice(e.target.value)}>
+        <option value="">اختار الحالة الجديدة</option>
+        {choices.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
+      </select>
+      {choice === "postpone" && <Input type="date" value={until} onChange={(e) => setUntil(e.target.value)} />}
+      {["pending_full", "pending_partial", "none"].includes(choice) && <Input placeholder="سبب التغيير (اختياري)" value={reason} onChange={(e) => setReason(e.target.value)} />}
+      <Button size="sm" disabled={busy || !choice} onClick={apply}>تطبيق</Button>
+      {!inCustody && <p className="text-xs text-muted-foreground">حالات التسليم والمرتجع تتاح بعد استلام المندوب للطلب.</p>}
+    </div>
+  );
+}
+
+type Hist = { id: string; created_at: string; old_status: string | null; new_status: string; old_settlement: string | null; new_settlement: string | null; old_return_state: string | null; new_return_state: string | null; reason: string | null; source: string; changed_by: string | null; user_id: string };
+const SOURCE: Record<string, string> = { create_order: "إنشاء الطلب", system: "النظام", manual_return_state: "يدوي", return_received: "استلام مرتجع", order_action: "إجراء على الطلب", delivery: "تسليم", receipt: "استلام", closing: "تقفيل", return: "مرتجع" };
+
+function StatusHistory({ orderId }: { orderId: string }) {
+  const { data } = useQuery({
+    queryKey: ["order_status_history", orderId],
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any).from("order_status_history").select("*").eq("order_id", orderId).order("created_at", { ascending: false });
+      if (error) throw error;
+      const rows = (data ?? []) as Hist[];
+      const ids = [...new Set(rows.map((r) => r.changed_by ?? r.user_id).filter(Boolean))];
+      const names = new Map<string, string>();
+      if (ids.length) {
+        const { data: ps } = await supabase.from("profiles").select("id, full_name, email").in("id", ids);
+        for (const p of ps ?? []) names.set(p.id, p.full_name || p.email || "");
+      }
+      return rows.map((r) => ({ ...r, who: names.get(r.changed_by ?? r.user_id) ?? "" }));
+    },
+  });
+  const desc = (h: Hist) => {
+    const parts: string[] = [];
+    if (h.old_status !== h.new_status) parts.push(`${h.old_status ? ORDER_STATUS[h.old_status] : "—"} ← ${ORDER_STATUS[h.new_status]}`);
+    if (h.old_settlement !== h.new_settlement && h.new_settlement) parts.push(`التسوية: ${SETTLE_STATUS[h.new_settlement]}`);
+    if ((h.old_return_state ?? "none") !== (h.new_return_state ?? "none")) parts.push(h.new_return_state && h.new_return_state !== "none" ? (RETURN_STATE[h.new_return_state] ?? h.new_return_state) : "إزالة علامة المرتجع");
+    return parts.join(" · ") || "—";
+  };
+  return (
+    <div className="space-y-1">
+      <Label>سجل الحالات</Label>
+      <div className="max-h-48 space-y-1 overflow-y-auto text-sm">
+        {(data ?? []).map((h) => (
+          <div key={h.id} className="rounded border p-2">
+            <p>{desc(h)}</p>
+            <p className="text-xs text-muted-foreground">{fmtDate(h.created_at)} · {SOURCE[h.source] ?? h.source}{h.who ? ` · ${h.who}` : ""}{h.reason ? ` · ${h.reason}` : ""}</p>
+          </div>
+        ))}
+        {!data?.length && <p className="text-muted-foreground">لا يوجد سجل</p>}
+      </div>
+    </div>
+  );
+}
+
+function OrderActions({ order, onClose, agents, onDeliver, onReceive }: { order: Order | null; onClose: () => void; agents: { id: string; name: string; is_active: boolean }[]; onDeliver: (o: Order) => void; onReceive: (o: Order, m: "full" | "partial") => void }) {
+  const refresh = useRefreshAll();
+  const [agent, setAgent] = useState("");
+  const [until, setUntil] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { data: prog } = useProgress(order ? [order.id] : []);
+  const { data: pnames } = useProductNames();
+
+  async function act(action: string) {
+    if (!order) return;
+    if (action === "assign" && !agent) { toast.error("اختار المندوب"); return; }
+    if (action === "cancel" && !confirm("تأكيد إلغاء الطلب؟")) return;
+    setBusy(true);
+    try {
+      await dafterRpc("dafter_order_action", { p_order_id: order.id, p_action: action, p_agent_id: agent || null, p_postponed_until: until || null });
+      toast.success("تم");
+      refresh(); onClose();
+    } catch { /* toast */ } finally { setBusy(false); }
+  }
+  const pre = order && ["new", "postponed", "assigned"].includes(order.status);
+  return (
+    <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>طلب #{order?.order_no} — {order && ORDER_STATUS[order.status]}</DialogTitle></DialogHeader>
+        {order && (
+          <div className="space-y-4">
+            <MobileCards>
+              {(prog ?? []).map((p) => (
+                <CardItem key={p.order_item_id}>
+                  <CardHead title={pnames?.get(p.product_id)?.name ?? "—"} subtitle={fmtEGP(p.unit_price)} />
+                  <CardValues>
+                    <CardValue label="كمية">{p.quantity}</CardValue>
+                    <CardValue label="مستلم">{p.received_qty}</CardValue>
+                    <CardValue label="مسلّم">{p.delivered_qty}</CardValue>
+                    <CardValue label="مرتجع">{Number(p.returned_custody_qty) + Number(p.returned_delivered_qty)}</CardValue>
+                  </CardValues>
+                </CardItem>
+              ))}
+            </MobileCards>
+            {pre && (
+              <div className="flex gap-2">
+                <select className={selectCls} value={agent} onChange={(e) => setAgent(e.target.value)}>
+                  <option value="">اختار المندوب/الشركة</option>{agents.filter((a) => a.is_active).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+                <Button disabled={busy} onClick={() => act("assign")}>إسناد</Button>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Input type="date" className="w-44" value={until} onChange={(e) => setUntil(e.target.value)} />
+              <Button variant="outline" disabled={busy} onClick={() => act("postpone")}>تأجيل</Button>
+              {order.is_postponed && <Button variant="outline" disabled={busy} onClick={() => act("unpostpone")}>إلغاء التأجيل</Button>}
+            </div>
+            {pre && (
+              <div className="flex gap-2">
+                {order.agent_id && <Button variant="outline" disabled={busy} onClick={() => act("unassign")}>إلغاء الإسناد</Button>}
+                <Button variant="destructive" disabled={busy} onClick={() => act("cancel")}>إلغاء الطلب</Button>
+              </div>
+            )}
+            <StatusChanger order={order} onDeliver={() => { onDeliver(order); onClose(); }} onDone={onClose} onReceive={(m) => { onReceive(order, m); onClose(); }} />
+            <StatusHistory orderId={order.id} />
+            <p className="text-xs text-muted-foreground">الاستلام من صفحة «الاستلام»، والمرتجع والتقفيل من صفحة المندوب/شركة الشحن.</p>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Deliver({ order, onClose }: { order: Order | null; onClose: () => void }) {
+  const refresh = useRefreshAll();
+  const { data: prog } = useProgress(order ? [order.id] : []);
+  const { data: pnames } = useProductNames();
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const keyRef = useRef(newKey());
+  const rows = useMemo(() => (prog ?? []).map((p) => ({ ...p, avail: Number(p.received_qty) - Number(p.delivered_qty) - Number(p.returned_custody_qty) })).filter((p) => p.avail > 0), [prog]);
+
+  async function submit(all: boolean) {
+    if (!order) return;
+    const items = all ? [] : rows.map((r) => ({ order_item_id: r.order_item_id, quantity: Number(qty[r.order_item_id] || 0) })).filter((i) => i.quantity > 0);
+    if (!all && !items.length) { toast.error("حدد كمية واحدة على الأقل"); return; }
+    for (const i of items) { const r = rows.find((x) => x.order_item_id === i.order_item_id)!; if (i.quantity > r.avail) { toast.error("الكمية أكبر من المتاح بعهدة المندوب"); return; } }
+    setBusy(true);
+    try {
+      await dafterRpc("dafter_record_delivery", { p_order_id: order.id, p_items: items, p_idempotency_key: keyRef.current, p_notes: null });
+      toast.success("تم تسجيل التسليم");
+      keyRef.current = newKey(); setQty({});
+      refresh(); onClose();
+    } catch { /* toast */ } finally { setBusy(false); }
+  }
+  return (
+    <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>تسليم طلب #{order?.order_no}</DialogTitle></DialogHeader>
+        <MobileCards>
+          {rows.map((r) => (
+            <CardItem key={r.order_item_id}>
+              <CardHead title={pnames?.get(r.product_id)?.name ?? "—"} subtitle={fmtEGP(r.unit_price)} />
+              <CardField label="المتاح">{r.avail}</CardField>
+              <CardField label="المسلّم الآن">
+                <Input type="number" min={0} max={r.avail} value={qty[r.order_item_id] ?? ""} onChange={(e) => setQty({ ...qty, [r.order_item_id]: e.target.value })} />
+              </CardField>
+            </CardItem>
+          ))}
+        </MobileCards>
+        <div className="flex gap-2">
+          <Button disabled={busy} onClick={() => submit(true)}>تسليم الكل</Button>
+          <Button variant="outline" disabled={busy} onClick={() => submit(false)}>تسليم جزئي بالكميات</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

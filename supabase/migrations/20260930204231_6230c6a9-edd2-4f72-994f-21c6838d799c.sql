@@ -1,0 +1,1 @@
+ALTER TYPE public.party_effect_kind ADD VALUE IF NOT EXISTS 'advance_receivable';

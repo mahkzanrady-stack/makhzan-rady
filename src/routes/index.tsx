@@ -1,24 +1,46 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/brand-logo";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Dafter | حسابات ومخازن ببساطة" },
+      { name: "description", content: "Dafter لإدارة الحسابات والمخازن والطلبات بسهولة." },
+      { property: "og:title", content: "Dafter | حسابات ومخازن ببساطة" },
+      { property: "og:description", content: "سجّل الدخول أو أنشئ حسابًا جديدًا للبدء." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const navigate = useNavigate();
+  // Installed app opens on "/": send signed-in users straight to their dashboard.
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) navigate({ to: "/dashboard", replace: true });
+    });
+  }, [navigate]);
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center">
+      <BrandLogo className="w-56 sm:w-64" />
+      <h1 className="sr-only">Dafter</h1>
+      <p className="mt-3 max-w-md text-muted-foreground">
+        مرحبًا بك! سجّل الدخول إلى حسابك أو أنشئ حسابًا جديدًا للبدء.
+      </p>
+      <div className="mt-8 flex gap-3">
+        <Button asChild>
+          <Link to="/auth">تسجيل الدخول</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/auth">إنشاء حساب</Link>
+        </Button>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.dafter_closing_detail(uuid) FROM PUBLIC, anon;

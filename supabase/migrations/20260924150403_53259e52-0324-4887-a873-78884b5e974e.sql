@@ -1,0 +1,2 @@
+REVOKE EXECUTE ON FUNCTION public.dafter_create_return(uuid, public.return_source, jsonb, text, numeric, numeric, text, numeric) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.dafter_create_return(uuid, public.return_source, jsonb, text, numeric, numeric, text, numeric) TO authenticated;

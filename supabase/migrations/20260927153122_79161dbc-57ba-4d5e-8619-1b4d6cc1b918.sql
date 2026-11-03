@@ -1,0 +1,1 @@
+ALTER VIEW public.agent_balances SET (security_invoker = true);
