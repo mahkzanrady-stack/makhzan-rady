@@ -13,10 +13,7 @@ import {
   Truck,
   PackageCheck,
   Undo2,
-  Cable,
-  Blocks,
   RefreshCw,
-  KeyRound,
   UsersRound,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -56,8 +53,6 @@ const NAV = [
   { to: "/products", label: "المنتجات", icon: Boxes },
   { to: "/suppliers", label: "الموردون", icon: Users },
   { to: "/chat", label: "محادثة ذكية", icon: MessageSquare },
-  { to: "/settings/integrations", label: "التكاملات", icon: Blocks },
-  { to: "/settings/api", label: "الاتصال بالـ API", icon: Cable },
 ] as const;
 
 function AuthenticatedLayout() {
@@ -124,10 +119,7 @@ function AuthenticatedLayout() {
       {[
         ...NAV,
         ...(isAdmin
-          ? [
-              { to: "/settings/users" as const, label: "المستخدمون", icon: UsersRound },
-              { to: "/settings/oauth" as const, label: "بيانات استقبال OAuth", icon: KeyRound },
-            ]
+          ? [{ to: "/settings/users" as const, label: "المستخدمون", icon: UsersRound }]
           : []),
       ].map((item) => (
         <Link
