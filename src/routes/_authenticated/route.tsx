@@ -15,6 +15,7 @@ import {
   Undo2,
   RefreshCw,
   UsersRound,
+  Link2,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -53,6 +54,7 @@ const NAV = [
   { to: "/products", label: "المنتجات", icon: Boxes },
   { to: "/suppliers", label: "الموردون", icon: Users },
   { to: "/chat", label: "محادثة ذكية", icon: MessageSquare },
+  { to: "/settings/integrations", label: "التطبيقات المرتبطة", icon: Link2 },
 ] as const;
 
 function AuthenticatedLayout() {

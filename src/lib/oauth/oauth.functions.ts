@@ -1,0 +1,104 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAdmin } from "@/lib/admin/admin.functions";
+
+const authorizationSchema = z.object({
+  client_id: z.string().min(8).max(200),
+  redirect_uri: z.string().min(1).max(2048),
+  response_type: z.literal("code"),
+  scope: z.string().max(500).optional(),
+  state: z.string().regex(/^[A-Za-z0-9._~-]{32,200}$/),
+  code_challenge: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  code_challenge_method: z.literal("S256"),
+});
+
+function mapAuthorizationInput(data: z.infer<typeof authorizationSchema>) {
+  return {
+    clientId: data.client_id,
+    redirectUri: data.redirect_uri,
+    responseType: data.response_type,
+    scope: data.scope,
+    state: data.state,
+    codeChallenge: data.code_challenge,
+    codeChallengeMethod: data.code_challenge_method,
+  };
+}
+
+export const getOAuthAuthorizationInfoFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => authorizationSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { getAuthorizationDetails } = await import("./provider.server");
+    return getAuthorizationDetails(mapAuthorizationInput(data));
+  });
+
+export const approveOAuthAuthorizationFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => authorizationSchema.parse(input))
+  .handler(async ({ context, data }) => {
+    const { createAuthorizationCode } = await import("./provider.server");
+    return createAuthorizationCode({ userId: context.userId, ...mapAuthorizationInput(data) });
+  });
+
+export const denyOAuthAuthorizationFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => authorizationSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { denyAuthorization } = await import("./provider.server");
+    return denyAuthorization(mapAuthorizationInput(data));
+  });
+
+export const getMyModratorConnectionFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { readMyModratorConnection } = await import("./modrator-client.server");
+    return readMyModratorConnection(context.userId);
+  });
+
+export const beginModratorConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { beginModratorConnection } = await import("./modrator-client.server");
+    return beginModratorConnection(context.userId);
+  });
+
+export const completeModratorConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({ code: z.string().min(1).max(2048), state: z.string().min(40).max(200) })
+      .parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { completeModratorConnection } = await import("./modrator-client.server");
+    return completeModratorConnection(context.userId, data.code, data.state);
+  });
+
+export const refreshModratorConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { refreshModratorConnection } = await import("./modrator-client.server");
+    return refreshModratorConnection(context.userId);
+  });
+
+export const disconnectModratorConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { disconnectModratorConnection } = await import("./modrator-client.server");
+    return disconnectModratorConnection(context.userId);
+  });
+
+export const createModratorOAuthClientFn = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .handler(async () => {
+    const { createModratorProviderClient } = await import("./client-registration.server");
+    return createModratorProviderClient();
+  });
+
+export const rotateOAuthEncryptionKeysFn = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .handler(async () => {
+    const { rotateStoredOAuthEncryptionKeys } = await import("./key-rotation.server");
+    return rotateStoredOAuthEncryptionKeys();
+  });
