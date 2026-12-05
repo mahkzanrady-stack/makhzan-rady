@@ -1,15 +1,69 @@
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, ShieldCheck, UserCheck, UserRound, UsersRound } from "lucide-react";
+import {
+  AlertCircle,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  UserCheck,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ModratorOAuthClientCard } from "@/components/admin/modrator-oauth-client-card";
-import { getAdminUsersOverviewFn } from "@/lib/admin/users.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 const usersQueryOptions = queryOptions({
   queryKey: ["admin-users-overview"],
-  queryFn: () => getAdminUsersOverviewFn({ data: { limit: 500 } }),
+  queryFn: async () => {
+    const {
+      data: profiles,
+      error,
+      count,
+    } = await supabase
+      .from("profiles")
+      .select("id,email,full_name,is_active,created_at", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (error) throw error;
+
+    const rows = profiles ?? [];
+    const userIds = rows.map((profile) => profile.id);
+    const roleRows: { user_id: string; role: string }[] = [];
+
+    if (userIds.length > 0) {
+      const result = await supabase
+        .from("user_roles")
+        .select("user_id,role")
+        .in("user_id", userIds)
+        .limit(2000);
+
+      if (result.error) throw result.error;
+      roleRows.push(...(result.data ?? []));
+    }
+
+    const rolesByUser = new Map<string, string[]>();
+    for (const row of roleRows) {
+      const roles = rolesByUser.get(row.user_id) ?? [];
+      roles.push(row.role);
+      rolesByUser.set(row.user_id, roles);
+    }
+
+    return {
+      totalCount: count ?? rows.length,
+      users: rows.map((profile) => ({
+        id: profile.id,
+        email: profile.email,
+        fullName: profile.full_name,
+        isActive: profile.is_active,
+        createdAt: profile.created_at,
+        roles: rolesByUser.get(profile.id) ?? [],
+      })),
+    };
+  },
 });
 
 export const Route = createFileRoute("/_authenticated/settings/users")({
@@ -19,21 +73,28 @@ export const Route = createFileRoute("/_authenticated/settings/users")({
       { name: "description", content: "استعراض حسابات مستخدمي دفتر وحالات ملفاتهم وأدوارهم." },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(usersQueryOptions),
   component: AdminUsersPage,
 });
 
 function AdminUsersPage() {
-  const { data } = useSuspenseQuery(usersQueryOptions);
+  const { data, error, isLoading, refetch } = useQuery(usersQueryOptions);
   const [search, setSearch] = useState("");
-
+  const users = data?.users ?? [];
   const filteredUsers = useMemo(() => {
     const normalized = search.trim().toLocaleLowerCase("ar");
-    if (!normalized) return data.users;
-    return data.users.filter((user) =>
+    if (!normalized) return users;
+    return users.filter((user) =>
       `${user.fullName ?? ""} ${user.email ?? ""}`.toLocaleLowerCase("ar").includes(normalized),
     );
-  }, [data.users, search]);
+  }, [users, search]);
+
+  if (isLoading) {
+    return <UsersPageState message="جارٍ تحميل المستخدمين…" />;
+  }
+
+  if (error || !data) {
+    return <UsersPageError onRetry={() => void refetch()} />;
+  }
 
   const activeCount = data.users.filter((user) => user.isActive).length;
   const adminCount = data.users.filter((user) => user.roles.includes("admin")).length;
@@ -178,6 +239,41 @@ function AdminUsersPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function UsersPageState({ message }: { message: string }) {
+  return (
+    <Card className="mx-auto max-w-2xl">
+      <CardContent className="flex items-center justify-center gap-3 p-10 text-sm text-muted-foreground">
+        <RefreshCw className="h-5 w-5 animate-spin" />
+        {message}
+      </CardContent>
+    </Card>
+  );
+}
+
+function UsersPageError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Card className="mx-auto max-w-2xl">
+      <CardContent className="space-y-4 p-8 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-destructive" />
+        <div className="space-y-1">
+          <h1 className="text-lg font-bold">تعذر تحميل المستخدمين</h1>
+          <p className="text-sm text-muted-foreground">
+            حدث خطأ مؤقت أثناء قراءة بيانات المستخدمين. حاول مرة أخرى دون مغادرة الصفحة.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mx-auto inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        >
+          <RefreshCw className="h-4 w-4" />
+          إعادة المحاولة
+        </button>
+      </CardContent>
+    </Card>
   );
 }
 
