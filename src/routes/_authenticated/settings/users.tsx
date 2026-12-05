@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, ShieldCheck, UserCheck, UserRound, UsersRound } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ModratorOAuthClientCard } from "@/components/admin/modrator-oauth-client-card";
 import { getAdminUsersOverviewFn } from "@/lib/admin/users.functions";
 
 const usersQueryOptions = queryOptions({
@@ -53,6 +54,8 @@ function AdminUsersPage() {
           </div>
         </div>
       </header>
+
+      <ModratorOAuthClientCard />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص المستخدمين">
         <StatCard label="إجمالي الحسابات" value={data.totalCount} icon={UsersRound} />
