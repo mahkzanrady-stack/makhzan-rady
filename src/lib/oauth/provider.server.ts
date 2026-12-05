@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { constantTimeEqual, randomToken, sha256Hex, pkceChallenge } from "./crypto.server";
+import { optionalOAuthVaultSecret } from "./vault.server";
 
 type ServerClient = {
   id: string;
@@ -96,8 +97,8 @@ function vercelOrigin(domain: string): string {
   return validateDafterOrigin(url);
 }
 
-export function getDafterBaseUrl(request: Request): string {
-  const configured = process.env["DAFTER_APP_URL"]?.trim();
+export async function getDafterBaseUrl(request: Request): Promise<string> {
+  const configured = await optionalOAuthVaultSecret("DAFTER_APP_URL");
   if (configured) return validateDafterOrigin(new URL(configured));
 
   const vercelDomain =
@@ -417,10 +418,10 @@ export async function revokeToken(request: Request): Promise<Response> {
   return json({}, 200);
 }
 
-export function oauthMetadata(request: Request): Response {
+export async function oauthMetadata(request: Request): Promise<Response> {
   let issuer: string;
   try {
-    issuer = getDafterBaseUrl(request);
+    issuer = await getDafterBaseUrl(request);
   } catch {
     return oauthError("server_configuration_error", 503);
   }

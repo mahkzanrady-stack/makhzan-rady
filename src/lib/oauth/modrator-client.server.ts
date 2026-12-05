@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { decryptSecret, encryptSecret, pkceChallenge, randomToken } from "./crypto.server";
 import { getDafterBaseUrl } from "./provider.server";
+import { optionalOAuthVaultSecret, requiredOAuthVaultSecret } from "./vault.server";
 
 type ModratorConfig = {
   clientId: string;
@@ -20,19 +21,15 @@ type TokenResponse = {
   refresh_expires_in?: unknown;
 };
 
-function modratorConfig(request?: Request): ModratorConfig {
-  const required = (name: string) => {
-    const value = process.env[name]?.trim();
-    if (!value) throw new Error("modrator_oauth_not_configured");
-    return value;
-  };
-  const clientId = required("MODRATOR_CLIENT_ID");
-  const clientSecret = required("MODRATOR_CLIENT_SECRET");
-  const configuredOrigin = (
-    process.env["MODRATOR_APP_ORIGIN"] ?? "https://modrator.vercel.app"
-  ).replace(/\/$/, "");
-  const configuredDafterUrl = process.env["DAFTER_APP_URL"]?.trim();
-  let dafterOrigin: string | null = request ? getDafterBaseUrl(request) : null;
+async function modratorConfig(request?: Request): Promise<ModratorConfig> {
+  const required = (name: Parameters<typeof requiredOAuthVaultSecret>[0]) =>
+    requiredOAuthVaultSecret(name);
+  const clientId = await required("MODRATOR_CLIENT_ID");
+  const clientSecret = await required("MODRATOR_CLIENT_SECRET");
+  const configuredOrigin =
+    (await optionalOAuthVaultSecret("MODRATOR_APP_ORIGIN")) ?? "https://modrator.vercel.app";
+  const configuredDafterUrl = await optionalOAuthVaultSecret("DAFTER_APP_URL");
+  let dafterOrigin: string | null = request ? await getDafterBaseUrl(request) : null;
   if (!request && configuredDafterUrl) {
     const appUrl = new URL(configuredDafterUrl);
     const isLoopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(appUrl.hostname);
@@ -48,8 +45,8 @@ function modratorConfig(request?: Request): ModratorConfig {
     }
     dafterOrigin = appUrl.origin;
   }
-  const endpoint = (name: string) => {
-    const value = required(name);
+  const endpoint = async (name: Parameters<typeof requiredOAuthVaultSecret>[0]) => {
+    const value = await required(name);
     const url = new URL(value);
     const origin = new URL(configuredOrigin).origin;
     if (url.origin !== origin || url.protocol !== "https:")
@@ -59,7 +56,8 @@ function modratorConfig(request?: Request): ModratorConfig {
   const defaultCallback = dafterOrigin
     ? new URL("/oauth/callback", dafterOrigin).toString()
     : `http://localhost:${process.env["PORT"]?.trim() || "5173"}/oauth/callback`;
-  const redirectUri = process.env["DAFTER_MODRATOR_REDIRECT_URI"]?.trim() || defaultCallback;
+  const redirectUri =
+    (await optionalOAuthVaultSecret("DAFTER_MODRATOR_REDIRECT_URI")) || defaultCallback;
   const callback = new URL(redirectUri);
   const callbackIsLoopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(callback.hostname);
   if (
@@ -77,10 +75,10 @@ function modratorConfig(request?: Request): ModratorConfig {
     clientId,
     clientSecret,
     redirectUri,
-    authorizeUrl: endpoint("MODRATOR_AUTHORIZE_URL"),
-    tokenUrl: endpoint("MODRATOR_TOKEN_URL"),
-    userinfoUrl: endpoint("MODRATOR_USERINFO_URL"),
-    revokeUrl: endpoint("MODRATOR_REVOKE_URL"),
+    authorizeUrl: await endpoint("MODRATOR_AUTHORIZE_URL"),
+    tokenUrl: await endpoint("MODRATOR_TOKEN_URL"),
+    userinfoUrl: await endpoint("MODRATOR_USERINFO_URL"),
+    revokeUrl: await endpoint("MODRATOR_REVOKE_URL"),
   };
 }
 
@@ -192,7 +190,7 @@ async function saveConnectionTokens(input: {
 }
 
 export async function beginModratorConnection(userId: string, request: Request) {
-  const config = modratorConfig(request);
+  const config = await modratorConfig(request);
   const state = randomToken(32);
   const verifier = randomToken(48);
   const challenge = await pkceChallenge(verifier);
@@ -243,7 +241,7 @@ export async function completeModratorConnection(
     .maybeSingle();
   if (consumeError || !consumed) throw new Error("oauth_state_invalid");
 
-  const config = modratorConfig(request);
+  const config = await modratorConfig(request);
   if (pending.redirect_uri !== config.redirectUri) throw new Error("oauth_callback_mismatch");
   const token = await postToken(config, {
     grant_type: "authorization_code",
@@ -269,7 +267,7 @@ export async function completeModratorConnection(
 }
 
 export async function refreshModratorConnection(userId: string) {
-  const config = modratorConfig();
+  const config = await modratorConfig();
   const { data: connection, error } = await supabaseAdmin
     .from("oauth_user_connections")
     .select("id,external_user_id,external_account_name,status")
@@ -317,7 +315,7 @@ export async function refreshModratorConnection(userId: string) {
 }
 
 export async function disconnectModratorConnection(userId: string) {
-  const config = modratorConfig();
+  const config = await modratorConfig();
   const { data: connection, error } = await supabaseAdmin
     .from("oauth_user_connections")
     .select("id")

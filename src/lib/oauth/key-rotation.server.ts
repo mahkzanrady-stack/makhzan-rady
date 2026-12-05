@@ -1,8 +1,12 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { decryptSecret, encryptSecret } from "./crypto.server";
+import { requiredOAuthVaultSecret } from "./vault.server";
 
 export async function rotateStoredOAuthEncryptionKeys() {
-  const activeVersion = Number.parseInt(process.env["OAUTH_ENCRYPTION_KEY_VERSION"] ?? "1", 10);
+  const activeVersion = Number.parseInt(
+    await requiredOAuthVaultSecret("OAUTH_ENCRYPTION_KEY_VERSION"),
+    10,
+  );
   if (!Number.isSafeInteger(activeVersion) || activeVersion < 1 || activeVersion > 99) {
     throw new Error("oauth_encryption_key_version_invalid");
   }

@@ -1,3 +1,5 @@
+import { requiredOAuthVaultSecret } from "./vault.server";
+
 const encoder = new TextEncoder();
 
 function webCrypto(): Crypto {
@@ -21,17 +23,18 @@ function base64UrlToBytes(value: string): Uint8Array {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
-function activeKeyVersion(): number {
-  const version = Number.parseInt(process.env["OAUTH_ENCRYPTION_KEY_VERSION"] ?? "1", 10);
+async function activeKeyVersion(): Promise<number> {
+  const version = Number.parseInt(
+    await requiredOAuthVaultSecret("OAUTH_ENCRYPTION_KEY_VERSION"),
+    10,
+  );
   if (!Number.isSafeInteger(version) || version < 1 || version > 99)
     throw new Error("oauth_encryption_key_version_invalid");
   return version;
 }
 
-function encryptionKey(version: number): Uint8Array {
-  const versioned = process.env[`OAUTH_ENCRYPTION_KEY_V${version}`];
-  const value =
-    versioned ?? (version === 1 ? process.env["OAUTH_ENCRYPTION_KEY"] : undefined) ?? "";
+async function encryptionKey(version: number): Promise<Uint8Array> {
+  const value = await requiredOAuthVaultSecret(`OAUTH_ENCRYPTION_KEY_V${version}` as never);
   if (!/^[0-9a-fA-F]{64}$/.test(value))
     throw new Error(`oauth_encryption_key_v${version}_not_configured`);
   return Uint8Array.from(value.match(/.{2}/g) ?? [], (pair) => Number.parseInt(pair, 16));
@@ -74,12 +77,12 @@ export type EncryptedValue = { ciphertext: string; iv: string; tag: string; keyV
 
 export async function encryptSecret(plaintext: string): Promise<EncryptedValue> {
   const crypto = webCrypto();
-  const keyVersion = activeKeyVersion();
+  const keyVersion = await activeKeyVersion();
   const iv = new Uint8Array(12);
   crypto.getRandomValues(iv);
   const key = await crypto.subtle.importKey(
     "raw",
-    toArrayBuffer(encryptionKey(keyVersion)),
+    toArrayBuffer(await encryptionKey(keyVersion)),
     "AES-GCM",
     false,
     ["encrypt"],
@@ -113,7 +116,7 @@ export async function decryptSecret(value: EncryptedValue): Promise<string> {
   combined.set(tag, ciphertext.length);
   const key = await crypto.subtle.importKey(
     "raw",
-    toArrayBuffer(encryptionKey(value.keyVersion)),
+    toArrayBuffer(await encryptionKey(value.keyVersion)),
     "AES-GCM",
     false,
     ["decrypt"],

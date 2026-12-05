@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { randomToken, sha256Hex } from "./crypto.server";
+import { optionalOAuthVaultSecret } from "./vault.server";
 
 export async function createModratorProviderClient({
   name,
@@ -14,7 +15,9 @@ export async function createModratorProviderClient({
   let modratorOrigin: URL;
   try {
     callback = new URL(normalizedRedirectUri);
-    modratorOrigin = new URL(process.env["MODRATOR_APP_ORIGIN"] ?? "https://modrator.vercel.app");
+    modratorOrigin = new URL(
+      (await optionalOAuthVaultSecret("MODRATOR_APP_ORIGIN")) ?? "https://modrator.vercel.app",
+    );
   } catch {
     throw new Error("modrator_client_callback_invalid");
   }
