@@ -77,7 +77,7 @@ function IntegrationsPage() {
       window.location.assign(authorizationUrl);
     } catch {
       setMessage(
-        "تعذر بدء الربط. تأكد من ضبط نطاق Dafter ونقاط Modrator وبيانات العميل في أسرار الخادم.",
+        "تعذر بدء الربط. تحقق من أصل Dafter ونقاط Modrator وبيانات العميل في إعدادات الخادم.",
       );
       setBusy(false);
     }
@@ -264,8 +264,8 @@ function IntegrationsPage() {
               </Button>
               {rotationSummary && (
                 <p role="status" className="mt-2 text-xs text-muted-foreground">
-                  الإصدار النشط {rotationSummary.activeVersion}: فُحص {rotationSummary.scanned}،
-                  أُعيد تشفير {rotationSummary.rotated}، تخطّي {rotationSummary.skipped}.
+                  الإصدار النشط {rotationSummary.activeVersion}: فُحص {rotationSummary.scanned}، أُعيد
+                  تشفير {rotationSummary.rotated}، تخطّي {rotationSummary.skipped}.
                 </p>
               )}
             </div>

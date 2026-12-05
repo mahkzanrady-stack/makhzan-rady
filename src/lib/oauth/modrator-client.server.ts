@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { decryptSecret, encryptSecret, pkceChallenge, randomToken } from "./crypto.server";
+import { getDafterBaseUrl } from "./provider.server";
 
 type ModratorConfig = {
   clientId: string;
@@ -19,7 +20,7 @@ type TokenResponse = {
   refresh_expires_in?: unknown;
 };
 
-function modratorConfig(): ModratorConfig {
+function modratorConfig(request?: Request): ModratorConfig {
   const required = (name: string) => {
     const value = process.env[name]?.trim();
     if (!value) throw new Error("modrator_oauth_not_configured");
@@ -31,8 +32,8 @@ function modratorConfig(): ModratorConfig {
     process.env["MODRATOR_APP_ORIGIN"] ?? "https://modrator.vercel.app"
   ).replace(/\/$/, "");
   const configuredDafterUrl = process.env["DAFTER_APP_URL"]?.trim();
-  let dafterOrigin: string | null = null;
-  if (configuredDafterUrl) {
+  let dafterOrigin: string | null = request ? getDafterBaseUrl(request) : null;
+  if (!request && configuredDafterUrl) {
     const appUrl = new URL(configuredDafterUrl);
     const isLoopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(appUrl.hostname);
     if (
@@ -46,8 +47,6 @@ function modratorConfig(): ModratorConfig {
       throw new Error("dafter_app_url_invalid");
     }
     dafterOrigin = appUrl.origin;
-  } else if (process.env["NODE_ENV"] === "production") {
-    throw new Error("dafter_app_url_not_configured");
   }
   const endpoint = (name: string) => {
     const value = required(name);
@@ -70,7 +69,7 @@ function modratorConfig(): ModratorConfig {
     callback.username ||
     callback.password ||
     (callback.protocol !== "https:" && !(callbackIsLoopback && callback.protocol === "http:")) ||
-    (dafterOrigin ? callback.origin !== dafterOrigin : !callbackIsLoopback)
+    (dafterOrigin ? callback.origin !== dafterOrigin : request !== undefined && !callbackIsLoopback)
   ) {
     throw new Error("modrator_redirect_uri_invalid");
   }
@@ -192,8 +191,8 @@ async function saveConnectionTokens(input: {
   return { connectionId: connection.id, externalAccountName: input.displayName };
 }
 
-export async function beginModratorConnection(userId: string) {
-  const config = modratorConfig();
+export async function beginModratorConnection(userId: string, request: Request) {
+  const config = modratorConfig(request);
   const state = randomToken(32);
   const verifier = randomToken(48);
   const challenge = await pkceChallenge(verifier);
@@ -217,7 +216,12 @@ export async function beginModratorConnection(userId: string) {
   return authorization.toString();
 }
 
-export async function completeModratorConnection(userId: string, code: string, state: string) {
+export async function completeModratorConnection(
+  userId: string,
+  code: string,
+  state: string,
+  request: Request,
+) {
   if (code.length > 2048 || state.length < 40 || state.length > 200)
     throw new Error("oauth_callback_invalid");
   const { data: pending, error } = await supabaseAdmin
@@ -239,7 +243,7 @@ export async function completeModratorConnection(userId: string, code: string, s
     .maybeSingle();
   if (consumeError || !consumed) throw new Error("oauth_state_invalid");
 
-  const config = modratorConfig();
+  const config = modratorConfig(request);
   if (pending.redirect_uri !== config.redirectUri) throw new Error("oauth_callback_mismatch");
   const token = await postToken(config, {
     grant_type: "authorization_code",

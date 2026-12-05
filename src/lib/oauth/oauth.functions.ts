@@ -59,8 +59,11 @@ export const getMyModratorConnectionFn = createServerFn({ method: "GET" })
 export const beginModratorConnectionFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
+    if (!request) throw new Error("dafter_request_not_available");
     const { beginModratorConnection } = await import("./modrator-client.server");
-    return beginModratorConnection(context.userId);
+    return beginModratorConnection(context.userId, request);
   });
 
 export const completeModratorConnectionFn = createServerFn({ method: "POST" })
@@ -71,8 +74,11 @@ export const completeModratorConnectionFn = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ context, data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
+    if (!request) throw new Error("dafter_request_not_available");
     const { completeModratorConnection } = await import("./modrator-client.server");
-    return completeModratorConnection(context.userId, data.code, data.state);
+    return completeModratorConnection(context.userId, data.code, data.state, request);
   });
 
 export const refreshModratorConnectionFn = createServerFn({ method: "POST" })

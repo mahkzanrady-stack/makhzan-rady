@@ -70,30 +70,43 @@ async function readOAuthForm(request: Request): Promise<URLSearchParams | null> 
   return form;
 }
 
-export function getDafterBaseUrl(request: Request): string {
-  const configured = process.env["DAFTER_APP_URL"]?.trim();
-  if (configured) {
-    const url = new URL(configured);
-    if (url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
-      throw new Error("dafter_app_url_must_be_origin");
-    }
-    if (
-      url.protocol !== "https:" &&
-      !["localhost", "127.0.0.1", "[::1]", "::1"].includes(url.hostname)
-    ) {
-      throw new Error("dafter_app_url_must_use_https");
-    }
-    return url.origin;
-  }
-  if (process.env["NODE_ENV"] === "production") throw new Error("dafter_app_url_not_configured");
-  const requestUrl = new URL(request.url);
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+function validateDafterOrigin(url: URL, requireOriginOnly = true): string {
   if (
-    requestUrl.protocol !== "https:" &&
-    !["localhost", "127.0.0.1", "[::1]", "::1"].includes(requestUrl.hostname)
+    url.username ||
+    url.password ||
+    (requireOriginOnly && (url.pathname !== "/" || url.search || url.hash))
+  ) {
+    throw new Error("dafter_app_url_must_be_origin");
+  }
+  if (
+    url.protocol !== "https:" &&
+    !(url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname))
   ) {
     throw new Error("dafter_app_url_must_use_https");
   }
-  return requestUrl.origin;
+  return url.origin;
+}
+
+function vercelOrigin(domain: string): string {
+  const hostname = domain.trim().replace(/^https?:\/\//i, "");
+  const url = new URL(`https://${hostname}`);
+  if (url.protocol !== "https:") throw new Error("dafter_app_url_must_use_https");
+  return validateDafterOrigin(url);
+}
+
+export function getDafterBaseUrl(request: Request): string {
+  const configured = process.env["DAFTER_APP_URL"]?.trim();
+  if (configured) return validateDafterOrigin(new URL(configured));
+
+  const vercelDomain =
+    process.env["VERCEL_PROJECT_PRODUCTION_URL"]?.trim() || process.env["VERCEL_URL"]?.trim();
+  if (vercelDomain) return vercelOrigin(vercelDomain);
+
+  const requestUrl = new URL(request.url);
+  if (requestUrl.username || requestUrl.password) throw new Error("dafter_app_url_invalid");
+  return validateDafterOrigin(requestUrl, false);
 }
 
 function parseBasicAuthorization(

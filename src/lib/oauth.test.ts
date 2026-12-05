@@ -14,6 +14,8 @@ const testEnvNames = [
   "OAUTH_ENCRYPTION_KEY_V1",
   "OAUTH_ENCRYPTION_KEY_VERSION",
   "DAFTER_APP_URL",
+  "VERCEL_PROJECT_PRODUCTION_URL",
+  "VERCEL_URL",
   "NODE_ENV",
 ] as const;
 const originalTestEnv = Object.fromEntries(
@@ -22,6 +24,9 @@ const originalTestEnv = Object.fromEntries(
 
 beforeEach(() => {
   process.env["NODE_ENV"] = "test";
+  delete process.env["DAFTER_APP_URL"];
+  delete process.env["VERCEL_PROJECT_PRODUCTION_URL"];
+  delete process.env["VERCEL_URL"];
   process.env["OAUTH_ENCRYPTION_KEY_V1"] =
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
   process.env["OAUTH_ENCRYPTION_KEY_VERSION"] = "1";
@@ -89,10 +94,35 @@ describe("Dafter OAuth issuer URL", () => {
     expect(getDafterBaseUrl(request)).toBe("http://localhost:5173");
   });
 
-  it("fails closed in production when the canonical origin is not configured", () => {
+  it("resolves from the HTTPS request origin in production without a configured canonical origin", () => {
     delete process.env["DAFTER_APP_URL"];
+    delete process.env["VERCEL_PROJECT_PRODUCTION_URL"];
+    delete process.env["VERCEL_URL"];
     process.env["NODE_ENV"] = "production";
-    const request = new Request("https://dafter.example/api/public/oauth/metadata");
-    expect(() => getDafterBaseUrl(request)).toThrow("dafter_app_url_not_configured");
+    const request = new Request(
+      "https://makhzan-shahn-asaasy.vercel.app/api/public/oauth/metadata",
+    );
+    expect(getDafterBaseUrl(request)).toBe("https://makhzan-shahn-asaasy.vercel.app");
+  });
+
+  it("prefers the production Vercel domain over VERCEL_URL and the request origin", () => {
+    process.env["NODE_ENV"] = "production";
+    process.env["VERCEL_PROJECT_PRODUCTION_URL"] = "makhzan-shahn-asaasy.vercel.app";
+    process.env["VERCEL_URL"] = "preview-123.vercel.app";
+    const request = new Request("http://localhost:5173/api/public/oauth/metadata");
+    expect(getDafterBaseUrl(request)).toBe("https://makhzan-shahn-asaasy.vercel.app");
+  });
+
+  it("uses VERCEL_URL when the production Vercel domain is unavailable", () => {
+    process.env["NODE_ENV"] = "production";
+    process.env["VERCEL_URL"] = "https://preview-123.vercel.app/";
+    const request = new Request("http://localhost:5173/api/public/oauth/metadata");
+    expect(getDafterBaseUrl(request)).toBe("https://preview-123.vercel.app");
+  });
+
+  it("rejects an insecure non-loopback request origin", () => {
+    process.env["NODE_ENV"] = "production";
+    const request = new Request("http://dafter.example/api/public/oauth/metadata");
+    expect(() => getDafterBaseUrl(request)).toThrow("dafter_app_url_must_use_https");
   });
 });
