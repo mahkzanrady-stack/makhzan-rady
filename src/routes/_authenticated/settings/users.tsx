@@ -79,14 +79,14 @@ export const Route = createFileRoute("/_authenticated/settings/users")({
 function AdminUsersPage() {
   const { data, error, isLoading, refetch } = useQuery(usersQueryOptions);
   const [search, setSearch] = useState("");
-  const users = data?.users ?? [];
   const filteredUsers = useMemo(() => {
+    const users = data?.users ?? [];
     const normalized = search.trim().toLocaleLowerCase("ar");
     if (!normalized) return users;
     return users.filter((user) =>
       `${user.fullName ?? ""} ${user.email ?? ""}`.toLocaleLowerCase("ar").includes(normalized),
     );
-  }, [users, search]);
+  }, [data?.users, search]);
 
   if (isLoading) {
     return <UsersPageState message="جارٍ تحميل المستخدمين…" />;
