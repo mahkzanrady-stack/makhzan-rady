@@ -1,19 +1,31 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { randomToken, sha256Hex } from "./crypto.server";
 
-export async function createModratorProviderClient() {
-  const redirectUri = process.env["MODRATOR_DAFTER_REDIRECT_URI"]?.trim();
-  const modratorOrigin = (
-    process.env["MODRATOR_APP_ORIGIN"] ?? "https://modrator.vercel.app"
-  ).replace(/\/$/, "");
-  if (!redirectUri) throw new Error("modrator_client_callback_not_configured");
+export async function createModratorProviderClient({
+  name,
+  redirectUri,
+}: {
+  name: string;
+  redirectUri: string;
+}) {
+  const normalizedName = name.trim();
+  const normalizedRedirectUri = redirectUri.trim();
   let callback: URL;
+  let modratorOrigin: URL;
   try {
-    callback = new URL(redirectUri);
+    callback = new URL(normalizedRedirectUri);
+    modratorOrigin = new URL(process.env["MODRATOR_APP_ORIGIN"] ?? "https://modrator.vercel.app");
   } catch {
     throw new Error("modrator_client_callback_invalid");
   }
-  if (callback.protocol !== "https:" || callback.origin !== new URL(modratorOrigin).origin) {
+  if (
+    callback.protocol !== "https:" ||
+    callback.origin !== modratorOrigin.origin ||
+    modratorOrigin.protocol !== "https:" ||
+    callback.username !== "" ||
+    callback.password !== "" ||
+    callback.hash !== ""
+  ) {
     throw new Error("modrator_client_callback_invalid");
   }
 
@@ -22,11 +34,11 @@ export async function createModratorProviderClient() {
   const { error } = await supabaseAdmin.from("oauth_server_clients").insert({
     client_id: clientId,
     client_secret_hash: await sha256Hex(clientSecret),
-    name: "Modrator",
-    redirect_uris: [redirectUri],
+    name: normalizedName,
+    redirect_uris: [normalizedRedirectUri],
     allowed_scopes: ["user:profile"],
     is_active: true,
   });
   if (error) throw new Error("oauth_client_registration_failed");
-  return { clientId, clientSecret, redirectUri, scopes: ["user:profile"] };
+  return { clientId, clientSecret };
 }

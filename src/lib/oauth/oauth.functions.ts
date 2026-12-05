@@ -95,11 +95,17 @@ export const disconnectModratorConnectionFn = createServerFn({ method: "POST" })
     return disconnectModratorConnection(context.userId);
   });
 
+const createModratorOAuthClientSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  redirectUri: z.string().trim().url().max(2048),
+});
+
 export const createModratorOAuthClientFn = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
-  .handler(async () => {
+  .inputValidator((input) => createModratorOAuthClientSchema.parse(input))
+  .handler(async ({ data }) => {
     const { createModratorProviderClient } = await import("./client-registration.server");
-    return createModratorProviderClient();
+    return createModratorProviderClient(data);
   });
 
 export const rotateOAuthEncryptionKeysFn = createServerFn({ method: "POST" })
