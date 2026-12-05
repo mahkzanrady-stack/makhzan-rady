@@ -85,7 +85,7 @@ export function OrderReturnReceive({ order, mode, onClose }: { order: Order | nu
         <div className="space-y-4">
           <Table>
             <TableHeader><TableRow>
-              <TableHead>المنتج</TableHead><TableHead>السعر</TableHead><TableHead>بالعهدة</TableHead><TableHead>المرتجع</TableHead><TableHead>المُسلَّم للعميل</TableHead>
+              <TableHead>المنتج</TableHead><TableHead>السعر</TableHead><TableHead>بالعهدة</TableHead><TableHead>القطع المستلمة من المندوب</TableHead><TableHead>القطع المسلّمة للعميل</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {rows.map((r) => (
@@ -94,7 +94,9 @@ export function OrderReturnReceive({ order, mode, onClose }: { order: Order | nu
                   <TableCell>{mode === "full" ? r.avail : (
                     <Input type="number" min={0} max={r.avail} className="w-24" value={qty[r.order_item_id] ?? ""} onChange={(e) => setQty({ ...qty, [r.order_item_id]: e.target.value })} />
                   )}</TableCell>
-                  <TableCell>{Math.max(0, r.avail - retQty(r))}</TableCell>
+                  <TableCell>{mode === "full" ? 0 : (
+                    <Input type="number" min={0} max={r.avail} className="w-24" value={qty[r.order_item_id] === undefined ? "" : String(Math.max(0, r.avail - retQty(r)))} placeholder={String(r.avail)} onChange={(e) => { const d = Math.min(r.avail, Math.max(0, Number(e.target.value || 0))); setQty({ ...qty, [r.order_item_id]: String(r.avail - d) }); }} />
+                  )}</TableCell>
                 </TableRow>
               ))}
               {!rows.length && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">لا توجد قطع بعهدة المندوب</TableCell></TableRow>}
@@ -103,7 +105,7 @@ export function OrderReturnReceive({ order, mode, onClose }: { order: Order | nu
           <p className="text-sm">قيمة البضاعة بالعهدة: <b>{fmtEGP(custodyValue)}</b> · قيمة المرتجع بالأسعار: <b>{fmtEGP(returnedValue)}</b></p>
           {mode === "partial" && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><Label>المبلغ الذي حصّله المندوب من العميل</Label>
+              <div><Label>المبلغ المحصّل من المندوب</Label>
                 <Input type="number" min={0} value={collected} placeholder={String(custodyValue - returnedValue)} onChange={(e) => setCollected(e.target.value)} /></div>
               <div className="self-end text-sm text-muted-foreground">
                 صافي ما يخصنا = المحصَّل − الشحن العادي (يُحسب تلقائيًا عند الاعتماد)

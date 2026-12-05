@@ -37,10 +37,28 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
+  function getSafeNextPath(): string | null {
+    if (typeof window === "undefined") return null;
+    const raw = new URLSearchParams(window.location.search).get("next");
+    if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/auth")) {
+      return null;
+    }
+    return raw;
+  }
+
+  function redirectAfterAuth() {
+    const next = getSafeNextPath();
+    if (next) {
+      window.location.replace(next);
+      return;
+    }
+    navigate({ to: "/dashboard", replace: true });
+  }
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
-        navigate({ to: "/dashboard", replace: true });
+        redirectAfterAuth();
       }
     });
   }, [navigate]);
@@ -55,7 +73,7 @@ function AuthPage() {
       setMessage({ type: "error", text: "بيانات الدخول غير صحيحة. تحقق من البريد وكلمة المرور." });
       return;
     }
-    navigate({ to: "/dashboard" });
+    redirectAfterAuth();
   }
 
   async function handleSignup(e: React.FormEvent) {
@@ -83,7 +101,7 @@ function AuthPage() {
       setMode("login");
       return;
     }
-    navigate({ to: "/dashboard" });
+    redirectAfterAuth();
   }
 
   return (

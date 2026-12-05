@@ -31,6 +31,7 @@ function ChatIndex() {
 
   return (
     <div className="space-y-4">
+      <div role="status" className="mb-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-sm font-medium text-destructive">المحادثة الذكية لا تعمل الآن — سيتم العمل بها قريبًا</div>
       <div>
         <h2 className="text-2xl font-bold">المحادثة الذكية</h2>
         <p className="text-sm text-muted-foreground">

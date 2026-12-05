@@ -106,8 +106,10 @@ export function AccordionCard({
   value,
   children,
   actions,
+  control,
   defaultOpen = false,
 }: {
+  control?: ReactNode;
   icon?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
@@ -140,6 +142,7 @@ export function AccordionCard({
         </span>
       </button>
       {value != null && !open && <div className="-mt-2 px-4 pb-3 text-sm font-extrabold text-secondary min-[400px]:hidden">{value}</div>}
+      {control ? <div className="-mt-1 px-4 pb-3">{control}</div> : null}
       <Collapse open={open}>
         <div className="space-y-4 border-t border-border/60 px-4 py-4">
           {children}

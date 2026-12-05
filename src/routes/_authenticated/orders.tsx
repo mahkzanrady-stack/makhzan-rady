@@ -47,6 +47,18 @@ function OrdersPage() {
   const [actOrder, setActOrder] = useState<Order | null>(null);
   const [deliverOrder, setDeliverOrder] = useState<Order | null>(null);
   const [recv, setRecv] = useState<{ order: Order; mode: "full" | "partial" } | null>(null);
+  const [assignOrder, setAssignOrder] = useState<Order | null>(null);
+  const refresh = useRefreshAll();
+
+  /** رجوع الطلب لحالة «جديد»: يحرّر المندوب ويُعيده لقائمة الانتظار */
+  async function backToNew(o: Order) {
+    try {
+      await dafterRpc("dafter_order_action", { p_order_id: o.id, p_action: "unassign", p_agent_id: null, p_postponed_until: null });
+      toast.success(`الطلب #${o.order_no} رجع لحالة جديد`);
+      refresh();
+    } catch { /* toast */ }
+  }
+
 
   const filtered = (orders ?? []).filter((o) => {
     if (status === "due" ? o.settlement_status !== "due" : status === "closed" ? o.settlement_status !== "closed" : status && o.status !== status) return false;
@@ -97,16 +109,29 @@ function OrdersPage() {
               icon={<ClipboardList className="size-4" />}
               title={`#${o.order_no} · ${o.beneficiaries?.name ?? "—"}`}
               subtitle={`${fmtDate(o.occurred_at)} · ${o.delivery_zones?.name ?? "—"}`}
-              badge={<StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill>}
+              badge={cardChoices(o).length === 0 ? <StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill> : undefined}
               value={fmtEGP(o.total_amount)}
-              actions={
-                <>
-                  <Button size="sm" variant="outline" onClick={() => setActOrder(o)}>إجراء</Button>
-                  {["received", "partially_delivered", "returned_partial"].includes(o.status) && (
-                    <Button size="sm" onClick={() => setDeliverOrder(o)}>تسليم</Button>
-                  )}
-                </>
+              control={
+                cardChoices(o).length > 0 ? (
+                    <select
+                      aria-label="تغيير حالة الطلب"
+                      className="h-9 w-full rounded-full border border-primary/40 bg-accent px-3 text-sm font-bold text-primary"
+                      value=""
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (v === "deliver") setDeliverOrder(o);
+                        else if (v === "full") setRecv({ order: o, mode: "full" });
+                        else if (v === "partial") setRecv({ order: o, mode: "partial" });
+                        else if (v === "assign") setAssignOrder(o);
+                        else if (v === "new") void backToNew(o);
+                      }}
+                    >
+                      <option value="">{`الحالة: ${ORDER_STATUS[o.status]} ▾`}</option>
+                      {cardChoices(o).map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
+                    </select>
+                ) : undefined
               }
+              actions={<Button size="sm" variant="outline" onClick={() => setActOrder(o)}>إجراء</Button>}
             >
               <DetailGrid>
                 <CardField label="المستفيد">{o.beneficiaries?.name}</CardField>
@@ -129,6 +154,8 @@ function OrdersPage() {
       <OrderActions order={actOrder} onClose={() => setActOrder(null)} agents={agents ?? []} onDeliver={setDeliverOrder} onReceive={(o, m) => setRecv({ order: o, mode: m })} />
       <Deliver order={deliverOrder} onClose={() => setDeliverOrder(null)} />
       <OrderReturnReceive order={recv?.order ?? null} mode={recv?.mode ?? "full"} onClose={() => setRecv(null)} />
+      <AssignDialog key={assignOrder?.id} order={assignOrder} agents={(agents ?? []).filter((a) => a.is_active)} onClose={() => setAssignOrder(null)} />
+
     </div>
   );
 }
@@ -210,7 +237,49 @@ function CreateOrder({ open, onClose, zones }: { open: boolean; onClose: () => v
   );
 }
 
+/** خيارات «تغيير الحالة» على وجه البطاقة — حسب ما يقبله قاعدة البيانات لكل حالة */
+function cardChoices(o: Order) {
+  const out: { v: string; label: string }[] = [];
+  if (["received", "partially_delivered", "returned_partial"].includes(o.status)) {
+    out.push({ v: "deliver", label: "تسليم" }, { v: "full", label: "مرتجع" }, { v: "partial", label: "مرتجع جزئي" });
+  }
+  if (["new", "postponed", "assigned"].includes(o.status)) out.push({ v: "assign", label: "مسند لمندوب" });
+  if (["assigned", "postponed"].includes(o.status)) out.push({ v: "new", label: "جديد" });
+  return out;
+}
+
+function AssignDialog({ order, agents, onClose }: { order: Order | null; agents: { id: string; name: string }[]; onClose: () => void }) {
+  const refresh = useRefreshAll();
+  const [agent, setAgent] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (!order) return;
+    if (!agent) { toast.error("اختار المندوب أو شركة الشحن"); return; }
+    setBusy(true);
+    try {
+      await dafterRpc("dafter_order_action", { p_order_id: order.id, p_action: "assign", p_agent_id: agent, p_postponed_until: null });
+      toast.success(`تم إسناد الطلب #${order.order_no}`);
+      refresh(); onClose();
+    } catch { /* toast */ } finally { setBusy(false); }
+  }
+  return (
+    <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>إسناد الطلب{order ? ` #${order.order_no}` : ""} لمندوب</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <select className={selectCls} value={agent} onChange={(e) => setAgent(e.target.value)}>
+            <option value="">اختار المندوب/الشركة</option>
+            {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <Button disabled={busy || !agent} onClick={submit} className="w-full">إسناد الطلب</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const STATUS_CHOICES: { v: string; label: string }[] = [
+
   { v: "deliver", label: "تسليم (كلي أو جزئي)" },
   { v: "postpone", label: "مؤجل" },
   { v: "pending_full", label: "مرتجع لم يتم استلامه" },

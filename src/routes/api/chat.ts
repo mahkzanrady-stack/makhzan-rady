@@ -172,7 +172,7 @@ ${snapshot}`;
             thread_id: threadId,
             user_id: userId,
             role: "user",
-            parts: JSON.parse(JSON.stringify(last.parts)) as Json,
+            parts: (JSON.parse(JSON.stringify(last.parts)) as NonNullable<Json>) ?? [],
           });
           if (error) console.error("[chat] failed to save user message", error.message);
         }
@@ -214,7 +214,7 @@ ${snapshot}`;
                 thread_id: threadId,
                 user_id: userId,
                 role: "assistant",
-                parts: JSON.parse(JSON.stringify(responseMessage.parts)) as Json,
+                parts: (JSON.parse(JSON.stringify(responseMessage.parts)) as NonNullable<Json>) ?? [],
               });
               if (error) console.error("[chat] failed to save assistant message", error.message);
               await supabase

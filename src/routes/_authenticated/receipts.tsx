@@ -5,9 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
-import { PackageCheck } from "lucide-react";
+import { ChevronDown, PackageCheck } from "lucide-react";
+import type { Order } from "@/lib/delivery";
 import { AccordionCard, AccordionList, CardField, DetailGrid, EmptyState, ListToolbar, StatusPill } from "@/components/data-cards";
 import { toast } from "sonner";
 import { fmtEGP, fmtDate } from "@/lib/dafter";
@@ -57,6 +57,24 @@ function ReceiptsPage() {
   const [rq, setRq] = useState("");
   const shownReceipts = ((receipts ?? []) as ReceiptRow[]).filter((r) => !rq.trim() || `${r.receipt_no} ${r.agents?.name ?? ""}`.includes(rq.trim()));
   const eligible = (orders ?? []).filter((o) => ["new", "postponed", "assigned"].includes(o.status) && (!o.agent_id || o.agent_id === agent));
+  // طلبات منطقة المندوب (التي لها تعريفة سارية) أولًا
+  const sortedEligible = [...eligible].sort((a, b) => Number(!currentRate(rates, agent, a.zone_id)) - Number(!currentRate(rates, agent, b.zone_id)));
+  const eligibleIds = eligible.map((o) => o.id).sort().join(",");
+  const { data: itemsByOrder = new Map<string, string[]>() } = useQuery({
+    queryKey: ["receipt_order_items", eligibleIds],
+    enabled: !!agent && eligible.length > 0,
+    queryFn: async () => {
+      const { data, error } = await db.from("order_items").select("order_id, quantity, products(name)").in("order_id", eligible.map((o) => o.id));
+      if (error) throw error;
+      const m = new Map<string, string[]>();
+      for (const r of (data ?? []) as { order_id: string; quantity: number; products?: { name: string } | null }[]) {
+        const arr = m.get(r.order_id) ?? [];
+        arr.push(`${r.products?.name ?? "—"} × ${Number(r.quantity)}`);
+        m.set(r.order_id, arr);
+      }
+      return m;
+    },
+  });
   const chosen = eligible.filter((o) => sel.has(o.id));
   const lines = chosen.map((o) => ({ o, rate: currentRate(rates, agent, o.zone_id) }));
   const value = chosen.reduce((s, o) => s + Number(o.total_amount), 0);
@@ -91,23 +109,19 @@ function ReceiptsPage() {
           </select>
           {agent && (
             <>
-              <Table>
-                <TableHeader><TableRow><TableHead></TableHead><TableHead>رقم</TableHead><TableHead>المستفيد</TableHead><TableHead>المنطقة</TableHead><TableHead>الحالة</TableHead><TableHead>القيمة</TableHead><TableHead>الشحن (السارية)</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {eligible.map((o) => {
-                    const r = currentRate(rates, agent, o.zone_id);
-                    return (
-                      <TableRow key={o.id}>
-                        <TableCell><input type="checkbox" checked={sel.has(o.id)} onChange={(e) => { const s = new Set(sel); if (e.target.checked) s.add(o.id); else s.delete(o.id); setSel(s); }} /></TableCell>
-                        <TableCell>#{o.order_no}</TableCell><TableCell>{o.beneficiaries?.name}</TableCell><TableCell>{o.delivery_zones?.name}</TableCell>
-                        <TableCell>{ORDER_STATUS[o.status]}</TableCell><TableCell>{fmtEGP(o.total_amount)}</TableCell>
-                        <TableCell className={r ? "" : "text-destructive"}>{r ? fmtEGP(r.amount) : "لا توجد تعريفة"}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  {!eligible.length && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">لا توجد طلبات متاحة للاستلام</TableCell></TableRow>}
-                </TableBody>
-              </Table>
+              <div className="space-y-2">
+                {sortedEligible.map((o) => (
+                  <ReceiptOrderCard
+                    key={o.id}
+                    order={o}
+                    products={itemsByOrder.get(o.id) ?? []}
+                    rate={currentRate(rates, agent, o.zone_id)?.amount}
+                    checked={sel.has(o.id)}
+                    onCheck={(c) => { const s = new Set(sel); if (c) s.add(o.id); else s.delete(o.id); setSel(s); }}
+                  />
+                ))}
+                {!eligible.length && <p className="py-4 text-center text-sm text-muted-foreground">لا توجد طلبات متاحة للاستلام</p>}
+              </div>
               <div className="grid gap-2 rounded-md border p-4 text-sm sm:grid-cols-4">
                 <div>عدد الطلبات: <b>{chosen.length}</b></div>
                 <div>قيمة المنتجات: <b>{fmtEGP(value)}</b></div>
@@ -161,6 +175,44 @@ function ReceiptsPage() {
           </AccordionList>
         )}
       </div>
+    </div>
+  );
+}
+
+function ReceiptOrderCard({ order: o, products, rate, checked, onCheck }: { order: Order; products: string[]; rate?: number | undefined; checked: boolean; onCheck: (c: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const zone = o.delivery_zones?.name ?? "—";
+  const parts = zone.split(/\s*[-–—]\s*/);
+  const gov = parts.length > 1 ? parts[0] : "—";
+  const area = parts.length > 1 ? parts.slice(1).join(" - ") : zone;
+  return (
+    <div className={`rounded-2xl border bg-card p-3 ${checked ? "border-primary ring-1 ring-primary" : "border-border"}`}>
+      <div className="flex items-start gap-3">
+        <input type="checkbox" aria-label={`تحديد الطلب #${o.order_no}`} className="mt-1 size-5 shrink-0 accent-primary" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
+        <div className="min-w-0 flex-1 space-y-1 text-sm">
+          <p className="truncate font-bold">{products.length ? products.join("، ") : "—"}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+            <span>{gov} · {area}</span>
+            <span className="font-bold text-foreground">{fmtEGP(o.total_amount)}</span>
+          </div>
+        </div>
+        <Button type="button" size="sm" variant="outline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          التفاصيل <ChevronDown className={`mr-1 size-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        </Button>
+      </div>
+      {open && (
+        <div className="mt-3 border-t pt-3">
+          <DetailGrid>
+            <CardField label="رقم الطلب">#{o.order_no}</CardField>
+            <CardField label="المستفيد">{o.beneficiaries?.name ?? "—"}</CardField>
+            <CardField label="الهاتف">{o.beneficiaries?.phone ?? "—"}</CardField>
+            <CardField label="العنوان">{o.address ?? "—"}</CardField>
+            <CardField label="الحالة">{ORDER_STATUS[o.status]}</CardField>
+            <CardField label="الشحن (السارية)"><span className={rate === undefined ? "text-destructive" : ""}>{rate === undefined ? "لا توجد تعريفة" : fmtEGP(rate)}</span></CardField>
+            {o.notes && <CardField label="ملاحظات">{o.notes}</CardField>}
+          </DetailGrid>
+        </div>
+      )}
     </div>
   );
 }

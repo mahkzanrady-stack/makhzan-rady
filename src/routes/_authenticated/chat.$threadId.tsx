@@ -154,7 +154,9 @@ function ChatWindow({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-9rem)] gap-4 md:h-[calc(100dvh-6rem)]">
+    <>
+    <div role="status" className="mb-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-sm font-medium text-destructive">المحادثة الذكية لا تعمل الآن — سيتم العمل بها قريبًا</div>
+    <div className="flex h-[calc(100dvh-12rem)] gap-4 md:h-[calc(100dvh-6rem)]">
       <aside className="hidden w-56 shrink-0 rounded-xl border bg-card lg:block">
         <ChatThreadList activeId={threadId} />
       </aside>
@@ -234,5 +236,6 @@ function ChatWindow({
         </PromptInput>
       </div>
     </div>
+    </>
   );
 }

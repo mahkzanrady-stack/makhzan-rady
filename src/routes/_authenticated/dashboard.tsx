@@ -670,21 +670,19 @@ function OverviewPage() {
   const Row = ({ label, value, note, tone, strong, onClick }: { label: string; value: number; note?: string; tone?: Tone; strong?: boolean; onClick?: () => void }) => (
     <div
       onClick={onClick}
-      className={`flex items-center justify-between gap-4 py-3 ${strong ? "mt-2 rounded-xl bg-muted/60 px-4" : "border-b border-border/70 last:border-b-0"} ${onClick ? "cursor-pointer transition-colors hover:text-primary" : ""}`}
+      className={`rounded-xl border p-3 ${strong ? "col-span-2 bg-muted/60" : "bg-card"} ${onClick ? "cursor-pointer transition-colors hover:border-primary/50" : ""}`}
     >
-      <div className="min-w-0">
-        <p className={`text-sm ${strong ? "font-bold" : "font-medium"}`}>{label}</p>
-        {note ? <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{note}</p> : null}
-      </div>
-      <span className={`shrink-0 tabular-nums ${strong ? "text-base font-bold" : "text-sm font-semibold"} ${tone === "in" ? "text-primary" : tone === "out" ? "text-destructive" : ""}`}>
+      <p className={`text-xs leading-relaxed ${strong ? "font-bold text-foreground" : "text-muted-foreground"}`}>{label}</p>
+      <p className={`mt-1 tabular-nums ${strong ? "text-base font-extrabold" : "text-sm font-bold"} ${tone === "in" ? "text-primary" : tone === "out" ? "text-destructive" : ""}`}>
         {sign(value)}
-      </span>
+      </p>
+      {note ? <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{note}</p> : null}
     </div>
   );
   const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div className="border-t border-border/70 pb-2 pt-3 first:border-t-0 first:pt-1">
-      <p className="pb-1 text-xs font-bold text-muted-foreground">{title}</p>
-      <div>{children}</div>
+    <div className="pt-3 first:pt-1">
+      <p className="pb-2 text-xs font-bold text-muted-foreground">{title}</p>
+      <div className="grid grid-cols-2 gap-2">{children}</div>
     </div>
   );
 
@@ -734,11 +732,7 @@ function OverviewPage() {
         </DialogContent>
       </Dialog>
 
-      <Accordion
-        type="multiple"
-        defaultValue={["sec-perf", "sec-owning", "sec-dues", "sec-status"]}
-        className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2"
-      >
+      <Accordion type="multiple" className="space-y-3">
         {/* 1. الأداء المالي */}
         <AccordionItem value="sec-perf" className="border-0">
           <div className="h-full overflow-hidden rounded-2xl border bg-card shadow-card">
@@ -752,13 +746,15 @@ function OverviewPage() {
               </div>
             </AccordionTrigger>
             <AccordionContent className="px-5 pb-5 sm:px-6">
-              <Row label="أرباح البيع (قبل الشحن)" value={s.grossProfit} tone="in" note="سعر البيع − تكلفة البضاعة" onClick={() => openDistDetail("grossProfit")} />
-              <Row label="الشحن العادي" value={-s.normalShipping} tone="out" />
-              <Row label="شحن على الراسل" value={-s.senderShipping} tone="out" />
-              <Row label="إيرادات أخرى" value={s.otherIncome} tone="in" onClick={() => openDistDetail("otherIncome")} />
-              <Row label="المصروفات" value={-opExpenses} tone="out" note="بدون السلف — السلف حق لنا وليست مصروفًا" onClick={() => openDistDetail("otherExpenses")} />
-              <Row label="التالف والخسائر" value={-damagePeriod} tone="out" onClick={() => openDistDetail("damage")} />
-              <Row label={perfNet >= 0 ? "صافي الربح" : "صافي الخسارة"} value={perfNet} tone={perfNet < 0 ? "out" : "in"} strong />
+              <div className="grid grid-cols-2 gap-2">
+                <Row label="أرباح البيع (قبل الشحن)" value={s.grossProfit} tone="in" note="سعر البيع − تكلفة البضاعة" onClick={() => openDistDetail("grossProfit")} />
+                <Row label="الشحن العادي" value={-s.normalShipping} tone="out" />
+                <Row label="شحن على الراسل" value={-s.senderShipping} tone="out" />
+                <Row label="إيرادات أخرى" value={s.otherIncome} tone="in" onClick={() => openDistDetail("otherIncome")} />
+                <Row label="المصروفات" value={-opExpenses} tone="out" note="بدون السلف — السلف حق لنا وليست مصروفًا" onClick={() => openDistDetail("otherExpenses")} />
+                <Row label="التالف والخسائر" value={-damagePeriod} tone="out" onClick={() => openDistDetail("damage")} />
+                <Row label={perfNet >= 0 ? "صافي الربح" : "صافي الخسارة"} value={perfNet} tone={perfNet < 0 ? "out" : "in"} strong />
+              </div>
             </AccordionContent>
           </div>
         </AccordionItem>
@@ -882,12 +878,14 @@ function OverviewPage() {
                 <p className="mb-1 text-xs leading-relaxed text-muted-foreground">
                   رصيد المشروع الحالي = ما نملكه − ما علينا (من الوضع الحالي، وليس بجمع الأرباح والمستحقات مرة أخرى)
                 </p>
-                <Row label="بضاعة" value={s.stockValue} />
-                <Row label="+ خزينة" value={currentBalance} />
-                <Row label="+ سلف لنا" value={s.advancesReceivable} />
-                <Row label="+ مستحقات أخرى لنا (عملاء + مناديب)" value={s.receivable + s.agentsReceivable} />
-                <Row label="− علينا" value={-liabilitiesTotal} />
-                <Row label="= رصيد المشروع الحالي" value={projectBalance} strong />
+                <div className="grid grid-cols-2 gap-2">
+                  <Row label="بضاعة" value={s.stockValue} />
+                  <Row label="+ خزينة" value={currentBalance} />
+                  <Row label="+ سلف لنا" value={s.advancesReceivable} />
+                  <Row label="+ مستحقات أخرى لنا (عملاء + مناديب)" value={s.receivable + s.agentsReceivable} />
+                  <Row label="− علينا" value={-liabilitiesTotal} />
+                  <Row label="= رصيد المشروع الحالي" value={projectBalance} strong />
+                </div>
                 <p className="mt-3 text-xs text-muted-foreground">
                   {fmtEGP(projectBalance)} − {fmtEGP(opening)} = {sign(projectChange)}
                 </p>
@@ -895,37 +893,84 @@ function OverviewPage() {
             </AccordionContent>
           </div>
         </AccordionItem>
+        {/* 5. رصيد البضاعة الآن */}
+        <AccordionItem value="sec-stock" className="border-0">
+          <div className="h-full overflow-hidden rounded-2xl border bg-card shadow-card">
+            <AccordionTrigger className="gap-3 px-5 py-4 text-right hover:no-underline sm:px-6">
+              <div className="flex items-center gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">5</span>
+                <div className="text-right">
+                  <span className="block text-base font-bold">رصيد البضاعة الآن</span>
+                  <span className="block text-xs font-normal text-muted-foreground">مخزن + عهدة المناديب · الكمية × سعر الشراء الحالي</span>
+                </div>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 sm:px-6">
+              <StockBreakdown rows={stockRows ?? []} totalQty={s.stockQty} totalValue={s.stockValue} />
+            </AccordionContent>
+          </div>
+        </AccordionItem>
+
+        {/* 6. ملخصات الفترة */}
+        <AccordionItem value="sec-summaries" className="border-0">
+          <div className="h-full overflow-hidden rounded-2xl border bg-card shadow-card">
+            <AccordionTrigger className="gap-3 px-5 py-4 text-right hover:no-underline sm:px-6">
+              <div className="flex items-center gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">6</span>
+                <div className="text-right">
+                  <span className="block text-base font-bold">ملخصات الفترة</span>
+                  <span className="block text-xs font-normal text-muted-foreground">البيع والشراء والتحصيل والدفع والأموال الداخلة — {PERIOD_LABELS[period]}</span>
+                </div>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 sm:px-6">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <SummaryCard
+                  title="البيع والشراء"
+                  hint="من العمليات الفعّالة في الفترة المختارة"
+                  rows={[
+                    { label: "المبيعات", value: s.sales, tone: "in" },
+                    { label: "المشتريات", value: s.purchases, tone: "out" },
+                    { label: "الفرق", value: s.sales - s.purchases, emphasize: true },
+                  ]}
+                />
+                <SummaryCard
+                  title="التحصيل والدفع"
+                  hint="حركة نقدية وتسوية أرصدة — مش بيع ولا شراء"
+                  rows={[
+                    { label: "تحصيل من العملاء", value: s.collections, tone: "in" },
+                    { label: "دفع للموردين", value: s.supplierPayments, tone: "out" },
+                    { label: "الصافي", value: s.collections - s.supplierPayments, emphasize: true },
+                  ]}
+                />
+                <SummaryCard
+                  title="أموال داخلة"
+                  hint="أموال عمل تدخل الخزينة وتؤثر على المستفيد — ليست مبيعات ولا ربح"
+                  rows={[{ label: "إجمالي الأموال الداخلة", value: s.moneyIn, tone: "in", emphasize: true }]}
+                />
+              </div>
+            </AccordionContent>
+          </div>
+        </AccordionItem>
+
+        {/* 7. إحصائيات التسليم */}
+        <AccordionItem value="sec-delivery" className="border-0">
+          <div className="h-full overflow-hidden rounded-2xl border bg-card shadow-card">
+            <AccordionTrigger className="gap-3 px-5 py-4 text-right hover:no-underline sm:px-6">
+              <div className="flex items-center gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">7</span>
+                <div className="text-right">
+                  <span className="block text-base font-bold">إحصائيات التسليم</span>
+                  <span className="block text-xs font-normal text-muted-foreground">أداء المناديب والتسليم — {PERIOD_LABELS[period]}</span>
+                </div>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-5 sm:px-6">
+              <DeliveryStats since={periodStart(period)} />
+            </AccordionContent>
+          </div>
+        </AccordionItem>
       </Accordion>
-
-      <StockBreakdown rows={stockRows ?? []} totalQty={s.stockQty} totalValue={s.stockValue} />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <SummaryCard
-          title="البيع والشراء"
-          hint="من العمليات الفعّالة في الفترة المختارة"
-          rows={[
-            { label: "المبيعات", value: s.sales, tone: "in" },
-            { label: "المشتريات", value: s.purchases, tone: "out" },
-            { label: "الفرق", value: s.sales - s.purchases, emphasize: true },
-          ]}
-        />
-        <SummaryCard
-          title="التحصيل والدفع"
-          hint="حركة نقدية وتسوية أرصدة — مش بيع ولا شراء"
-          rows={[
-            { label: "تحصيل من العملاء", value: s.collections, tone: "in" },
-            { label: "دفع للموردين", value: s.supplierPayments, tone: "out" },
-            { label: "الصافي", value: s.collections - s.supplierPayments, emphasize: true },
-          ]}
-        />
-        <SummaryCard
-          title="أموال داخلة"
-          hint="أموال عمل تدخل الخزينة وتؤثر على المستفيد — ليست مبيعات ولا ربح"
-          rows={[{ label: "إجمالي الأموال الداخلة", value: s.moneyIn, tone: "in", emphasize: true }]}
-        />
-      </div>
-
-      <DeliveryStats since={periodStart(period)} />
 
       <p className="text-xs text-muted-foreground">
         حركة الفترة المختارة من العمليات الجديدة: {fmtEGP(s.newCashPeriod)} — عدد العمليات الفعّالة:{" "}
