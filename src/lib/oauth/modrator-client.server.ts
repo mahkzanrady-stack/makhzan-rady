@@ -27,10 +27,28 @@ function modratorConfig(): ModratorConfig {
   };
   const clientId = required("MODRATOR_CLIENT_ID");
   const clientSecret = required("MODRATOR_CLIENT_SECRET");
-  const redirectUri = required("DAFTER_MODRATOR_REDIRECT_URI");
   const configuredOrigin = (
     process.env["MODRATOR_APP_ORIGIN"] ?? "https://modrator.vercel.app"
   ).replace(/\/$/, "");
+  const configuredDafterUrl = process.env["DAFTER_APP_URL"]?.trim();
+  let dafterOrigin: string | null = null;
+  if (configuredDafterUrl) {
+    const appUrl = new URL(configuredDafterUrl);
+    const isLoopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(appUrl.hostname);
+    if (
+      appUrl.pathname !== "/" ||
+      appUrl.search ||
+      appUrl.hash ||
+      appUrl.username ||
+      appUrl.password ||
+      (appUrl.protocol !== "https:" && !(isLoopback && appUrl.protocol === "http:"))
+    ) {
+      throw new Error("dafter_app_url_invalid");
+    }
+    dafterOrigin = appUrl.origin;
+  } else if (process.env["NODE_ENV"] === "production") {
+    throw new Error("dafter_app_url_not_configured");
+  }
   const endpoint = (name: string) => {
     const value = required(name);
     const url = new URL(value);
@@ -39,8 +57,21 @@ function modratorConfig(): ModratorConfig {
       throw new Error("modrator_oauth_endpoint_invalid");
     return url.toString();
   };
+  const defaultCallback = dafterOrigin
+    ? new URL("/oauth/callback", dafterOrigin).toString()
+    : `http://localhost:${process.env["PORT"]?.trim() || "5173"}/oauth/callback`;
+  const redirectUri = process.env["DAFTER_MODRATOR_REDIRECT_URI"]?.trim() || defaultCallback;
   const callback = new URL(redirectUri);
-  if (callback.protocol !== "https:" || callback.origin !== new URL(configuredOrigin).origin) {
+  const callbackIsLoopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(callback.hostname);
+  if (
+    callback.pathname !== "/oauth/callback" ||
+    callback.search ||
+    callback.hash ||
+    callback.username ||
+    callback.password ||
+    (callback.protocol !== "https:" && !(callbackIsLoopback && callback.protocol === "http:")) ||
+    (dafterOrigin ? callback.origin !== dafterOrigin : !callbackIsLoopback)
+  ) {
     throw new Error("modrator_redirect_uri_invalid");
   }
   return {

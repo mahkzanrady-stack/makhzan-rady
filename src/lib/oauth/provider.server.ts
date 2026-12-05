@@ -72,15 +72,28 @@ async function readOAuthForm(request: Request): Promise<URLSearchParams | null> 
 
 export function getDafterBaseUrl(request: Request): string {
   const configured = process.env["DAFTER_APP_URL"]?.trim();
-  if (!configured) throw new Error("dafter_app_url_not_configured");
-  const url = new URL(configured);
-  if (url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
-    throw new Error("dafter_app_url_must_be_origin");
+  if (configured) {
+    const url = new URL(configured);
+    if (url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
+      throw new Error("dafter_app_url_must_be_origin");
+    }
+    if (
+      url.protocol !== "https:" &&
+      !["localhost", "127.0.0.1", "[::1]", "::1"].includes(url.hostname)
+    ) {
+      throw new Error("dafter_app_url_must_use_https");
+    }
+    return url.origin;
   }
-  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+  if (process.env["NODE_ENV"] === "production") throw new Error("dafter_app_url_not_configured");
+  const requestUrl = new URL(request.url);
+  if (
+    requestUrl.protocol !== "https:" &&
+    !["localhost", "127.0.0.1", "[::1]", "::1"].includes(requestUrl.hostname)
+  ) {
     throw new Error("dafter_app_url_must_use_https");
   }
-  return url.origin;
+  return requestUrl.origin;
 }
 
 function parseBasicAuthorization(
