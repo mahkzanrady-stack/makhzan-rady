@@ -23,22 +23,39 @@ function retryDelay(attempt: number) {
   return 15 * 60_000;
 }
 
+function safeWebhookUrl(value: string) {
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.username || url.password) {
+    throw new Error("modrator_webhook_url_invalid");
+  }
+  return url.toString();
+}
+
+function endpointSecretName(eventType: string) {
+  if (eventType.startsWith("order.")) return "MODRATOR_WEBHOOK_URL";
+  if (eventType === "governorate.upsert" || eventType === "delivery_zone.upsert")
+    return "MODRATOR_DELIVERY_CATALOG_WEBHOOK_URL";
+  throw new Error("unsupported_modrator_event_type");
+}
+
 export async function dispatchModratorOutbox(userId?: string, limit = 50) {
   const db = supabaseAdmin as any;
-  const url = await requiredOAuthVaultSecret("MODRATOR_WEBHOOK_URL");
   const secret = await requiredOAuthVaultSecret("MODRATOR_WEBHOOK_SECRET");
   let query = db
     .from("integration_outbox_events")
-    .select("id,user_id,event_type,payload,attempts,status")
+    .select("id,user_id,event_type,idempotency_key,payload,attempts,status")
     .eq("provider", "modrator")
     .in("status", ["pending", "failed"])
     .lte("next_attempt_at", new Date().toISOString())
     .order("created_at")
     .limit(limit);
-  if (userId) query = query.eq("user_id", userId);
+  // A per-user dispatch may also deliver the shared (NULL owner) governorate catalog,
+  // but never drains another user's private delivery-zone or order events.
+  if (userId) query = query.or(`user_id.is.null,user_id.eq.${userId}`);
   const { data: events, error } = await query;
   if (error) throw error;
   const results: Array<{ id: string; status: string; error?: string }> = [];
+
   for (const event of events ?? []) {
     const attempts = Number(event.attempts ?? 0) + 1;
     await db
@@ -46,13 +63,22 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
       .update({ status: "processing", attempts, updated_at: new Date().toISOString() })
       .eq("id", event.id)
       .in("status", ["pending", "failed"]);
-    const body = JSON.stringify({ ...event.payload, event_type: event.event_type });
     try {
-      const response = await fetch(url, {
+      const endpoint = safeWebhookUrl(
+        await requiredOAuthVaultSecret(endpointSecretName(event.event_type)),
+      );
+      const body = JSON.stringify({
+        ...event.payload,
+        event_type: event.event_type,
+        event_id: event.id,
+        idempotency_key: event.idempotency_key,
+      });
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "x-modrator-signature": `sha256=${await hmacHex(secret, body)}`,
+          "idempotency-key": event.idempotency_key,
         },
         body,
       });

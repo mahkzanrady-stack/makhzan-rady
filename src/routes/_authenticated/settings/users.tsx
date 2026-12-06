@@ -14,6 +14,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ModratorOAuthClientCard } from "@/components/admin/modrator-oauth-client-card";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { dispatchPendingModratorEvents } from "@/lib/delivery";
 
 const usersQueryOptions = queryOptions({
   queryKey: ["admin-users-overview"],
@@ -117,6 +119,7 @@ function AdminUsersPage() {
       </header>
 
       <ModratorOAuthClientCard />
+      <GovernoratesAdminPanel />
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص المستخدمين">
         <StatCard label="إجمالي الحسابات" value={data.totalCount} icon={UsersRound} />
@@ -239,6 +242,97 @@ function AdminUsersPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function GovernoratesAdminPanel() {
+  const query = useQuery({
+    queryKey: ["admin-governorates"],
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any)
+        .from("governorates")
+        .select("id,name,is_active,sync_version,updated_at")
+        .order("name");
+      if (error) throw error;
+      return data as Array<{ id: string; name: string; is_active: boolean; sync_version: number }>;
+    },
+  });
+  const [name, setName] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function addGovernorate() {
+    const normalized = name.trim();
+    if (!normalized) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (supabase as any).from("governorates").insert({ name: normalized });
+    if (error) {
+      window.alert(
+        error.code === "23505"
+          ? "هذه المحافظة موجودة بالفعل."
+          : "تعذر حفظ المحافظة؛ تحقق من صلاحية المدير.",
+      );
+      return;
+    }
+    setName("");
+    await query.refetch();
+    void dispatchPendingModratorEvents();
+  }
+
+  async function toggleGovernorate(id: string, active: boolean) {
+    setBusyId(id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (supabase as any)
+      .from("governorates")
+      .update({ is_active: active })
+      .eq("id", id);
+    setBusyId(null);
+    if (error) {
+      window.alert("تعذر تحديث المحافظة. لا يمكن إيقاف محافظة ما دامت مرتبطة بمناطق نشطة.");
+      return;
+    }
+    await query.refetch();
+    void dispatchPendingModratorEvents();
+  }
+
+  return (
+    <Card>
+      <CardContent className="space-y-4 p-4 md:p-6">
+        <div>
+          <h2 className="text-lg font-bold">المحافظات المشتركة</h2>
+          <p className="text-sm text-muted-foreground">
+            قائمة Dafter المرجعية؛ يمكن للمسؤول إضافة محافظة أو إيقافها. لا تُحذف المعرفات ولا تُربط
+            المناطق القديمة تلقائياً.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="اسم محافظة جديدة"
+          />
+          <Button onClick={() => void addGovernorate()}>إضافة محافظة</Button>
+        </div>
+        {query.data?.map((governorate) => (
+          <div
+            key={governorate.id}
+            className="flex items-center justify-between gap-3 border-t pt-3"
+          >
+            <div>
+              <p className="font-medium">{governorate.name}</p>
+              <p className="text-xs text-muted-foreground">الإصدار {governorate.sync_version}</p>
+            </div>
+            <Button
+              variant="outline"
+              disabled={busyId === governorate.id}
+              onClick={() => void toggleGovernorate(governorate.id, !governorate.is_active)}
+            >
+              {governorate.is_active ? "إيقاف" : "إعادة التفعيل"}
+            </Button>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 

@@ -1468,32 +1468,65 @@ export type Database = {
           },
         ];
       };
-      delivery_zones: {
+      governorates: {
         Row: {
           created_at: string;
           id: string;
           is_active: boolean;
           name: string;
-          notes: string | null;
+          sync_version: number;
           updated_at: string;
-          user_id: string;
         };
-        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
           is_active?: boolean;
           name: string;
-          notes?: string | null;
+          sync_version?: number;
           updated_at?: string;
-          user_id?: string;
         };
         Update: {
           created_at?: string;
           id?: string;
           is_active?: boolean;
           name?: string;
+          sync_version?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      delivery_zones: {
+        Row: {
+          created_at: string;
+          governorate_id: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          notes: string | null;
+          sync_version: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          governorate_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
           notes?: string | null;
+          sync_version?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          governorate_id?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          notes?: string | null;
+          sync_version?: number;
           updated_at?: string;
           user_id?: string;
         };
@@ -1503,6 +1536,13 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "delivery_zones_governorate_id_fkey";
+            columns: ["governorate_id"];
+            isOneToOne: false;
+            referencedRelation: "governorates";
             referencedColumns: ["id"];
           },
         ];

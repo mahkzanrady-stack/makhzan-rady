@@ -141,14 +141,18 @@ function OAuthAuthorizePage() {
                   <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
                     {scopes.map((scope) => (
                       <li key={scope}>
-                        {scope === "user:profile" ? "قراءة معلومات الملف الشخصي الأساسية" : scope}
+                        {scope === "user:profile"
+                          ? "قراءة معلومات الملف الشخصي الأساسية"
+                          : scope === "delivery_catalog:read"
+                            ? "قراءة المحافظات ومناطق التوصيل المرتبطة بهذا الحساب فقط"
+                            : scope}
                       </li>
                     ))}
                   </ul>
                 </div>
                 <p className="text-xs leading-6 text-muted-foreground">
-                  لن يتمكن التطبيق من الوصول إلى كلمات مرورك أو بيانات المخزون والطلبات. يمكنك إلغاء
-                  الربط لاحقاً من إعدادات Dafter.
+                  لن يتمكن التطبيق من تعديل المحافظات أو المناطق، أو الوصول إلى بيانات المخزون
+                  والطلبات من خلال هذه الصلاحيات. يمكنك إلغاء الربط لاحقاً من إعدادات Dafter.
                 </p>
                 {message && (
                   <p role="alert" className="text-sm text-destructive">

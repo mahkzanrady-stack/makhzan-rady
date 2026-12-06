@@ -35,6 +35,7 @@ import { Route as ApiPublicOauthMetadataRouteImport } from './routes/api/public/
 import { Route as ApiPublicOauthRevokeRouteImport } from './routes/api/public/oauth/revoke'
 import { Route as ApiPublicOauthTokenRouteImport } from './routes/api/public/oauth/token'
 import { Route as ApiPublicOauthUserinfoRouteImport } from './routes/api/public/oauth/userinfo'
+import { Route as ApiPublicIntegrationsModratorDeliveryCatalogRouteImport } from './routes/api/public/integrations/modrator/delivery-catalog'
 import { Route as ApiPublicIntegrationsModratorDispatchRouteImport } from './routes/api/public/integrations/modrator/dispatch'
 import { Route as ApiPublicIntegrationsModratorOrdersRouteImport } from './routes/api/public/integrations/modrator/orders'
 
@@ -173,6 +174,12 @@ const ApiPublicOauthUserinfoRoute = ApiPublicOauthUserinfoRouteImport.update({
   path: '/api/public/oauth/userinfo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicIntegrationsModratorDeliveryCatalogRoute =
+  ApiPublicIntegrationsModratorDeliveryCatalogRouteImport.update({
+    id: '/api/public/integrations/modrator/delivery-catalog',
+    path: '/api/public/integrations/modrator/delivery-catalog',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicIntegrationsModratorDispatchRoute =
   ApiPublicIntegrationsModratorDispatchRouteImport.update({
     id: '/api/public/integrations/modrator/dispatch',
@@ -212,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/api/public/oauth/revoke': typeof ApiPublicOauthRevokeRoute
   '/api/public/oauth/token': typeof ApiPublicOauthTokenRoute
   '/api/public/oauth/userinfo': typeof ApiPublicOauthUserinfoRoute
+  '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
 }
@@ -241,6 +249,7 @@ export interface FileRoutesByTo {
   '/api/public/oauth/revoke': typeof ApiPublicOauthRevokeRoute
   '/api/public/oauth/token': typeof ApiPublicOauthTokenRoute
   '/api/public/oauth/userinfo': typeof ApiPublicOauthUserinfoRoute
+  '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
 }
@@ -272,6 +281,7 @@ export interface FileRoutesById {
   '/api/public/oauth/revoke': typeof ApiPublicOauthRevokeRoute
   '/api/public/oauth/token': typeof ApiPublicOauthTokenRoute
   '/api/public/oauth/userinfo': typeof ApiPublicOauthUserinfoRoute
+  '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
 }
@@ -303,6 +313,7 @@ export interface FileRouteTypes {
     | '/api/public/oauth/revoke'
     | '/api/public/oauth/token'
     | '/api/public/oauth/userinfo'
+    | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
   fileRoutesByTo: FileRoutesByTo
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/api/public/oauth/revoke'
     | '/api/public/oauth/token'
     | '/api/public/oauth/userinfo'
+    | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
   id:
@@ -362,6 +374,7 @@ export interface FileRouteTypes {
     | '/api/public/oauth/revoke'
     | '/api/public/oauth/token'
     | '/api/public/oauth/userinfo'
+    | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
   fileRoutesById: FileRoutesById
@@ -377,6 +390,7 @@ export interface RootRouteChildren {
   ApiPublicOauthRevokeRoute: typeof ApiPublicOauthRevokeRoute
   ApiPublicOauthTokenRoute: typeof ApiPublicOauthTokenRoute
   ApiPublicOauthUserinfoRoute: typeof ApiPublicOauthUserinfoRoute
+  ApiPublicIntegrationsModratorDeliveryCatalogRoute: typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   ApiPublicIntegrationsModratorDispatchRoute: typeof ApiPublicIntegrationsModratorDispatchRoute
   ApiPublicIntegrationsModratorOrdersRoute: typeof ApiPublicIntegrationsModratorOrdersRoute
 }
@@ -565,6 +579,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOauthUserinfoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/integrations/modrator/delivery-catalog': {
+      id: '/api/public/integrations/modrator/delivery-catalog'
+      path: '/api/public/integrations/modrator/delivery-catalog'
+      fullPath: '/api/public/integrations/modrator/delivery-catalog'
+      preLoaderRoute: typeof ApiPublicIntegrationsModratorDeliveryCatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/integrations/modrator/dispatch': {
       id: '/api/public/integrations/modrator/dispatch'
       path: '/api/public/integrations/modrator/dispatch'
@@ -635,6 +656,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOauthRevokeRoute: ApiPublicOauthRevokeRoute,
   ApiPublicOauthTokenRoute: ApiPublicOauthTokenRoute,
   ApiPublicOauthUserinfoRoute: ApiPublicOauthUserinfoRoute,
+  ApiPublicIntegrationsModratorDeliveryCatalogRoute:
+    ApiPublicIntegrationsModratorDeliveryCatalogRoute,
   ApiPublicIntegrationsModratorDispatchRoute:
     ApiPublicIntegrationsModratorDispatchRoute,
   ApiPublicIntegrationsModratorOrdersRoute:

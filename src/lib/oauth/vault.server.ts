@@ -9,6 +9,7 @@ const OAUTH_VAULT_NAMES = [
   "MODRATOR_USERINFO_URL",
   "MODRATOR_REVOKE_URL",
   "MODRATOR_WEBHOOK_URL",
+  "MODRATOR_DELIVERY_CATALOG_WEBHOOK_URL",
   "MODRATOR_WEBHOOK_SECRET",
   "MODRATOR_CLIENT_ID",
   "MODRATOR_CLIENT_SECRET",
@@ -33,7 +34,8 @@ export async function readOAuthVaultSecrets(): Promise<Record<string, string>> {
       return value ? [[name, value]] : [];
     }),
   );
-  if (process.env["NODE_ENV"] === "test" || process.env["VITEST"] === "true") return environmentValues;
+  if (process.env["NODE_ENV"] === "test" || process.env["VITEST"] === "true")
+    return environmentValues;
 
   const rpcClient = supabaseAdmin as unknown as {
     rpc: (

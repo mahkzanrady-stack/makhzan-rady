@@ -1,0 +1,41 @@
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { sha256Hex } from "@/lib/oauth/crypto.server";
+
+export type ModratorAuthResult =
+  | { userId: string; error: null }
+  | { userId: null; error: "invalid_bearer_token" | "insufficient_scope" };
+
+export async function authenticateModratorRequest(
+  request: Request,
+  requiredScope: string,
+): Promise<ModratorAuthResult> {
+  const header = request.headers.get("authorization") ?? "";
+  if (!header.startsWith("Bearer ")) return { userId: null, error: "invalid_bearer_token" };
+  const token = header.slice(7).trim();
+  if (token.length < 16 || token.length > 8192)
+    return { userId: null, error: "invalid_bearer_token" };
+
+  const tokenHash = await sha256Hex(token);
+  const { data: tokenRow, error } = await supabaseAdmin
+    .from("oauth_server_tokens")
+    .select("user_id,client_id,scopes")
+    .eq("access_token_hash", tokenHash)
+    .is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  if (error || !tokenRow) return { userId: null, error: "invalid_bearer_token" };
+
+  const { data: client, error: clientError } = await supabaseAdmin
+    .from("oauth_server_clients")
+    .select("name,is_active")
+    .eq("id", tokenRow.client_id)
+    .eq("name", "Modrator")
+    .eq("is_active", true)
+    .maybeSingle();
+  if (clientError || !client || !client.is_active)
+    return { userId: null, error: "invalid_bearer_token" };
+  if (!Array.isArray(tokenRow.scopes) || !tokenRow.scopes.includes(requiredScope))
+    return { userId: null, error: "insufficient_scope" };
+
+  return { userId: tokenRow.user_id, error: null };
+}

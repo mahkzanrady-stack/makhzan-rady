@@ -12,7 +12,8 @@ type ServerClient = {
   is_active: boolean;
 };
 
-const SUPPORTED_SCOPE = "user:profile";
+const DEFAULT_SCOPE = "user:profile";
+const SUPPORTED_SCOPES = new Set(["user:profile", "delivery_catalog:read"]);
 const ACCESS_TOKEN_SECONDS = 3600;
 
 function json(data: unknown, status = 200, headers?: HeadersInit): Response {
@@ -169,10 +170,10 @@ function exactAllowedRedirect(client: ServerClient, redirectUri: string): boolea
 }
 
 function requestedScopes(raw: string | null, allowed: string[]): string[] | null {
-  const scopes = [...new Set((raw ?? SUPPORTED_SCOPE).split(/\s+/).filter(Boolean))];
+  const scopes = [...new Set((raw ?? DEFAULT_SCOPE).split(/\s+/).filter(Boolean))];
   if (
     scopes.length === 0 ||
-    scopes.some((scope) => scope !== SUPPORTED_SCOPE || !allowed.includes(scope))
+    scopes.some((scope) => !SUPPORTED_SCOPES.has(scope) || !allowed.includes(scope))
   )
     return null;
   return scopes;
@@ -382,7 +383,7 @@ export async function getUserInfo(request: Request): Promise<Response> {
     .gt("expires_at", new Date().toISOString())
     .maybeSingle();
   if (error || !row) return oauthError("invalid_token", 401);
-  if (!row.scopes.includes(SUPPORTED_SCOPE)) return oauthError("insufficient_scope", 403);
+  if (!row.scopes.includes(DEFAULT_SCOPE)) return oauthError("insufficient_scope", 403);
   const { data, error: userError } = await supabaseAdmin.auth.admin.getUserById(row.user_id);
   if (userError || !data.user) return oauthError("invalid_token", 401);
   const user = data.user;
@@ -434,7 +435,7 @@ export async function oauthMetadata(request: Request): Promise<Response> {
     response_types_supported: ["code"],
     grant_types_supported: ["authorization_code", "refresh_token"],
     code_challenge_methods_supported: ["S256"],
-    scopes_supported: [SUPPORTED_SCOPE],
+    scopes_supported: [...SUPPORTED_SCOPES],
     token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
     revocation_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
   });
