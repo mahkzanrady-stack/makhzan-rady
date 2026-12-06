@@ -56,11 +56,18 @@ function useAgentData(agentId: string) {
         db.from("order_items").select("id, order_id, product_id, quantity, orders!inner(agent_id)").eq("orders.agent_id", agentId).limit(10000),
         db.from("agent_receipt_orders").select("receipt_id, order_id, order_value, pieces, shipping_amount, agent_receipts!inner(agent_id)").eq("agent_receipts.agent_id", agentId).limit(10000),
         db.from("agent_receipt_items").select("receipt_id, order_id, product_id, quantity, value, agent_receipts!inner(agent_id)").eq("agent_receipts.agent_id", agentId).limit(10000),
-        db.from("order_deliveries").select("*, orders(order_no, beneficiaries(name)), order_delivery_items(order_item_id, quantity, value)").eq("agent_id", agentId).order("occurred_at", { ascending: false }),
+        db
+          .from("order_deliveries")
+          .select(
+            "*, orders(order_no, beneficiaries!orders_beneficiary_id_fkey(name)), " +
+              "order_delivery_items(order_item_id, quantity, value)",
+          )
+          .eq("agent_id", agentId)
+          .order("occurred_at", { ascending: false }),
         db.from("shipping_rates").select("*, delivery_zones(name)").eq("agent_id", agentId).order("valid_from", { ascending: false }),
         db.from("order_status_history").select("*, orders!inner(order_no, agent_id)").eq("orders.agent_id", agentId).order("created_at", { ascending: false }).limit(2000),
       ]);
-      for (const r of [led, rec, ret, clo, cus, pay, adj]) if (r.error) throw r.error;
+      for (const r of [led, rec, ret, clo, cus, pay, adj, dlv]) if (r.error) throw r.error;
       const custody = new Map<string, number>();
       for (const c of cus.data ?? []) custody.set(c.product_id, Number(c.qty));
       return {
@@ -85,9 +92,9 @@ function useAgentData(agentId: string) {
 function AgentAccount() {
   const { agentId } = Route.useParams();
   const { data: agents } = useAgents();
-  const { data: orders } = useOrders();
+  const { data: orders, error: ordersError } = useOrders();
   const { data: products } = useProductNames();
-  const { data } = useAgentData(agentId);
+  const { data, error: agentDataError } = useAgentData(agentId);
   const refresh = useRefreshAll();
   const agent = agents?.find((a) => a.id === agentId);
   const myOrders = (orders ?? []).filter((o) => o.agent_id === agentId);
@@ -168,6 +175,14 @@ function AgentAccount() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <Link to="/agents" className="text-xs font-bold text-primary">→ كل المناديب</Link>
+      {(agentDataError || ordersError) && (
+        <p
+          role="alert"
+          className="rounded border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+        >
+          تعذر تحميل بعض بيانات المندوب: {(agentDataError ?? ordersError)?.message}
+        </p>
+      )}
       <AgentProfileSections agent={agent} orders={orderRows} rates={data?.rates ?? []} ledger={data?.ledger ?? []} closings={data?.closings ?? []} />
     </div>
   );

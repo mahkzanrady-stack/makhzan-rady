@@ -33,12 +33,12 @@ function ReturnsPage() {
   const [source, setSource] = useState("");
   const [receipt, setReceipt] = useState("");
 
-  const { data: rows } = useQuery({
+  const { data: rows, error: rowsError } = useQuery({
     queryKey: ["agent_account", "all", "returns"],
     queryFn: async () => {
       const { data, error } = await db
         .from("order_returns")
-        .select("*, orders(order_no, beneficiaries(name)), agents(name)")
+        .select("*, orders(order_no, beneficiaries!orders_beneficiary_id_fkey(name)), agents(name)")
         .is("voided_at", null)
         .order("occurred_at", { ascending: false })
         .limit(1000);
@@ -102,7 +102,15 @@ function ReturnsPage() {
               </select></div>
           </div>
         </ListToolbar>
-        {!rows ? <p className="py-8 text-center text-sm text-muted-foreground">جاري التحميل...</p> : <ReturnsHistory rows={filtered} showAgent />}
+        {rowsError ? (
+          <p role="alert" className="py-8 text-center text-sm text-destructive">
+            حدث خطأ أثناء تحميل المرتجعات: {rowsError.message}
+          </p>
+        ) : !rows ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">جاري التحميل...</p>
+        ) : (
+          <ReturnsHistory rows={filtered} showAgent />
+        )}
       </div>
     </div>
   );

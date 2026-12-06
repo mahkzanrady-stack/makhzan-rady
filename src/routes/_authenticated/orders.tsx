@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/orders")({
 type Line = { product_id: string; quantity: string; unit_price: string };
 
 function OrdersPage() {
-  const { data: orders } = useOrders();
+  const { data: orders, error: ordersError } = useOrders();
   const { data: agents } = useAgents();
   const { data: zones } = useZones();
   const [q, setQ] = useState("");
@@ -97,7 +97,11 @@ function OrdersPage() {
             </select></div>
         </div>
       </ListToolbar>
-      {!orders ? (
+      {ordersError ? (
+        <div role="alert" className="py-8 text-center text-sm text-destructive">
+          حدث خطأ أثناء تحميل الطلبات: {ordersError.message}
+        </div>
+      ) : !orders ? (
         <p className="py-8 text-center text-sm text-muted-foreground">جاري التحميل...</p>
       ) : !filtered.length ? (
         <EmptyState title={orders.length ? "لا توجد طلبات مطابقة" : "لا توجد طلبات بعد"} hint={orders.length ? "جرّب تعديل البحث أو مسح الفلاتر." : "اضغط «طلب جديد» أو «استيراد» للبدء."} />

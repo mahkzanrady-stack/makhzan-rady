@@ -107,7 +107,9 @@ export function useOrders() {
     queryFn: async () => {
       const { data, error } = await db
         .from("orders")
-        .select("*, beneficiaries(name, phone), delivery_zones(name), agents(name)")
+        .select(
+          "*, beneficiaries!orders_beneficiary_id_fkey(name, phone), delivery_zones(name), agents(name)",
+        )
         .order("order_no", { ascending: false })
         .limit(1000);
       if (error) throw error;
