@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sha256Hex } from "@/lib/oauth/crypto.server";
 
 export type ModratorAuthResult =
-  | { userId: string; error: null }
+  | { userId: string; installationId: string | null; error: null }
   | { userId: null; error: "invalid_bearer_token" | "insufficient_scope" };
 
 export async function authenticateModratorRequest(
@@ -18,7 +18,7 @@ export async function authenticateModratorRequest(
   const tokenHash = await sha256Hex(token);
   const { data: tokenRow, error } = await supabaseAdmin
     .from("oauth_server_tokens")
-    .select("user_id,client_id,scopes")
+    .select("user_id,client_id,scopes,installation_id")
     .eq("access_token_hash", tokenHash)
     .is("revoked_at", null)
     .gt("expires_at", new Date().toISOString())
@@ -37,5 +37,22 @@ export async function authenticateModratorRequest(
   if (!Array.isArray(tokenRow.scopes) || !tokenRow.scopes.includes(requiredScope))
     return { userId: null, error: "insufficient_scope" };
 
-  return { userId: tokenRow.user_id, error: null };
+  if (requiredScope === "delivery_catalog:read") {
+    if (!tokenRow.installation_id) return { userId: null, error: "insufficient_scope" };
+    const { data: installation, error: installationError } = await supabaseAdmin
+      .from("dafter_modrator_installations")
+      .select("installation_id")
+      .eq("installation_id", tokenRow.installation_id)
+      .eq("user_id", tokenRow.user_id)
+      .eq("client_id", tokenRow.client_id)
+      .eq("status", "active")
+      .maybeSingle();
+    if (installationError || !installation) return { userId: null, error: "invalid_bearer_token" };
+  }
+
+  return {
+    userId: tokenRow.user_id,
+    installationId: tokenRow.installation_id ?? null,
+    error: null,
+  };
 }

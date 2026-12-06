@@ -2445,6 +2445,7 @@ export type Database = {
           created_at: string;
           expires_at: string;
           id: string;
+          installation_id: string | null;
           redirect_uri: string;
           scopes: string[];
           used_at: string | null;
@@ -2459,6 +2460,7 @@ export type Database = {
           created_at?: string;
           expires_at: string;
           id?: string;
+          installation_id?: string | null;
           redirect_uri: string;
           scopes?: string[];
           used_at?: string | null;
@@ -2472,6 +2474,7 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           id?: string;
+          installation_id?: string | null;
           redirect_uri?: string;
           scopes?: string[];
           used_at?: string | null;
@@ -2562,6 +2565,7 @@ export type Database = {
           created_at: string;
           expires_at: string;
           id: string;
+          installation_id: string | null;
           refresh_expires_at: string;
           refresh_token_hash: string;
           replaced_by_token_id: string | null;
@@ -2579,6 +2583,7 @@ export type Database = {
           created_at?: string;
           expires_at: string;
           id?: string;
+          installation_id?: string | null;
           refresh_expires_at: string;
           refresh_token_hash: string;
           replaced_by_token_id?: string | null;
@@ -2595,6 +2600,7 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           id?: string;
+          installation_id?: string | null;
           refresh_expires_at?: string;
           refresh_token_hash?: string;
           replaced_by_token_id?: string | null;
@@ -2621,6 +2627,34 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      dafter_modrator_installations: {
+        Row: {
+          client_id: string;
+          created_at: string;
+          installation_id: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          created_at?: string;
+          installation_id: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          client_id?: string;
+          created_at?: string;
+          installation_id?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       oauth_user_connection_secrets: {
         Row: {

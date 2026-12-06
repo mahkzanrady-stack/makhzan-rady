@@ -17,6 +17,7 @@ const searchSchema = z.object({
   redirect_uri: z.string().optional(),
   response_type: z.string().optional(),
   scope: z.string().optional(),
+  installation_id: z.string().uuid().optional(),
   state: z.string().optional(),
   code_challenge: z.string().optional(),
   code_challenge_method: z.string().optional(),
@@ -42,6 +43,7 @@ function OAuthAuthorizePage() {
       redirect_uri: search.redirect_uri ?? "",
       response_type: (search.response_type ?? "") as "code",
       scope: search.scope,
+      installation_id: search.installation_id,
       state: search.state ?? "",
       code_challenge: search.code_challenge ?? "",
       code_challenge_method: (search.code_challenge_method ?? "") as "S256",
@@ -137,6 +139,11 @@ function OAuthAuthorizePage() {
                 <div className="rounded-xl border bg-muted/40 p-4">
                   <p className="text-sm text-muted-foreground">التطبيق</p>
                   <p className="mt-1 font-bold">{clientName}</p>
+                  {input.installation_id && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      معرّف مساحة Modrator: <span dir="ltr">{input.installation_id}</span>
+                    </p>
+                  )}
                   <p className="mt-4 text-sm text-muted-foreground">سيتمكن من</p>
                   <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
                     {scopes.map((scope) => (

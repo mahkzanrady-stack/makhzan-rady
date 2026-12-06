@@ -63,8 +63,7 @@ function parsePayload(value: unknown): OrderPayload | null {
     !Array.isArray(p.items) ||
     p.items.length < 1 ||
     !p.financials ||
-    !p.delivery_zone_id ||
-    !validUuid(p.delivery_zone_id)
+    (p.delivery_zone_id !== undefined && !validUuid(p.delivery_zone_id))
   )
     return null;
   const customer = p.customer as CustomerPayload;
@@ -281,7 +280,7 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   const { data: existing } = await db
     .from("orders")
     .select(
-      "id,order_no,status,beneficiary_id,notes,address,total_amount,shipping_cost,modrator_order_id,metadata",
+      "id,order_no,status,beneficiary_id,notes,address,total_amount,shipping_cost,zone_id,modrator_order_id,metadata",
     )
     .eq("user_id", userId)
     .eq("modrator_order_id", payload.modrator_order_id)
@@ -314,15 +313,20 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
       warning: "order_status_locked_in_dafter",
     });
   }
-  if (!payload.customer || !payload.items || !payload.financials || !payload.delivery_zone_id)
+  if (!payload.customer || !payload.items || !payload.financials)
     return fail("invalid_order_payload", 422);
-  const { data: zone } = await db
-    .from("delivery_zones")
-    .select("id")
-    .eq("id", payload.delivery_zone_id)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (!zone) return fail("delivery_zone_not_found", 422);
+  if (payload.delivery_zone_id) {
+    const { data: zone } = await db
+      .from("delivery_zones")
+      .select("id")
+      .eq("id", payload.delivery_zone_id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!zone) return fail("delivery_zone_not_found", 422);
+  } else if (!existing) {
+    return fail("delivery_zone_id_required_for_new_order", 422);
+  }
+  const resolvedZoneId = payload.delivery_zone_id ?? existing?.zone_id;
   const customerId = await findOrCreateCustomer(userId, payload.customer);
   const merchantId = await findOrCreateMerchant(userId, payload.merchant);
   const productRows = await resolveItems(userId, payload.items);
@@ -358,7 +362,7 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
       .update({
         beneficiary_id: customerId,
         merchant_id: merchantId,
-        zone_id: payload.delivery_zone_id,
+        zone_id: resolvedZoneId,
         address: payload.customer.address?.trim() || null,
         notes: payload.notes?.trim() || null,
         total_amount: payload.financials.items_subtotal,
@@ -395,7 +399,7 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
       user_id: userId,
       beneficiary_id: customerId,
       merchant_id: merchantId,
-      zone_id: payload.delivery_zone_id,
+      zone_id: resolvedZoneId,
       status: "new",
       settlement_status: "not_due",
       address: payload.customer.address?.trim() || null,

@@ -1,41 +1,115 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requiredOAuthVaultSecret } from "@/lib/oauth/vault.server";
-
-const encoder = new TextEncoder();
-async function hmacHex(secret: string, body: string) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(body));
-  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join(
-    "",
-  );
-}
-
+import {
+  buildCatalogEnvelope,
+  hmacSha256Hex,
+  isCatalogAckAccepted,
+} from "./modrator-delivery-contract";
 function retryDelay(attempt: number) {
   if (attempt <= 1) return 60_000;
   if (attempt === 2) return 5 * 60_000;
   return 15 * 60_000;
 }
-
 function safeWebhookUrl(value: string) {
   const url = new URL(value);
-  if (url.protocol !== "https:" || url.username || url.password) {
+  if (url.protocol !== "https:" || url.username || url.password)
     throw new Error("modrator_webhook_url_invalid");
-  }
   return url.toString();
 }
-
 function endpointSecretName(eventType: string) {
   if (eventType.startsWith("order.")) return "MODRATOR_WEBHOOK_URL";
   if (eventType === "governorate.upsert" || eventType === "delivery_zone.upsert")
     return "MODRATOR_DELIVERY_CATALOG_WEBHOOK_URL";
   throw new Error("unsupported_modrator_event_type");
+}
+function isCatalogEvent(eventType: string) {
+  return eventType === "governorate.upsert" || eventType === "delivery_zone.upsert";
+}
+
+async function activeInstallations(userId: string | null) {
+  const db = supabaseAdmin as any;
+  let query = db
+    .from("dafter_modrator_installations")
+    .select("installation_id,user_id,client_id")
+    .eq("status", "active");
+  if (userId) query = query.eq("user_id", userId);
+  const { data, error } = await query.order("created_at").limit(500);
+  if (error) throw new Error("modrator_installations_lookup_failed");
+  const installations = [];
+  for (const installation of data ?? []) {
+    const { data: client, error: clientError } = await db
+      .from("oauth_server_clients")
+      .select("id")
+      .eq("id", installation.client_id)
+      .eq("name", "Modrator")
+      .eq("is_active", true)
+      .maybeSingle();
+    if (clientError) throw new Error("modrator_installation_client_lookup_failed");
+    if (!client) continue;
+    const { data: token, error: tokenError } = await db
+      .from("oauth_server_tokens")
+      .select("id")
+      .eq("client_id", installation.client_id)
+      .eq("user_id", installation.user_id)
+      .eq("installation_id", installation.installation_id)
+      .contains("scopes", ["delivery_catalog:read"])
+      .is("revoked_at", null)
+      .gt("refresh_expires_at", new Date().toISOString())
+      .limit(1)
+      .maybeSingle();
+    if (tokenError) throw new Error("modrator_installation_token_lookup_failed");
+    if (token) installations.push(installation);
+  }
+  return installations;
+}
+
+async function deliverEvent(endpoint: string, secret: string, event: any, installationId?: string) {
+  const payload = isCatalogEvent(event.event_type)
+    ? buildCatalogEnvelope({
+        payload: event.payload,
+        eventType: event.event_type,
+        eventId: event.id,
+        idempotencyKey: event.idempotency_key,
+        installationId: installationId!,
+      })
+    : {
+        ...event.payload,
+        event_type: event.event_type,
+        event_id: event.id,
+        idempotency_key: event.idempotency_key,
+      };
+  const body = JSON.stringify(payload);
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-modrator-signature": `sha256=${await hmacSha256Hex(secret, body)}`,
+      "idempotency-key": event.idempotency_key,
+    },
+    body,
+  });
+  const text = await response.text();
+  let acknowledgement: any = null;
+  try {
+    acknowledgement = text ? JSON.parse(text) : null;
+  } catch {
+    /* invalid/non-JSON acknowledgement */
+  }
+  if (isCatalogEvent(event.event_type)) {
+    if (isCatalogAckAccepted(response.status, acknowledgement)) return;
+    {
+      const reason =
+        typeof acknowledgement?.reason === "string"
+          ? acknowledgement.reason
+          : typeof acknowledgement?.error === "string"
+            ? acknowledgement.error
+            : "invalid_ack";
+      throw new Error(`modrator_http_${response.status}_${reason}`);
+    }
+    return;
+  }
+  if (!response.ok) throw new Error(`modrator_http_${response.status}`);
 }
 
 export async function dispatchModratorOutbox(userId?: string, limit = 50) {
@@ -49,13 +123,10 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
     .lte("next_attempt_at", new Date().toISOString())
     .order("created_at")
     .limit(limit);
-  // A per-user dispatch may also deliver the shared (NULL owner) governorate catalog,
-  // but never drains another user's private delivery-zone or order events.
   if (userId) query = query.or(`user_id.is.null,user_id.eq.${userId}`);
   const { data: events, error } = await query;
   if (error) throw error;
   const results: Array<{ id: string; status: string; error?: string }> = [];
-
   for (const event of events ?? []) {
     const attempts = Number(event.attempts ?? 0) + 1;
     await db
@@ -67,22 +138,22 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
       const endpoint = safeWebhookUrl(
         await requiredOAuthVaultSecret(endpointSecretName(event.event_type)),
       );
-      const body = JSON.stringify({
-        ...event.payload,
-        event_type: event.event_type,
-        event_id: event.id,
-        idempotency_key: event.idempotency_key,
-      });
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-modrator-signature": `sha256=${await hmacHex(secret, body)}`,
-          "idempotency-key": event.idempotency_key,
-        },
-        body,
-      });
-      if (!response.ok) throw new Error(`modrator_http_${response.status}`);
+      if (isCatalogEvent(event.event_type)) {
+        const installations = await activeInstallations(event.user_id ?? null);
+        if (!installations.length) throw new Error("no_active_modrator_installation");
+        const deliveryErrors: string[] = [];
+        for (const installation of installations) {
+          try {
+            await deliverEvent(endpoint, secret, event, installation.installation_id);
+          } catch (error) {
+            deliveryErrors.push(error instanceof Error ? error.message : "dispatch_failed");
+          }
+        }
+        if (deliveryErrors.length) throw new Error(deliveryErrors.join("; ").slice(0, 900));
+      } else {
+        // Order events retain their pre-existing endpoint, body, and acknowledgement behavior.
+        await deliverEvent(endpoint, secret, event);
+      }
       await db
         .from("integration_outbox_events")
         .update({

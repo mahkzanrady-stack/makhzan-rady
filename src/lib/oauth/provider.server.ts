@@ -184,6 +184,7 @@ export async function getAuthorizationDetails(input: {
   redirectUri: string;
   responseType: string;
   scope?: string | undefined;
+  installationId?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
@@ -206,9 +207,22 @@ export async function getAuthorizationDetails(input: {
   }
   const scopes = requestedScopes(input.scope ?? null, client.allowed_scopes);
   if (!scopes) throw new Error("oauth_scope_invalid");
+  const requiresCatalogScope = scopes.includes("delivery_catalog:read");
+  if (requiresCatalogScope !== Boolean(input.installationId))
+    throw new Error("oauth_installation_id_required");
+  if (requiresCatalogScope && client.name !== "Modrator")
+    throw new Error("oauth_installation_client_invalid");
+  if (
+    input.installationId &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      input.installationId,
+    )
+  )
+    throw new Error("oauth_installation_id_invalid");
   return {
     clientName: client.name,
     scopes,
+    installationId: input.installationId ?? null,
     redirectUri: input.redirectUri,
     clientId: client.client_id,
   };
@@ -219,6 +233,7 @@ async function verifyAuthorizationRequest(input: {
   redirectUri: string;
   responseType: string;
   scope?: string | undefined;
+  installationId?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
@@ -239,11 +254,25 @@ export async function createAuthorizationCode(input: {
   redirectUri: string;
   responseType: string;
   scope?: string | undefined;
+  installationId?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
 }) {
   const { details, client } = await verifyAuthorizationRequest(input);
+  if (details.installationId) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: registered, error: registrationError } = await (supabaseAdmin as any).rpc(
+      "register_dafter_modrator_installation",
+      {
+        p_installation_id: details.installationId,
+        p_user_id: input.userId,
+        p_client_id: client.id,
+      },
+    );
+    if (registrationError || registered !== true)
+      throw new Error("oauth_installation_owner_conflict");
+  }
   const code = randomToken(32);
   const { error } = await supabaseAdmin.from("oauth_authorization_codes").insert({
     code_hash: await sha256Hex(code),
@@ -253,6 +282,7 @@ export async function createAuthorizationCode(input: {
     code_challenge: input.codeChallenge,
     code_challenge_method: "S256",
     scopes: details.scopes,
+    installation_id: details.installationId,
     expires_at: new Date(Date.now() + 5 * 60_000).toISOString(),
   });
   if (error) throw new Error("oauth_code_issue_failed");
@@ -267,6 +297,7 @@ export async function denyAuthorization(input: {
   redirectUri: string;
   responseType: string;
   scope?: string | undefined;
+  installationId?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
@@ -303,7 +334,9 @@ export async function issueToken(request: Request): Promise<Response> {
       return oauthError("invalid_request", 400);
     const { data: authCode } = await supabaseAdmin
       .from("oauth_authorization_codes")
-      .select("id,user_id,client_id,redirect_uri,code_challenge,scopes,expires_at,used_at")
+      .select(
+        "id,user_id,client_id,installation_id,redirect_uri,code_challenge,scopes,expires_at,used_at",
+      )
       .eq("code_hash", await sha256Hex(code))
       .eq("client_id", client.id)
       .maybeSingle();
@@ -335,6 +368,7 @@ export async function issueToken(request: Request): Promise<Response> {
       access_token_hash: await sha256Hex(accessToken),
       refresh_token_hash: await sha256Hex(refreshToken),
       scopes: authCode.scopes,
+      installation_id: authCode.installation_id,
       expires_at: new Date(Date.now() + ACCESS_TOKEN_SECONDS * 1000).toISOString(),
       refresh_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
     });
@@ -345,6 +379,7 @@ export async function issueToken(request: Request): Promise<Response> {
       expires_in: ACCESS_TOKEN_SECONDS,
       refresh_token: refreshToken,
       scope: authCode.scopes.join(" "),
+      ...(authCode.installation_id ? { installation_id: authCode.installation_id } : {}),
     });
   }
 
@@ -353,9 +388,16 @@ export async function issueToken(request: Request): Promise<Response> {
     if (!oldRefresh) return oauthError("invalid_request", 400);
     const newAccess = randomToken(32);
     const newRefresh = randomToken(48);
+    const oldRefreshHash = await sha256Hex(oldRefresh);
+    const { data: previousToken } = await supabaseAdmin
+      .from("oauth_server_tokens")
+      .select("installation_id")
+      .eq("client_id", client.id)
+      .eq("refresh_token_hash", oldRefreshHash)
+      .maybeSingle();
     const { data, error } = await supabaseAdmin.rpc("oauth_rotate_server_refresh_token", {
       p_client_row_id: client.id,
-      p_old_refresh_token_hash: await sha256Hex(oldRefresh),
+      p_old_refresh_token_hash: oldRefreshHash,
       p_new_access_token_hash: await sha256Hex(newAccess),
       p_new_refresh_token_hash: await sha256Hex(newRefresh),
     });
@@ -367,6 +409,7 @@ export async function issueToken(request: Request): Promise<Response> {
       expires_in: ACCESS_TOKEN_SECONDS,
       refresh_token: newRefresh,
       scope: result.scopes.join(" "),
+      ...(previousToken?.installation_id ? { installation_id: previousToken.installation_id } : {}),
     });
   }
   return oauthError("unsupported_grant_type", 400);
@@ -406,7 +449,7 @@ export async function revokeToken(request: Request): Promise<Response> {
     const tokenHash = await sha256Hex(token);
     const { data: row } = await supabaseAdmin
       .from("oauth_server_tokens")
-      .select("id,token_family_id,client_id")
+      .select("id,token_family_id,client_id,installation_id")
       .or(`access_token_hash.eq.${tokenHash},refresh_token_hash.eq.${tokenHash}`)
       .maybeSingle();
     if (row && row.client_id === client.id) {
@@ -414,6 +457,22 @@ export async function revokeToken(request: Request): Promise<Response> {
         .from("oauth_server_tokens")
         .update({ revoked_at: new Date().toISOString() })
         .eq("token_family_id", row.token_family_id);
+      if (row.installation_id) {
+        const { count } = await supabaseAdmin
+          .from("oauth_server_tokens")
+          .select("id", { count: "exact", head: true })
+          .eq("installation_id", row.installation_id)
+          .is("revoked_at", null)
+          .gt("refresh_expires_at", new Date().toISOString());
+        if (count === 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await (supabaseAdmin as any)
+            .from("dafter_modrator_installations")
+            .update({ status: "revoked", updated_at: new Date().toISOString() })
+            .eq("installation_id", row.installation_id)
+            .eq("client_id", client.id);
+        }
+      }
     }
   }
   return json({}, 200);
