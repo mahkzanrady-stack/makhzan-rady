@@ -67,9 +67,14 @@ export type Zone = { id: string; name: string; notes: string | null; is_active: 
 export type Order = {
   id: string; order_no: number; beneficiary_id: string; zone_id: string; agent_id: string | null;
   status: string; settlement_status: string; is_postponed: boolean; postponed_until: string | null;
-  address: string | null; notes: string | null; total_amount: number; occurred_at: string; return_state?: string;
-  beneficiaries?: { name: string; phone?: string | null } | null; delivery_zones?: { name: string } | null; agents?: { name: string } | null;
+  address: string | null; notes: string | null; total_amount: number; shipping_cost: number; occurred_at: string; return_state?: string;
+  merchant_id: string | null; modrator_order_id: string | null;
+  beneficiaries?: { name: string; phone?: string | null; alternate_phone?: string | null; city?: string | null; landmark?: string | null } | null;
+  merchant?: { name: string } | null; delivery_zones?: { name: string } | null; agents?: { name: string } | null;
 };
+export type BeneficiaryOption = { id: string; name: string; phone: string | null; alternate_phone: string | null; city: string | null; landmark: string | null };
+export type ProductVariantOption = { id: string; name: string; sale_price: number | null };
+export type ProductOption = { id: string; name: string; sale_price: number | null; purchase_price: number; variants: ProductVariantOption[] };
 export type ItemProgress = {
   order_item_id: string; order_id: string; product_id: string; quantity: number; unit_price: number;
   received_qty: number; delivered_qty: number; returned_custody_qty: number; returned_delivered_qty: number;
@@ -107,9 +112,7 @@ export function useOrders() {
     queryFn: async () => {
       const { data, error } = await db
         .from("orders")
-        .select(
-          "*, beneficiaries!orders_beneficiary_id_fkey(name, phone), delivery_zones(name), agents(name)",
-        )
+        .select("*, beneficiaries!orders_beneficiary_id_fkey(name, phone, alternate_phone, city, landmark), merchant:beneficiaries!orders_merchant_id_fkey(name), delivery_zones(name), agents(name)")
         .order("order_no", { ascending: false })
         .limit(1000);
       if (error) throw error;
@@ -171,19 +174,52 @@ export function useBeneficiaryList() {
   return useQuery({
     queryKey: ["beneficiaries", "list"],
     queryFn: async () => {
-      const { data, error } = await db.from("beneficiaries").select("id, name, phone").order("name");
+      const { data, error } = await db.from("beneficiaries")
+        .select("id, name, phone, alternate_phone, city, landmark")
+        .eq("kind", "customer")
+        .eq("is_active", true)
+        .order("name");
       if (error) throw error;
-      return (data ?? []) as { id: string; name: string; phone: string | null }[];
+      return (data ?? []) as BeneficiaryOption[];
     },
   });
 }
+export type MerchantOption = { id: string; name: string; phone: string | null };
+export function useMerchantList() {
+  return useQuery({
+    queryKey: ["beneficiaries", "suppliers"],
+    queryFn: async () => {
+      const { data, error } = await db.from("beneficiaries")
+        .select("id, name, phone")
+        .eq("kind", "supplier")
+        .eq("is_active", true)
+        .order("name");
+      if (error) throw error;
+      return (data ?? []) as MerchantOption[];
+    },
+  });
+}
+
 export function useProductList() {
   return useQuery({
     queryKey: ["products", "list"],
     queryFn: async () => {
-      const { data, error } = await db.from("products").select("id, name, sale_price").order("name");
-      if (error) throw error;
-      return (data ?? []) as { id: string; name: string; sale_price: number | null }[];
+      const [{ data: products, error: productError }, { data: variants, error: variantError }] = await Promise.all([
+        db.from("products").select("id, name, sale_price, purchase_price").order("name"),
+        db.from("product_variants").select("id, product_id, name, sale_price").eq("is_active", true).order("name"),
+      ]);
+      if (productError) throw productError;
+      if (variantError) throw variantError;
+      const variantsByProduct = new Map<string, ProductVariantOption[]>();
+      for (const variant of variants ?? []) {
+        const entries = variantsByProduct.get(variant.product_id) ?? [];
+        entries.push({ id: variant.id, name: variant.name, sale_price: variant.sale_price });
+        variantsByProduct.set(variant.product_id, entries);
+      }
+      return (products ?? []).map((product: Omit<ProductOption, "variants">) => ({
+        ...product,
+        variants: variantsByProduct.get(product.id) ?? [],
+      })) as ProductOption[];
     },
   });
 }

@@ -957,10 +957,13 @@ export type Database = {
       };
       beneficiaries: {
         Row: {
+          alternate_phone: string | null;
+          city: string | null;
           created_at: string;
           id: string;
           is_active: boolean;
           kind: Database["public"]["Enums"]["beneficiary_kind"];
+          landmark: string | null;
           name: string;
           notes: string | null;
           phone: string | null;
@@ -969,10 +972,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          alternate_phone?: string | null;
+          city?: string | null;
           created_at?: string;
           id?: string;
           is_active?: boolean;
           kind?: Database["public"]["Enums"]["beneficiary_kind"];
+          landmark?: string | null;
           name: string;
           notes?: string | null;
           phone?: string | null;
@@ -980,10 +986,13 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          alternate_phone?: string | null;
+          city?: string | null;
           created_at?: string;
           id?: string;
           is_active?: boolean;
           kind?: Database["public"]["Enums"]["beneficiary_kind"];
+          landmark?: string | null;
           name?: string;
           notes?: string | null;
           phone?: string | null;
@@ -3457,12 +3466,15 @@ export type Database = {
           idempotency_key: string;
           import_batch_id: string | null;
           is_postponed: boolean;
+          merchant_id: string | null;
+          modrator_order_id: string | null;
           notes: string | null;
           occurred_at: string;
           order_no: number;
           postponed_until: string | null;
           return_state: string;
           settlement_status: Database["public"]["Enums"]["order_settlement_status"];
+          shipping_cost: number;
           status: Database["public"]["Enums"]["order_status"];
           total_amount: number;
           updated_at: string;
@@ -3480,12 +3492,15 @@ export type Database = {
           idempotency_key: string;
           import_batch_id?: string | null;
           is_postponed?: boolean;
+          merchant_id?: string | null;
+          modrator_order_id?: string | null;
           notes?: string | null;
           occurred_at?: string;
           order_no?: never;
           postponed_until?: string | null;
           return_state?: string;
           settlement_status?: Database["public"]["Enums"]["order_settlement_status"];
+          shipping_cost?: number;
           status?: Database["public"]["Enums"]["order_status"];
           total_amount?: number;
           updated_at?: string;
@@ -3502,12 +3517,15 @@ export type Database = {
           idempotency_key?: string;
           import_batch_id?: string | null;
           is_postponed?: boolean;
+          merchant_id?: string | null;
+          modrator_order_id?: string | null;
           notes?: string | null;
           occurred_at?: string;
           order_no?: never;
           postponed_until?: string | null;
           return_state?: string;
           settlement_status?: Database["public"]["Enums"]["order_settlement_status"];
+          shipping_cost?: number;
           status?: Database["public"]["Enums"]["order_status"];
           total_amount?: number;
           updated_at?: string;
@@ -3541,6 +3559,13 @@ export type Database = {
             columns: ["import_batch_id"];
             isOneToOne: false;
             referencedRelation: "import_batches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_merchant_id_fkey";
+            columns: ["merchant_id"];
+            isOneToOne: false;
+            referencedRelation: "beneficiaries";
             referencedColumns: ["id"];
           },
           {
@@ -5245,12 +5270,17 @@ export type Database = {
       dafter_create_order: {
         Args: {
           p_address?: string;
+          p_alternate_phone: string | null;
           p_beneficiary_id: string;
+          p_city: string | null;
           p_customer_name?: string;
           p_customer_phone?: string;
           p_idempotency_key: string;
           p_items: Json;
+          p_landmark: string | null;
+          p_merchant_id: string | null;
           p_notes?: string;
+          p_shipping_cost: number;
           p_zone_id: string;
         };
         Returns: string;

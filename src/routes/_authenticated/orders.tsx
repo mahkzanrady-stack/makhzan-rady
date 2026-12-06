@@ -15,7 +15,7 @@ import { OrderReturnReceive } from "@/components/order-return-receive";
 import { toast } from "sonner";
 import { fmtEGP, fmtDate } from "@/lib/dafter";
 import {
-  ORDER_STATUS, RETURN_STATE, SETTLE_STATUS, dafterRpc, newKey, selectCls, useAgents, useBeneficiaryList, useOrders, useProductList, useProductNames, useProgress, useRefreshAll, useZones, type Order,
+  ORDER_STATUS, RETURN_STATE, SETTLE_STATUS, dafterRpc, newKey, selectCls, useAgents, useBeneficiaryList, useMerchantList, useOrders, useProductList, useProductNames, useProgress, useRefreshAll, useZones, type Order,
 } from "@/lib/delivery";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -32,7 +32,15 @@ export const Route = createFileRoute("/_authenticated/orders")({
   component: OrdersPage,
 });
 
-type Line = { product_id: string; quantity: string; unit_price: string };
+type Line = { product_id: string; variant_id: string; quantity: string; unit_price: string; unit_cost: string };
+
+function orderSubtotal(order: Order) {
+  const amount = Number(order.total_amount ?? 0);
+  return order.modrator_order_id ? Math.max(0, amount - Number(order.shipping_cost ?? 0)) : amount;
+}
+function orderCod(order: Order) {
+  return orderSubtotal(order) + Number(order.shipping_cost ?? 0);
+}
 
 function OrdersPage() {
   const { data: orders, error: ordersError } = useOrders();
@@ -113,8 +121,8 @@ function OrdersPage() {
               icon={<ClipboardList className="size-4" />}
               title={`#${o.order_no} · ${o.beneficiaries?.name ?? "—"}`}
               subtitle={`${fmtDate(o.occurred_at)} · ${o.delivery_zones?.name ?? "—"}`}
-              badge={cardChoices(o).length === 0 ? <StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill> : undefined}
-              value={fmtEGP(o.total_amount)}
+              badge={<div className="flex flex-wrap items-center gap-1">{cardChoices(o).length === 0 ? <StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill> : null}{o.modrator_order_id ? <StatusPill tone="muted">وارد من Modrator</StatusPill> : null}</div>}
+              value={fmtEGP(orderCod(o))}
               control={
                 cardChoices(o).length > 0 ? (
                     <select
@@ -141,7 +149,14 @@ function OrdersPage() {
                 <CardField label="المستفيد">{o.beneficiaries?.name}</CardField>
                 <CardField label="المنطقة">{o.delivery_zones?.name}</CardField>
                 <CardField label="المندوب">{o.agents?.name ?? "—"}</CardField>
-                <CardField label="الإجمالي">{fmtEGP(o.total_amount)}</CardField>
+                <CardField label="التاجر">{o.merchant?.name ?? "—"}</CardField>
+                <CardField label="الهاتف البديل">{o.beneficiaries?.alternate_phone ?? "—"}</CardField>
+                <CardField label="المدينة / المركز">{o.beneficiaries?.city ?? "—"}</CardField>
+                <CardField label="العلامة المميزة">{o.beneficiaries?.landmark ?? "—"}</CardField>
+                <CardField label="Subtotal">{fmtEGP(orderSubtotal(o))}</CardField>
+                <CardField label="تكلفة الشحن">{fmtEGP(o.shipping_cost)}</CardField>
+                <CardField label="Total COD">{fmtEGP(orderCod(o))}</CardField>
+                {o.modrator_order_id ? <CardField label="معرف Modrator">{o.modrator_order_id}</CardField> : null}
                 <CardField label="الحالة">
                   {ORDER_STATUS[o.status]}{o.is_postponed && o.status !== "postponed" ? " · مؤجل" : ""}
                   {o.return_state && o.return_state !== "none" ? <span className="block text-xs text-destructive">{RETURN_STATE[o.return_state]}</span> : null}
@@ -166,75 +181,161 @@ function OrdersPage() {
 
 function CreateOrder({ open, onClose, zones }: { open: boolean; onClose: () => void; zones: { id: string; name: string; is_active: boolean }[] }) {
   const { data: products } = useProductList();
+  const { data: customers } = useBeneficiaryList();
+  const { data: merchants } = useMerchantList();
   const refresh = useRefreshAll();
+  const [customerId, setCustomerId] = useState("");
+  const [merchantId, setMerchantId] = useState("");
   const [custName, setCustName] = useState("");
   const [custPhone, setCustPhone] = useState("");
+  const [alternatePhone, setAlternatePhone] = useState("");
+  const [city, setCity] = useState("");
+  const [landmark, setLandmark] = useState("");
   const [zone, setZone] = useState("");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ product_id: "", quantity: "1", unit_price: "" }]);
+  const [shippingCost, setShippingCost] = useState("0");
+  const [lines, setLines] = useState<Line[]>([{ product_id: "", variant_id: "", quantity: "1", unit_price: "", unit_cost: "" }]);
   const [busy, setBusy] = useState(false);
   const keyRef = useRef(newKey());
-  const total = lines.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unit_price || 0), 0);
+  const subtotal = lines.reduce((sum, line) => sum + Number(line.quantity || 0) * Number(line.unit_price || 0), 0);
+  const shipping = Number(shippingCost || 0);
+  const totalCod = subtotal + shipping;
 
   function setLine(i: number, patch: Partial<Line>) {
-    setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+    setLines((previous) => previous.map((line, index) => (index === i ? { ...line, ...patch } : line)));
+  }
+  function selectCustomer(id: string) {
+    setCustomerId(id);
+    const customer = customers?.find((entry) => entry.id === id);
+    setCustName(customer?.name ?? "");
+    setCustPhone(customer?.phone ?? "");
+    setAlternatePhone(customer?.alternate_phone ?? "");
+    setCity(customer?.city ?? "");
+    setLandmark(customer?.landmark ?? "");
   }
   async function submit() {
     if (!custName.trim()) { toast.error("اكتب اسم العميل"); return; }
     if (!zone) { toast.error("اختار منطقة التوصيل"); return; }
-    const items = lines.filter((l) => l.product_id);
+    if (!Number.isFinite(shipping) || shipping < 0) { toast.error("تكلفة الشحن غير صحيحة"); return; }
+    const items = lines.filter((line) => line.product_id);
     if (!items.length) { toast.error("أضف منتجًا واحدًا على الأقل"); return; }
-    for (const l of items) {
-      if (!(Number(l.quantity) > 0)) { toast.error("الكمية لازم تكون أكبر من صفر"); return; }
-      if (l.unit_price === "" || Number(l.unit_price) < 0) { toast.error("السعر غير صحيح"); return; }
+    for (const line of items) {
+      if (!(Number(line.quantity) > 0)) { toast.error("الكمية لازم تكون أكبر من صفر"); return; }
+      if (line.unit_price === "" || !Number.isFinite(Number(line.unit_price)) || Number(line.unit_price) < 0) { toast.error("سعر البيع غير صحيح"); return; }
+      if (line.unit_cost === "" || !Number.isFinite(Number(line.unit_cost)) || Number(line.unit_cost) < 0) { toast.error("سعر التكلفة غير صحيح"); return; }
     }
     setBusy(true);
     try {
       await dafterRpc("dafter_create_order", {
-        p_beneficiary_id: null, p_customer_name: custName.trim(), p_customer_phone: custPhone.trim() || null, p_zone_id: zone, p_idempotency_key: keyRef.current, p_address: address || null, p_notes: notes || null,
-        p_items: items.map((l) => ({ product_id: l.product_id, quantity: Number(l.quantity), unit_price: Number(l.unit_price) })),
+        p_beneficiary_id: customerId || null,
+        p_customer_name: custName.trim(),
+        p_customer_phone: custPhone.trim() || null,
+        p_alternate_phone: alternatePhone.trim() || null,
+        p_city: city.trim() || null,
+        p_landmark: landmark.trim() || null,
+        p_merchant_id: merchantId || null,
+        p_shipping_cost: shipping,
+        p_zone_id: zone,
+        p_idempotency_key: keyRef.current,
+        p_address: address.trim() || null,
+        p_notes: notes.trim() || null,
+        p_items: items.map((line) => ({
+          product_id: line.product_id,
+          variant_id: line.variant_id || null,
+          quantity: Number(line.quantity),
+          unit_price: Number(line.unit_price),
+          unit_cost: Number(line.unit_cost),
+        })),
       });
       toast.success("تم إنشاء الطلب");
       keyRef.current = newKey();
-      setCustName(""); setCustPhone(""); setZone(""); setAddress(""); setNotes(""); setLines([{ product_id: "", quantity: "1", unit_price: "" }]);
+      setCustomerId(""); setMerchantId(""); setCustName(""); setCustPhone(""); setAlternatePhone(""); setCity(""); setLandmark("");
+      setZone(""); setAddress(""); setNotes(""); setShippingCost("0");
+      setLines([{ product_id: "", variant_id: "", quantity: "1", unit_price: "", unit_cost: "" }]);
       refresh(); onClose();
     } catch { /* toast */ } finally { setBusy(false); }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>طلب جديد</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid grid-cols-2 gap-2">
-              <div><Label>اسم العميل</Label><Input value={custName} onChange={(e) => setCustName(e.target.value)} /></div>
-              <div><Label>الهاتف</Label><Input dir="ltr" value={custPhone} onChange={(e) => setCustPhone(e.target.value)} /></div></div>
-            <div><Label>منطقة التوصيل</Label>
-              <select className={selectCls} value={zone} onChange={(e) => setZone(e.target.value)}>
-                <option value="">اختار</option>{zones.filter((z) => z.is_active).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-              </select></div>
-          </div>
-          <Input placeholder="العنوان" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <div className="space-y-2">
-            <Label>المنتجات (أضف سطرًا مستقلًا لكل سعر مختلف — مثل 3×500 و2×450)</Label>
-            {lines.map((l, i) => (
-              <div key={i} className="grid grid-cols-12 gap-2">
-                <select className={`${selectCls} col-span-5`} value={l.product_id}
-                  onChange={(e) => { const p = products?.find((x) => x.id === e.target.value); setLine(i, { product_id: e.target.value, unit_price: l.unit_price || String(p?.sale_price ?? "") }); }}>
-                  <option value="">المنتج</option>{(products ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        <div className="space-y-4">
+          <section className="space-y-2">
+            <Label>بيانات العميل</Label>
+            <select className={selectCls} value={customerId} onChange={(event) => selectCustomer(event.target.value)}>
+              <option value="">عميل جديد</option>{(customers ?? []).map((customer) => <option key={customer.id} value={customer.id}>{customer.name}{customer.phone ? ` · ${customer.phone}` : ""}</option>)}
+            </select>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div><Label>اسم العميل</Label><Input value={custName} onChange={(event) => setCustName(event.target.value)} /></div>
+              <div><Label>الهاتف</Label><Input dir="ltr" value={custPhone} onChange={(event) => setCustPhone(event.target.value)} /></div>
+              <div><Label>رقم هاتف بديل</Label><Input dir="ltr" value={alternatePhone} onChange={(event) => setAlternatePhone(event.target.value)} /></div>
+              <div><Label>المدينة / المركز</Label><Input value={city} onChange={(event) => setCity(event.target.value)} /></div>
+              <div><Label>علامة مميزة للعنوان</Label><Input value={landmark} onChange={(event) => setLandmark(event.target.value)} /></div>
+              <div><Label>منطقة التوصيل</Label>
+                <select className={selectCls} value={zone} onChange={(event) => setZone(event.target.value)}>
+                  <option value="">اختار</option>{zones.filter((entry) => entry.is_active).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                 </select>
-                <Input className="col-span-2" type="number" min={0} placeholder="الكمية" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
-                <Input className="col-span-3" type="number" min={0} placeholder="سعر القطعة" value={l.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} />
-                <Button className="col-span-2" variant="ghost" size="icon" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
               </div>
-            ))}
-            <Button variant="outline" size="sm" onClick={() => setLines([...lines, { product_id: "", quantity: "1", unit_price: "" }])}><Plus className="ml-1 h-4 w-4" />سطر</Button>
-          </div>
-          <Input placeholder="ملاحظات" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          <p className="font-bold">الإجمالي: {fmtEGP(total)}</p>
-          <Button disabled={busy} onClick={submit} className="w-full">اعتماد الطلب</Button>
+            </div>
+            <Input placeholder="العنوان" value={address} onChange={(event) => setAddress(event.target.value)} />
+          </section>
+
+          <section className="space-y-2">
+            <Label>التاجر / المتجر</Label>
+            <div className="flex gap-2">
+              <select className={selectCls} value={merchantId} onChange={(event) => setMerchantId(event.target.value)}>
+                <option value="">بدون تاجر</option>{(merchants ?? []).map((merchant) => <option key={merchant.id} value={merchant.id}>{merchant.name}{merchant.phone ? ` · ${merchant.phone}` : ""}</option>)}
+              </select>
+              <PartyQuickAdd kinds={["supplier"]} onCreated={setMerchantId} />
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <Label>بنود الطلب والأسعار</Label>
+            <p className="text-xs text-muted-foreground">اختر المنتج لتعبئة سعر البيع والتكلفة تلقائيًا، ثم عدّل القيم حسب الحاجة.</p>
+            {lines.map((line, index) => {
+              const product = products?.find((entry) => entry.id === line.product_id);
+              return (
+                <div key={index} className="grid grid-cols-12 items-center gap-2">
+                  <select className={`${selectCls} col-span-12 sm:col-span-4`} value={line.product_id}
+                    onChange={(event) => {
+                      const selected = products?.find((entry) => entry.id === event.target.value);
+                      setLine(index, { product_id: event.target.value, variant_id: "", unit_price: String(selected?.sale_price ?? ""), unit_cost: String(selected?.purchase_price ?? "") });
+                    }}>
+                    <option value="">المنتج</option>{(products ?? []).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+                  </select>
+                  {product?.variants.length ? (
+                    <select className={`${selectCls} col-span-12 sm:col-span-2`} value={line.variant_id}
+                      onChange={(event) => {
+                        const variant = product.variants.find((entry) => entry.id === event.target.value);
+                        setLine(index, { variant_id: event.target.value, unit_price: variant?.sale_price == null ? line.unit_price : String(variant.sale_price) });
+                      }}>
+                      <option value="">المتغير</option>{product.variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.name}</option>)}
+                    </select>
+                  ) : null}
+                  <Input className="col-span-4 sm:col-span-1" type="number" min={0} placeholder="الكمية" aria-label="الكمية" value={line.quantity} onChange={(event) => setLine(index, { quantity: event.target.value })} />
+                  <Input className="col-span-4 sm:col-span-2" type="number" min={0} placeholder="سعر البيع" aria-label="سعر البيع" value={line.unit_price} onChange={(event) => setLine(index, { unit_price: event.target.value })} />
+                  <Input className="col-span-4 sm:col-span-2" type="number" min={0} placeholder="سعر التكلفة" aria-label="سعر التكلفة" value={line.unit_cost} onChange={(event) => setLine(index, { unit_cost: event.target.value })} />
+                  <Button type="button" className="col-span-12 sm:col-span-1" variant="ghost" size="icon" aria-label="حذف البند" onClick={() => setLines((previous) => previous.filter((_, itemIndex) => itemIndex !== index))}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              );
+            })}
+            <Button type="button" variant="outline" size="sm" onClick={() => setLines((previous) => [...previous, { product_id: "", variant_id: "", quantity: "1", unit_price: "", unit_cost: "" }])}><Plus className="ml-1 h-4 w-4" />سطر</Button>
+          </section>
+
+          <section className="space-y-2">
+            <Label>الشحن والإجماليات</Label>
+            <div className="max-w-sm"><Label>تكلفة الشحن</Label><Input type="number" min={0} value={shippingCost} onChange={(event) => setShippingCost(event.target.value)} /></div>
+            <div className="grid gap-2 rounded-md border bg-muted/30 p-3 text-sm sm:grid-cols-3">
+              <p>Subtotal <strong className="block">{fmtEGP(subtotal)}</strong></p>
+              <p>Shipping Fee <strong className="block">{fmtEGP(shipping)}</strong></p>
+              <p>Total COD <strong className="block text-primary">{fmtEGP(totalCod)}</strong></p>
+            </div>
+          </section>
+          <Input placeholder="ملاحظات" value={notes} onChange={(event) => setNotes(event.target.value)} />
+          <Button disabled={busy} onClick={submit} className="w-full">{busy ? "جاري الحفظ..." : "اعتماد الطلب"}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -389,6 +490,8 @@ function OrderActions({ order, onClose, agents, onDeliver, onReceive }: { order:
   const [busy, setBusy] = useState(false);
   const { data: prog } = useProgress(order ? [order.id] : []);
   const { data: pnames } = useProductNames();
+  const itemSubtotal = (prog ?? []).reduce((sum, item) => sum + Number(item.quantity) * Number(item.unit_price), 0);
+  const totalCod = itemSubtotal + Number(order?.shipping_cost ?? 0);
 
   async function act(action: string) {
     if (!order) return;
@@ -408,6 +511,18 @@ function OrderActions({ order, onClose, agents, onDeliver, onReceive }: { order:
         <DialogHeader><DialogTitle>طلب #{order?.order_no} — {order && ORDER_STATUS[order.status]}</DialogTitle></DialogHeader>
         {order && (
           <div className="space-y-4">
+            <DetailGrid>
+              <CardField label="اسم العميل">{order.beneficiaries?.name ?? "—"}</CardField>
+              <CardField label="التاجر">{order.merchant?.name ?? "—"}</CardField>
+              <CardField label="الهاتف البديل">{order.beneficiaries?.alternate_phone ?? "—"}</CardField>
+              <CardField label="المدينة / المركز">{order.beneficiaries?.city ?? "—"}</CardField>
+              <CardField label="العلامة المميزة">{order.beneficiaries?.landmark ?? "—"}</CardField>
+              <CardField label="العنوان">{order.address ?? "—"}</CardField>
+              <CardField label="Subtotal">{fmtEGP(itemSubtotal)}</CardField>
+              <CardField label="تكلفة الشحن">{fmtEGP(order.shipping_cost)}</CardField>
+              <CardField label="Total COD">{fmtEGP(totalCod)}</CardField>
+              {order.modrator_order_id ? <CardField label="معرف Modrator"><span className="inline-flex flex-wrap items-center gap-2"><StatusPill tone="muted">وارد من Modrator</StatusPill>{order.modrator_order_id}</span></CardField> : null}
+            </DetailGrid>
             <MobileCards>
               {(prog ?? []).map((p) => (
                 <CardItem key={p.order_item_id}>
