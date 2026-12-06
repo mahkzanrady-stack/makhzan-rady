@@ -15,11 +15,22 @@ export function buildCatalogEnvelope(input: {
     throw new Error("catalog_version_out_of_integer_range");
   }
   if (input.eventType === "delivery_zone.upsert") {
-    const governorate = (entity as Record<string, unknown>)["governorate"];
+    const zone = entity as Record<string, unknown>;
+    const governorate = zone["governorate"];
     const governorateVersion =
       governorate && typeof governorate === "object"
         ? (governorate as Record<string, unknown>)["version"]
         : null;
+    const nestedGovernorateId =
+      governorate && typeof governorate === "object"
+        ? (governorate as Record<string, unknown>)["governorate_id"]
+        : null;
+    if (
+      typeof zone["governorate_id"] !== "string" ||
+      zone["governorate_id"] !== nestedGovernorateId
+    ) {
+      throw new Error("catalog_governorate_id_mismatch");
+    }
     if (
       !Number.isSafeInteger(governorateVersion) ||
       Number(governorateVersion) < 1 ||
@@ -55,6 +66,32 @@ export function isCatalogAckAccepted(status: number, ack: CatalogAck | null) {
   if (status === 409) return ack?.accepted === true && ack.reason === "stale_version";
   return status >= 200 && status < 300 && ack?.accepted === true;
 }
+
+export function classifyCatalogFailure(error: unknown): "retry" | "permanent" {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message === "no_active_modrator_installation") return "permanent";
+  const statuses = Array.from(message.matchAll(/modrator_http_(\d{3})(?:_|$)/g), (match) =>
+    Number(match[1]),
+  );
+  if (!statuses.length) return "retry";
+  if (
+    statuses.some((status) => status === 408 || status === 425 || status === 429 || status >= 500)
+  )
+    return "retry";
+  if (statuses.every((status) => status >= 400 && status < 500)) return "permanent";
+  // A 2xx response without a valid ACK is a contract/data problem, not a transient transport error.
+  return "permanent";
+}
+
+export function catalogRetryDelayMs(attempt: number) {
+  if (!Number.isInteger(attempt) || attempt < 1) throw new Error("invalid_attempt_number");
+  if (attempt === 1) return 60_000;
+  if (attempt === 2) return 5 * 60_000;
+  return 15 * 60_000;
+}
+
+export const MAX_CATALOG_DELIVERY_ATTEMPTS = 10;
+export const CATALOG_MANUAL_REQUEUE_AT = "9999-12-31T23:59:59.999Z";
 
 export function catalogIdempotencyKey(input: {
   kind: "governorate" | "delivery-zone";

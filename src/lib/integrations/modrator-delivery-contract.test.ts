@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCatalogEnvelope,
+  catalogRetryDelayMs,
+  classifyCatalogFailure,
   catalogIdempotencyKey,
   hmacSha256Hex,
   isCatalogAckAccepted,
+  MAX_CATALOG_DELIVERY_ATTEMPTS,
 } from "./modrator-delivery-contract";
 
 const govId = "11111111-1111-4111-8111-111111111111";
@@ -41,6 +44,7 @@ describe("Modrator delivery catalog contract", () => {
       payload: {
         delivery_zone: {
           delivery_zone_id: zoneId,
+          governorate_id: govId,
           version: 2,
           governorate: { governorate_id: govId, name: "القاهرة", version: 3 },
         },
@@ -62,6 +66,25 @@ describe("Modrator delivery catalog contract", () => {
         governorateVersion: 3,
       }),
     ).not.toBe(idem);
+  });
+
+  it("rejects a zone event whose top-level governorate UUID is absent or differs from its snapshot", () => {
+    expect(() =>
+      buildCatalogEnvelope({
+        payload: {
+          delivery_zone: {
+            delivery_zone_id: zoneId,
+            governorate_id: "33333333-3333-4333-8333-333333333333",
+            version: 1,
+            governorate: { governorate_id: govId, version: 1 },
+          },
+        },
+        eventType: "delivery_zone.upsert",
+        eventId: "66666666-6666-4666-8666-666666666666",
+        idempotencyKey: "key",
+        installationId,
+      }),
+    ).toThrow("catalog_governorate_id_mismatch");
   });
 
   it("rejects unsafe, zero, and out-of-int32 versions instead of rounding", () => {
@@ -97,5 +120,31 @@ describe("Modrator delivery catalog contract", () => {
     const raw = '{"installation_id":"' + installationId + '","name":"القاهرة"}';
     expect(await hmacSha256Hex(secret, raw)).toBe(await hmacSha256Hex(secret, raw));
     expect(await hmacSha256Hex(secret, raw)).not.toBe(await hmacSha256Hex(secret, raw + " "));
+  });
+
+  it("retries transient HTTP failures and transport failures, not permanent client/contract failures", () => {
+    expect(classifyCatalogFailure(new Error("modrator_http_503_feature_disabled"))).toBe("retry");
+    expect(classifyCatalogFailure(new Error("modrator_http_429_rate_limited"))).toBe("retry");
+    expect(classifyCatalogFailure(new Error("network_timeout"))).toBe("retry");
+    expect(classifyCatalogFailure(new Error("modrator_http_401_invalid_signature"))).toBe(
+      "permanent",
+    );
+    expect(classifyCatalogFailure(new Error("modrator_http_404_installation_not_found"))).toBe(
+      "permanent",
+    );
+    expect(
+      classifyCatalogFailure(
+        new Error("modrator_http_403_scope_revoked;modrator_http_503_feature_disabled"),
+      ),
+    ).toBe("retry");
+    expect(classifyCatalogFailure(new Error("no_active_modrator_installation"))).toBe("permanent");
+  });
+
+  it("uses bounded backoff and a finite catalog delivery attempt limit", () => {
+    expect(catalogRetryDelayMs(1)).toBe(60_000);
+    expect(catalogRetryDelayMs(2)).toBe(5 * 60_000);
+    expect(catalogRetryDelayMs(10)).toBe(15 * 60_000);
+    expect(() => catalogRetryDelayMs(0)).toThrow("invalid_attempt_number");
+    expect(MAX_CATALOG_DELIVERY_ATTEMPTS).toBe(10);
   });
 });
