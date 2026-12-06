@@ -65,6 +65,7 @@ function ProductsPage() {
   const [notes, setNotes] = useState("");
   const [modratorProductId, setModratorProductId] = useState("");
   const [variants, setVariants] = useState<VariantRow[]>([]);
+  const [originalVariantIds, setOriginalVariantIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
 
@@ -133,6 +134,7 @@ function ProductsPage() {
     setNotes("");
     setModratorProductId("");
     setVariants([]);
+    setOriginalVariantIds([]);
     setOpen(true);
   }
 
@@ -151,7 +153,9 @@ function ProductsPage() {
         .select("id, product_id, name, sale_price, purchase_price, modrator_variant_id, is_active")
         .eq("product_id", p.id)
         .order("name");
-      setVariants((data ?? []) as VariantRow[]);
+      const loaded = (data ?? []) as VariantRow[];
+      setVariants(loaded);
+      setOriginalVariantIds(loaded.map((variant) => variant.id));
     })();
     setOpen(true);
   }
@@ -236,28 +240,63 @@ function ProductsPage() {
 
   async function saveVariants(productId: string) {
     const db = supabase as any;
-    const { error: removeError } = await db
-      .from("product_variants")
-      .delete()
-      .eq("product_id", productId);
-    if (removeError) throw removeError;
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) throw new Error("auth_required");
-    const rowsToInsert = variants
-      .filter((v) => v.name.trim())
-      .map((v) => ({
-        user_id: userData.user.id,
+    const currentExistingIds = new Set<string>();
+    for (const variant of variants.filter((v) => v.name.trim())) {
+      const values = {
         product_id: productId,
-        name: v.name.trim(),
+        name: variant.name.trim(),
         sale_price:
-          v.sale_price == null || Number.isNaN(Number(v.sale_price)) ? null : Number(v.sale_price),
-        purchase_price: Number(v.purchase_price || 0),
-        modrator_variant_id: v.modrator_variant_id?.trim() || null,
-        is_active: v.is_active,
-      }));
-    if (!rowsToInsert.length) return;
-    const { error } = await db.from("product_variants").insert(rowsToInsert);
-    if (error) throw error;
+          variant.sale_price == null || Number.isNaN(Number(variant.sale_price))
+            ? null
+            : Number(variant.sale_price),
+        purchase_price: Number(variant.purchase_price || 0),
+        modrator_variant_id: variant.modrator_variant_id?.trim() || null,
+        is_active: variant.is_active,
+      };
+      if (variant.id.startsWith("new-")) {
+        const { error } = await db
+          .from("product_variants")
+          .insert({ ...values, user_id: userData.user.id });
+        if (error) throw error;
+      } else {
+        currentExistingIds.add(variant.id);
+        const { error } = await db
+          .from("product_variants")
+          .update(values)
+          .eq("id", variant.id)
+          .eq("product_id", productId)
+          .eq("user_id", userData.user.id);
+        if (error) throw error;
+      }
+    }
+    const removedIds = originalVariantIds.filter((id) => !currentExistingIds.has(id));
+    for (const id of removedIds) {
+      const { data: linkedItems, error: linkError } = await db
+        .from("order_items")
+        .select("id")
+        .eq("variant_id", id)
+        .limit(1);
+      if (linkError) throw linkError;
+      if (linkedItems?.length) {
+        const { error } = await db
+          .from("product_variants")
+          .update({ is_active: false })
+          .eq("id", id)
+          .eq("product_id", productId)
+          .eq("user_id", userData.user.id);
+        if (error) throw error;
+      } else {
+        const { error } = await db
+          .from("product_variants")
+          .delete()
+          .eq("id", id)
+          .eq("product_id", productId)
+          .eq("user_id", userData.user.id);
+        if (error) throw error;
+      }
+    }
   }
 
   async function remove(p: ProductRow) {

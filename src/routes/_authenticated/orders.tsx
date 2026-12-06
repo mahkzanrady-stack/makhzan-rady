@@ -35,8 +35,7 @@ export const Route = createFileRoute("/_authenticated/orders")({
 type Line = { product_id: string; variant_id: string; quantity: string; unit_price: string; unit_cost: string };
 
 function orderSubtotal(order: Order) {
-  const amount = Number(order.total_amount ?? 0);
-  return order.modrator_order_id ? Math.max(0, amount - Number(order.shipping_cost ?? 0)) : amount;
+  return Number(order.total_amount ?? 0);
 }
 function orderCod(order: Order) {
   return orderSubtotal(order) + Number(order.shipping_cost ?? 0);
