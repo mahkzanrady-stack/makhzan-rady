@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -6,12 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -29,9 +25,15 @@ export const Route = createFileRoute("/_authenticated/suppliers")({
   head: () => ({
     meta: [
       { title: "الموردون | dafter" },
-      { name: "description", content: "إدارة الموردين: المشتريات، المرتجعات، المدفوعات، والمستحقات." },
+      {
+        name: "description",
+        content: "إدارة الموردين: المشتريات، المرتجعات، المدفوعات، والمستحقات.",
+      },
       { property: "og:title", content: "الموردون | dafter" },
-      { property: "og:description", content: "إدارة الموردين: المشتريات، المرتجعات، المدفوعات، والمستحقات." },
+      {
+        property: "og:description",
+        content: "إدارة الموردين: المشتريات، المرتجعات، المدفوعات، والمستحقات.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -48,6 +50,7 @@ type BeneficiaryRow = {
   phone: string | null;
   notes: string | null;
   is_active: boolean;
+  modrator_merchant_id?: string | null;
 };
 
 function SuppliersPage() {
@@ -58,15 +61,16 @@ function SuppliersPage() {
   const [kind, setKind] = useState<Kind>("supplier");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [modratorMerchantId, setModratorMerchantId] = useState("");
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: rows } = useQuery({
     queryKey: ["beneficiaries", "suppliers"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("beneficiaries")
-        .select("id, name, kind, phone, notes, is_active")
+        .select("id, name, kind, phone, notes, is_active, modrator_merchant_id")
         .eq("kind", "supplier")
         .order("name");
       if (error) throw error;
@@ -87,9 +91,26 @@ function SuppliersPage() {
     },
   });
 
+  const { data: orderCounts } = useQuery({
+    queryKey: ["supplier_order_counts"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("orders")
+        .select("merchant_id")
+        .not("merchant_id", "is", null)
+        .limit(10000);
+      if (error) throw error;
+      const counts = new Map<string, number>();
+      for (const row of data ?? [])
+        counts.set(row.merchant_id, (counts.get(row.merchant_id) ?? 0) + 1);
+      return counts;
+    },
+  });
+
   const balances = new Map<string, number>();
   for (const e of partyEffects ?? []) {
-    const signed = e.kind === "supplier_payable" ? -Number(e.amount_delta || 0) : Number(e.amount_delta || 0);
+    const signed =
+      e.kind === "supplier_payable" ? -Number(e.amount_delta || 0) : Number(e.amount_delta || 0);
     balances.set(e.beneficiary_id, (balances.get(e.beneficiary_id) ?? 0) + signed);
   }
 
@@ -105,6 +126,7 @@ function SuppliersPage() {
     setKind("supplier");
     setPhone("");
     setNotes("");
+    setModratorMerchantId("");
     setOpen(true);
   }
 
@@ -114,6 +136,7 @@ function SuppliersPage() {
     setKind(b.kind);
     setPhone(b.phone ?? "");
     setNotes(b.notes ?? "");
+    setModratorMerchantId(b.modrator_merchant_id ?? "");
     setOpen(true);
   }
 
@@ -124,9 +147,15 @@ function SuppliersPage() {
     }
     setSaving(true);
     if (editing) {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("beneficiaries")
-        .update({ name: name.trim(), kind, phone: phone.trim() || null, notes: notes.trim() || null })
+        .update({
+          name: name.trim(),
+          kind,
+          phone: phone.trim() || null,
+          notes: notes.trim() || null,
+          modrator_merchant_id: modratorMerchantId.trim() || null,
+        })
         .eq("id", editing.id);
       setSaving(false);
       if (error) {
@@ -140,12 +169,13 @@ function SuppliersPage() {
         setSaving(false);
         return;
       }
-      const { error } = await supabase.from("beneficiaries").insert({
+      const { error } = await (supabase as any).from("beneficiaries").insert({
         user_id: userData.user.id,
         name: name.trim(),
         kind,
         phone: phone.trim() || null,
         notes: notes.trim() || null,
+        modrator_merchant_id: modratorMerchantId.trim() || null,
       });
       setSaving(false);
       if (error) {
@@ -203,7 +233,15 @@ function SuppliersPage() {
                 return (
                   <CardItem key={b.id}>
                     <CardHead
-                      title={<Link to="/supplier/$supplierId" params={{ supplierId: b.id }} className="hover:underline">{b.name}</Link>}
+                      title={
+                        <Link
+                          to="/supplier/$supplierId"
+                          params={{ supplierId: b.id }}
+                          className="hover:underline"
+                        >
+                          {b.name}
+                        </Link>
+                      }
                       subtitle={<span dir="ltr">{b.id.slice(0, 8)}</span>}
                       trailing={
                         <Button variant="ghost" size="icon" onClick={() => openEdit(b)}>
@@ -222,11 +260,28 @@ function SuppliersPage() {
                         </span>
                       )}
                     </CardField>
-                    <CardField label="التليفون"><span dir="ltr">{b.phone ?? "—"}</span></CardField>
+                    <CardField label="التليفون">
+                      <span dir="ltr">{b.phone ?? "—"}</span>
+                    </CardField>
+                    <CardField label="عدد الطلبات">
+                      <a
+                        className="font-bold text-primary hover:underline"
+                        href={`/orders?merchant_id=${encodeURIComponent(b.id)}`}
+                      >
+                        {orderCounts?.get(b.id) ?? 0}
+                      </a>
+                    </CardField>
+                    {b.modrator_merchant_id ? (
+                      <CardField label="معرف Modrator">
+                        <span dir="ltr">{b.modrator_merchant_id}</span>
+                      </CardField>
+                    ) : null}
                     <CardField label="الحالة">
                       <button
                         onClick={() => toggleActive(b)}
-                        className={b.is_active ? "text-chart-2 text-sm" : "text-muted-foreground text-sm"}
+                        className={
+                          b.is_active ? "text-chart-2 text-sm" : "text-muted-foreground text-sm"
+                        }
                       >
                         {b.is_active ? "فعّال" : "موقوف"}
                       </button>
@@ -266,11 +321,25 @@ function SuppliersPage() {
             </div>
             <div className="space-y-1.5">
               <Label>التليفون (اختياري)</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" className="text-left" />
+              <Input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                dir="ltr"
+                className="text-left"
+              />
             </div>
             <div className="space-y-1.5">
               <Label>ملاحظات (اختياري)</Label>
               <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>معرف التاجر في Modrator (اختياري)</Label>
+              <Input
+                value={modratorMerchantId}
+                onChange={(e) => setModratorMerchantId(e.target.value)}
+                dir="ltr"
+                className="text-left"
+              />
             </div>
             <Button className="w-full" onClick={save} disabled={saving}>
               {saving ? "بيحفظ..." : editing ? "احفظ التعديل" : "إضافة"}

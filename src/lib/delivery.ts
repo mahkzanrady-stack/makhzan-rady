@@ -50,6 +50,13 @@ export async function dafterRpc<T = unknown>(fn: string, args: Record<string, un
     toast.error(msg || `رفضت قاعدة البيانات العملية (${error.code ?? "بدون كود"})`);
     throw error;
   }
+  // Status changes enqueue an outbox event in Postgres. Dispatch asynchronously so a temporary Modrator outage never rolls back the local operation.
+  void (async () => {
+    const { data: session } = await supabase.auth.getSession();
+    const token = session.session?.access_token;
+    if (!token) return;
+    await fetch("/api/public/integrations/modrator/dispatch", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);
+  })();
   return data as T;
 }
 

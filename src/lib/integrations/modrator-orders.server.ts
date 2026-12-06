@@ -12,59 +12,59 @@ type CustomerPayload = {
   address?: string;
   landmark?: string;
 };
-
 type ItemPayload = {
-  modrator_product_id: string;
+  modrator_product_id?: string;
   modrator_variant_id?: string;
+  name?: string;
   quantity: number;
   unit_price: number;
   cost_price?: number;
   total_price?: number;
   notes?: string;
 };
-
 type OrderPayload = {
-  event: "order.created" | "order.updated";
+  event: "order.created" | "order.updated" | "order.status_changed" | "order.cancelled";
   modrator_order_id: string;
   occurred_at: string;
-  delivery_zone_id: string;
-  customer: CustomerPayload;
+  delivery_zone_id?: string;
+  customer?: CustomerPayload;
   merchant?: { merchant_id?: string; name?: string; phone?: string };
-  items: ItemPayload[];
-  financials: { items_subtotal: number; shipping_fee: number; total_cod_amount: number };
+  items?: ItemPayload[];
+  financials?: { items_subtotal: number; shipping_fee: number; total_cod_amount: number };
+  status?: string;
   notes?: string;
 };
 
-function fail(message: string, status: number): Response {
+function fail(message: string, status: number) {
   return Response.json({ error: message }, { status, headers: { "cache-control": "no-store" } });
 }
-
 function validUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
-
 function positiveNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
-
 function parsePayload(value: unknown): OrderPayload | null {
   if (!value || typeof value !== "object") return null;
   const p = value as Partial<OrderPayload>;
   if (
-    (p.event !== "order.created" && p.event !== "order.updated") ||
+    !p.event ||
+    !["order.created", "order.updated", "order.status_changed", "order.cancelled"].includes(
+      p.event,
+    ) ||
     typeof p.modrator_order_id !== "string" ||
-    p.modrator_order_id.length < 1 ||
-    p.modrator_order_id.length > 200 ||
-    typeof p.occurred_at !== "string" ||
-    typeof p.delivery_zone_id !== "string" ||
-    !validUuid(p.delivery_zone_id) ||
+    !p.modrator_order_id.trim() ||
+    typeof p.occurred_at !== "string"
+  )
+    return null;
+  if (p.event === "order.status_changed" || p.event === "order.cancelled") return p as OrderPayload;
+  if (
     !p.customer ||
     !Array.isArray(p.items) ||
     p.items.length < 1 ||
     !p.financials ||
-    !positiveNumber(p.financials.items_subtotal) ||
-    !positiveNumber(p.financials.shipping_fee) ||
-    !positiveNumber(p.financials.total_cod_amount)
+    !p.delivery_zone_id ||
+    !validUuid(p.delivery_zone_id)
   )
     return null;
   const customer = p.customer as CustomerPayload;
@@ -75,12 +75,18 @@ function parsePayload(value: unknown): OrderPayload | null {
     !customer.phone.trim()
   )
     return null;
+  const financials = p.financials as OrderPayload["financials"];
+  if (
+    !financials ||
+    !positiveNumber(financials.items_subtotal) ||
+    !positiveNumber(financials.shipping_fee) ||
+    !positiveNumber(financials.total_cod_amount)
+  )
+    return null;
   for (const item of p.items as ItemPayload[]) {
     if (
       !item ||
-      typeof item.modrator_product_id !== "string" ||
-      !item.modrator_product_id.trim() ||
-      (item.modrator_variant_id !== undefined && typeof item.modrator_variant_id !== "string") ||
+      (typeof item.modrator_product_id !== "string" && typeof item.name !== "string") ||
       typeof item.quantity !== "number" ||
       item.quantity <= 0 ||
       !positiveNumber(item.unit_price) ||
@@ -159,10 +165,10 @@ async function findOrCreateMerchant(userId: string, input: OrderPayload["merchan
   if (input.merchant_id) query = query.eq("modrator_merchant_id", input.merchant_id);
   else if (input.phone) query = query.eq("phone", input.phone.trim());
   else query = query.eq("name", input.name?.trim());
-  const { data: existing, error: lookupError } = await query.maybeSingle();
-  if (lookupError) throw new Error("merchant_lookup_failed");
+  const { data: existing, error } = await query.maybeSingle();
+  if (error) throw new Error("merchant_lookup_failed");
   if (existing) return existing.id as string;
-  const { data, error } = await db
+  const { data, error: insertError } = await db
     .from("beneficiaries")
     .insert({
       user_id: userId,
@@ -174,8 +180,78 @@ async function findOrCreateMerchant(userId: string, input: OrderPayload["merchan
     })
     .select("id")
     .single();
-  if (error || !data) throw new Error("merchant_create_failed");
+  if (insertError || !data) throw new Error("merchant_create_failed");
   return data.id as string;
+}
+
+async function resolveItems(userId: string, items: ItemPayload[]) {
+  const db = supabaseAdmin as any;
+  const rows: Array<{
+    productId: string;
+    variantId: string | null;
+    item: ItemPayload;
+    unitCost: number;
+  }> = [];
+  for (const item of items) {
+    let product: any = null;
+    if (item.modrator_product_id)
+      product = (
+        await db
+          .from("products")
+          .select("id,name,purchase_price")
+          .eq("user_id", userId)
+          .eq("modrator_product_id", item.modrator_product_id)
+          .maybeSingle()
+      ).data;
+    if (!product && item.name)
+      product = (
+        await db
+          .from("products")
+          .select("id,name,purchase_price")
+          .eq("user_id", userId)
+          .ilike("name", item.name.trim())
+          .limit(1)
+          .maybeSingle()
+      ).data;
+    if (!product) {
+      const { data, error } = await db
+        .from("products")
+        .insert({
+          user_id: userId,
+          name: item.name?.trim() || `Modrator product ${item.modrator_product_id ?? ""}`.trim(),
+          unit: "قطعة",
+          opening_stock: 0,
+          purchase_price: item.cost_price ?? 0,
+          sale_price: item.unit_price,
+          is_active: true,
+          modrator_product_id: item.modrator_product_id || null,
+          notes: "تم إنشاؤه تلقائيًا من Modrator",
+        })
+        .select("id,name,purchase_price")
+        .single();
+      if (error || !data) throw new Error("fallback_product_create_failed");
+      product = data;
+    }
+    let variantId: string | null = null;
+    if (item.modrator_variant_id)
+      variantId =
+        (
+          await db
+            .from("product_variants")
+            .select("id")
+            .eq("user_id", userId)
+            .eq("product_id", product.id)
+            .eq("modrator_variant_id", item.modrator_variant_id)
+            .maybeSingle()
+        ).data?.id ?? null;
+    rows.push({
+      productId: product.id,
+      variantId,
+      item,
+      unitCost: item.cost_price ?? Number(product.purchase_price ?? 0),
+    });
+  }
+  return rows;
 }
 
 export async function receiveModratorOrder(request: Request): Promise<Response> {
@@ -201,8 +277,45 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
     payload = null;
   }
   if (!payload) return fail("invalid_order_payload", 422);
-
   const db = supabaseAdmin as any;
+  const { data: existing } = await db
+    .from("orders")
+    .select(
+      "id,order_no,status,beneficiary_id,notes,address,total_amount,shipping_cost,modrator_order_id,metadata",
+    )
+    .eq("user_id", userId)
+    .eq("modrator_order_id", payload.modrator_order_id)
+    .maybeSingle();
+
+  if (payload.event === "order.status_changed" || payload.event === "order.cancelled") {
+    if (!existing) return fail("order_not_found", 404);
+    const requested = payload.event === "order.cancelled" ? "cancelled" : payload.status;
+    if (requested === "cancelled" && ["new", "postponed", "assigned"].includes(existing.status)) {
+      const { error } = await db
+        .from("orders")
+        .update({
+          status: "cancelled",
+          metadata: { ...(existing.metadata ?? {}), source: "modrator", event: payload.event },
+        })
+        .eq("id", existing.id)
+        .eq("user_id", userId);
+      if (error) throw new Error("order_cancel_failed");
+      return Response.json({
+        order_id: existing.id,
+        order_no: existing.order_no,
+        updated: true,
+        status: "cancelled",
+      });
+    }
+    return Response.json({
+      order_id: existing.id,
+      order_no: existing.order_no,
+      updated: false,
+      warning: "order_status_locked_in_dafter",
+    });
+  }
+  if (!payload.customer || !payload.items || !payload.financials || !payload.delivery_zone_id)
+    return fail("invalid_order_payload", 422);
   const { data: zone } = await db
     .from("delivery_zones")
     .select("id")
@@ -212,49 +325,70 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   if (!zone) return fail("delivery_zone_not_found", 422);
   const customerId = await findOrCreateCustomer(userId, payload.customer);
   const merchantId = await findOrCreateMerchant(userId, payload.merchant);
-  const productRows: Array<{
-    productId: string;
-    variantId: string | null;
-    item: ItemPayload;
-    unitCost: number;
-  }> = [];
-  for (const item of payload.items) {
-    const { data: product } = await db
-      .from("products")
-      .select("id,purchase_price")
-      .eq("user_id", userId)
-      .eq("modrator_product_id", item.modrator_product_id)
-      .maybeSingle();
-    if (!product) return fail("product_not_mapped", 422);
-    let variantId: string | null = null;
-    if (item.modrator_variant_id) {
-      const { data: variant } = await db
-        .from("product_variants")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("product_id", product.id)
-        .eq("modrator_variant_id", item.modrator_variant_id)
-        .maybeSingle();
-      if (!variant) return fail("product_variant_not_mapped", 422);
-      variantId = variant.id;
+  const productRows = await resolveItems(userId, payload.items);
+  const metadata = {
+    ...(existing?.metadata ?? {}),
+    source: "modrator",
+    event: payload.event,
+    occurred_at: payload.occurred_at,
+  };
+  if (existing) {
+    if (!["new", "postponed"].includes(existing.status)) {
+      const note = `تعديل وارد من Modrator (${new Date().toISOString()}): ${payload.notes?.trim() || "تم رفض التعديل المالي لأن الطلب خرج مع المندوب."}`;
+      await db
+        .from("orders")
+        .update({ notes: [existing.notes, note].filter(Boolean).join("\n"), metadata })
+        .eq("id", existing.id)
+        .eq("user_id", userId);
+      return Response.json({
+        order_id: existing.id,
+        order_no: existing.order_no,
+        updated: false,
+        warning: "order_locked_financial_update_recorded_as_note",
+      });
     }
-    productRows.push({
-      productId: product.id,
-      variantId,
-      item,
-      unitCost: item.cost_price ?? Number(product.purchase_price ?? 0),
+    const { error: itemDeleteError } = await db
+      .from("order_items")
+      .delete()
+      .eq("order_id", existing.id)
+      .eq("user_id", userId);
+    if (itemDeleteError) throw new Error("order_items_replace_failed");
+    const { error: orderError } = await db
+      .from("orders")
+      .update({
+        beneficiary_id: customerId,
+        merchant_id: merchantId,
+        zone_id: payload.delivery_zone_id,
+        address: payload.customer.address?.trim() || null,
+        notes: payload.notes?.trim() || null,
+        total_amount: payload.financials.items_subtotal,
+        shipping_cost: payload.financials.shipping_fee,
+        metadata,
+      })
+      .eq("id", existing.id)
+      .eq("user_id", userId);
+    if (orderError) throw new Error("order_update_failed");
+    const { error: itemsError } = await db.from("order_items").insert(
+      productRows.map(({ productId, variantId, item, unitCost }) => ({
+        order_id: existing.id,
+        user_id: userId,
+        product_id: productId,
+        variant_id: variantId,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        unit_cost: unitCost,
+        total_price: item.total_price ?? item.quantity * item.unit_price,
+        notes: item.notes?.trim() || null,
+      })),
+    );
+    if (itemsError) throw new Error("order_items_create_failed");
+    return Response.json({
+      order_id: existing.id,
+      order_no: existing.order_no,
+      updated: true,
+      duplicate: false,
     });
   }
-  const idempotencyKey = `modrator:${payload.modrator_order_id}`;
-  const { data: existing } = await db
-    .from("orders")
-    .select("id,order_no")
-    .eq("user_id", userId)
-    .eq("modrator_order_id", payload.modrator_order_id)
-    .maybeSingle();
-  if (existing)
-    return Response.json({ order_id: existing.id, order_no: existing.order_no, duplicate: true });
-  const status = payload.event === "order.created" ? "new" : "new";
   const { data: order, error: orderError } = await db
     .from("orders")
     .insert({
@@ -262,15 +396,15 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
       beneficiary_id: customerId,
       merchant_id: merchantId,
       zone_id: payload.delivery_zone_id,
-      status,
+      status: "new",
       settlement_status: "not_due",
       address: payload.customer.address?.trim() || null,
       notes: payload.notes?.trim() || null,
-      total_amount: payload.financials.total_cod_amount,
+      total_amount: payload.financials.items_subtotal,
       shipping_cost: payload.financials.shipping_fee,
       modrator_order_id: payload.modrator_order_id,
-      metadata: { source: "modrator", event: payload.event },
-      idempotency_key: idempotencyKey,
+      metadata,
+      idempotency_key: `modrator:${payload.modrator_order_id}`,
       occurred_at: payload.occurred_at,
     })
     .select("id,order_no")

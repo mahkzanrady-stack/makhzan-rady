@@ -46,9 +46,11 @@ function OrdersPage() {
   const { data: orders, error: ordersError } = useOrders();
   const { data: agents } = useAgents();
   const { data: zones } = useZones();
+  const { data: merchants } = useMerchantList();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [agentF, setAgentF] = useState("");
+  const [merchantF, setMerchantF] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("merchant_id") ?? "");
   const [createOpen, setCreateOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -71,6 +73,7 @@ function OrdersPage() {
   const filtered = (orders ?? []).filter((o) => {
     if (status === "due" ? o.settlement_status !== "due" : status === "closed" ? o.settlement_status !== "closed" : status && o.status !== status) return false;
     if (agentF && o.agent_id !== agentF) return false;
+    if (merchantF && o.merchant_id !== merchantF) return false;
     if (q.trim() && !`${o.order_no} ${o.beneficiaries?.name ?? ""} ${o.delivery_zones?.name ?? ""} ${o.agents?.name ?? ""}`.includes(q.trim())) return false;
     return true;
   });
@@ -85,13 +88,13 @@ function OrdersPage() {
         search={q}
         onSearch={setQ}
         placeholder="بحث برقم الطلب أو المستفيد أو المنطقة أو المندوب"
-        filterCount={[status, agentF].filter(Boolean).length}
+        filterCount={[status, agentF, merchantF].filter(Boolean).length}
         filtersOpen={filtersOpen}
         onToggleFilters={() => setFiltersOpen((v) => !v)}
         resultCount={filtered.length}
-        onClear={() => { setStatus(""); setAgentF(""); setQ(""); }}
+        onClear={() => { setStatus(""); setAgentF(""); setMerchantF(""); setQ(""); }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5"><Label>الحالة</Label>
             <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">كل الحالات</option>
@@ -102,6 +105,11 @@ function OrdersPage() {
             <select className={selectCls} value={agentF} onChange={(e) => setAgentF(e.target.value)}>
               <option value="">كل المناديب</option>
               {(agents ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select></div>
+          <div className="space-y-1.5"><Label>التاجر</Label>
+            <select className={selectCls} value={merchantF} onChange={(e) => setMerchantF(e.target.value)}>
+              <option value="">كل التجار</option>
+              {(merchants ?? []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select></div>
         </div>
       </ListToolbar>
