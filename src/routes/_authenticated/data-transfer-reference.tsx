@@ -22,111 +22,78 @@ function entryKey(sectionId: string, itemIndex: number, side: ReferenceEntry["si
 }
 
 const OUR_ITEMS = [
-  "استقلالية النظام",
-  "حماية الاتصال والأسرار (Security & Secrets)",
-  "عزل الصلاحيات بقاعدة البيانات (Database Access Control)",
-  "اختبارات إثبات الأمان والجاهزية (Security Verification)",
-  "تحديد مصادر البيانات",
-  "استخراج البيانات",
-  "تجهيز البيانات",
-  "تحويل البيانات",
-  "معالجة البيانات المستقبلة",
-  "دعم تعدد الأطراف",
-  "قابلية التوسع والتطوير",
-  "آلية الإرسال (Outbound)",
-  "آلية الاستقبال (Inbound)",
-  "صندوق الصادر (Transactional Outbox)",
-  "إدارة طوابير النقل (Queue Management)",
-  "تشغيل الإرسال التلقائي (Background Dispatcher)",
-  "قابلية التوسع والتوافق (Extensibility)",
-  "ذرية الحفظ والتحديث",
-  "عزل البيانات",
-  "إدارة الإخفاق النهائي (Dead-Letter)",
-  "اختبارات القبول (Acceptance Tests)",
-  "إرسال البيانات (Outbound Sync)",
-  "استقبال البيانات (Inbound Sync)",
-  "تتبع التحديثات (Change Tracking)",
-  "إدارة طابور العمليات (Queue Management)",
-  "تسجيل العمليات ومراقبتها (Audit & Monitoring)",
-  "الاختبارات والتحقق من الاستقرار (Integration Reliability Testing)",
+  "استقلالية النظام وتشغيل الخدمات (System Autonomy)",
+  "إدارة وحماية الأسرار والمفاتيح (Secrets Vault & AES-256-GCM)",
+  "عزل الصلاحيات وسياسات الأمان بقاعدة البيانات (RLS Policies & Access Control)",
+  "اختبارات إثبات الأمان والجاهزية (Security & Integration Test Suite)",
+  "تحديد مصادر البيانات ونقاط الحقيقة (Data Sources & Source of Truth)",
+  "استخراج وتجميع بيانات الأحداث (Data Extraction & Snapshotting)",
+  "تجهيز الحمولات وتغليف الرسائل (Payload Assembly & Envelope Packaging)",
+  "تحويل ومواءمة البيانات الداخلية (Internal Data Transformation)",
+  "معالجة وتوزيع البيانات المستقبلة (Inbound Processing & Ingestion)",
+  "دعم تعدد الأطراف والمستأجرين (Multi-Tenancy Isolation)",
+  "قابلية التوسع المعماري وتوافق الخدمات (Architecture Extensibility)",
+  "آلية الإرسال الخارجي الموقّع (Outbound Dispatch Pipeline)",
+  "آلية الاستقبال والتحقق من الحمولات (Inbound Webhook Pipeline)",
+  "جدول صندوق الصادر المضمون (Transactional Outbox - integration_outbox_events)",
+  "مشغلات التقاط التغييرات الآلية بقاعدة البيانات (Database Event Triggers & Version Bumping)",
+  "تشغيل الإرسال التلقائي ومجدول الخلفية (Background Dispatcher & Cron Worker)",
+  "ذرية الحفظ والعمليات المتزامنة (Transaction Atomicity & RPC Operations)",
+  "آلية كبح الصدى الداخلي للأحداث (Internal Echo Suppression Logic)",
+  "إدارة طوابير المعالجة والتراجع الزمني (Queue Backoff & Retry Logic)",
+  "إدارة الإخفاق النهائي وصندوق الرسائل الميتة (Dead-Letter Queue - DLQ)",
+  "تسجيل ومراقبة أحداث الصندوق الصادر (Outbox Audit & Event Monitoring)",
+  "سجل تدقيق العمليات والحمولات الواردة (Inbound Audit Logging)",
+  "اختبارات القبول وضمان استقرار التكامل (Acceptance & Reliability Tests)",
 ];
 
 const NON_MATCHING_ITEMS = [
-  "هوية التطبيق",
-  "هوية التطبيق (Application Identity)",
-  "هوية الحسابات الشخصية",
-  "هوية المستخدم والحساب (User Identity)",
-  "إدارة الاتصال والحسابات المرتبطة",
-  "كتالوج أنواع البيانات (Data Entities)",
-  "قاموس البيانات (Data Dictionary)",
-  "تصنيف الحقول (Field Classification)",
-  "معرفات البيانات (Identifiers)",
-  "ملكية البيانات (Data Ownership)",
-  "العلاقات بين البيانات (Data Relationships)",
-  "التبعيات والقيود (Dependencies & Constraints)",
-  "قواعد المواءمة والتحويل (Mapping & Transformation)",
-  "تحديد نطاق البيانات",
-  "تحديد ملكية البيانات ومصدر الحقيقة",
-  "إدارة المعرفات والربط",
-  "روابط الاتصال (URLs)",
-  "تتبع عمليات النقل (Delivery Tracking)",
-  "التحقق من توافق البيانات",
-  "مطابقة السجلات",
-  "تحديد إجراءات المعالجة",
-  "التحقق من العلاقات والمرجعيات",
-  "التحقق من اتساق البيانات",
-  "تسجيل العمليات والأخطاء",
-  "تسجيل العمليات (Operation Logging)",
+  "هوية التطبيقين والتعريف المتبادل (Application Identity)",
+  "هوية المستخدم والحساب الشخصي (User & Account Identity)",
+  "إدارة الاتصال وتثبيت الربط المشترك (Connection & Installation Management)",
+  "كتالوج الكيانات المشتركة القابلة للتبادل (Data Entities Catalog)",
+  "قاموس البيانات ومصطلحات الحقول (Data Dictionary & Schema Definitions)",
+  "تصنيف الحقول الإلزامية والاختيارية (Field Classification & Nullability)",
+  "منظومة المعرفات ومفاتيح الربط التبادلي (Identifiers & External ID Mapping)",
+  "ملكية البيانات وتحديد مصدر الحقيقة لكل كيان (Data Ownership & Source of Truth)",
+  "العلاقات والتبعيات والقيود المرجعية (Data Relationships, Constraints & Foreign Keys)",
+  "قواعد مواءمة وتحويل البيانات والحالات (Mapping Rules & Status Enums)",
+  "تحديد نطاق صلاحيات البيانات وعزل المستأجر (Data Scoping & Boundaries)",
+  "روابط وعناوين الاتصال ومسارات الويب هوك (Base URLs & Webhook Endpoints)",
+  "تتبع دورة الشحن والعمليات اللوجستية (Logistics & Delivery Lifecycle Tracking)",
+  "التحقق من التوافقية الهيكلية للحزم (Schema Compatibility Verification)",
+  "قواعد مطابقة ومصالحة السجلات (Record Reconciliation & De-duplication)",
+  "إجراءات المعالجة التشغيلية عند الاستلام (Operational Ingestion Actions)",
+  "التحقق من سلامة العمليات الحسابية والمالية (Financial & COD Balance Verification)",
+  "تسجيل الأخطاء وتشخيص العمليات (System Diagnostics & Error Logging)",
 ];
 
 const EXACT_MATCH_ITEMS = [
-  "تعريف الاتصال",
-  "ربط الحسابات الشخصية",
-  "المصادقة وتوثيق الهوية (Authentication)",
-  "الصلاحيات ونطاق العمليات (Scopes & Permissions)",
-  "تحديد الحساب المستهدف (Target Account Resolution)",
-  "توقيع الرسائل والتحقق منها (Message Signing)",
-  "إدارة الاتصالات والإبطال (Connection Lifecycle)",
-  "اتجاهات تبادل البيانات (Data Exchange Directions)",
-  "عقود البيانات (Data Contracts)",
-  "قواعد التحقق من البيانات (Data Validation)",
-  "إصدارات البيانات والعقود (Schema & Contract Versioning)",
-  "توحيد هيكل البيانات",
-  "التحقق من صحة البيانات",
-  "دعم المزامنة الأولية والتاريخية",
-  "دعم التحديثات الجزئية والكاملة",
-  "تتبع إصدارات البيانات",
-  "نقاط النهاية (Endpoints)",
-  "طلبات الاتصال (HTTP Requests)",
-  "ترويسات الطلبات (Headers)",
-  "بنية البيانات (Payload Structure)",
-  "منع التكرار (Idempotency)",
-  "تأكيد الاستلام (Acknowledgement)",
-  "إعادة المحاولة (Retry Mechanism)",
-  "إدارة المهلات والأخطاء (Timeout & Error Handling)",
-  "الاستعلام عن حالة النقل (Status Inquiry)",
-  "منع حلقات التكرار (Echo Loop Prevention)",
-  "التحقق من هوية مصدر البيانات",
-  "التحقق من الصلاحيات",
-  "التحقق من سلامة البيانات",
-  "منع التكرار",
-  "معالجة التعارض",
-  "التعامل مع الفشل والاستعادة",
-  "إصدارات البيانات والعقود",
-  "التحقق من نجاح الحفظ والإرسال",
-  "تأكيد العمليات (Acknowledgment)",
-  "استجابات النجاح (Success Responses)",
-  "استجابات الرفض (Rejection Responses)",
-  "معالجة الأخطاء (Error Handling)",
-  "إعادة المحاولة (Retry Mechanism)",
-  "منع تكرار العمليات (Idempotency)",
-  "التعافي واستعادة العمليات (Recovery)",
-  "منع التكرار (Idempotency)",
-  "ترتيب العمليات والإصدارات (Ordering & Versioning)",
-  "إدارة التعارضات (Conflict Management)",
-  "إعادة المحاولة والتعافي (Retry & Recovery)",
-  "المزامنة الأولية وإعادة المزامنة (Initial & Reconciliation Sync)",
-  "منع حلقات المزامنة (Echo Prevention)",
+  "تعريف الاتصال وتبادل المعرفات (Connection Handshake & Handshake IDs)",
+  "ربط الحسابات الشخصية وعزل الجلسات (User Account Association)",
+  "المصادقة وتوثيق الهوية عبر OAuth 2.0 (OAuth 2.0 / PKCE Authentication)",
+  "الصلاحيات ونطاق العمليات (OAuth Scopes & Permissions)",
+  "تحديد وتوجيه الحساب المستهدف (Target User Resolution via Headers / Tokens)",
+  "توقيع الرسائل والتحقق الأمني من الويب هوك (Webhook Signature - HMAC-SHA256)",
+  "إدارة دورة حياة الرموز والاتصال (Token Lifecycle, Expiry & Refresh Rotation)",
+  "مسارات واتجاهات تبادل البيانات المعتمدة (Bilateral Data Exchange Directions)",
+  "عقود البيانات الموحدة لحمولات REST والـ Webhook (Standard Data Contracts)",
+  "قواعد التحقق من صحة واكتمال البيانات (Data Validation & Required Schema)",
+  "إدارة إصدارات البيانات والعقود والترتيب (Schema Versioning & Event Ordering)",
+  "توحيد وتنسيق هياكل الحمولات (Unified Payload & Envelope Standards)",
+  "دعم المزامنة الأولية والتاريخية (Initial Seeding & Historical Sync)",
+  "دعم التحديثات الجزئية والكاملة (Full vs Delta Updates & Event Types)",
+  "مواصفات نقاط النهاية المشتركة (Shared REST & Webhook Endpoint Specs)",
+  "معايير بروتوكول HTTP والترويسات الإلزامية (HTTP Standards & Required Headers)",
+  "منع تكرار العمليات واستقرار المعالجة (Idempotency Keys & Deduplication Logic)",
+  "تأكيد استلام الحمولات ومعايير الردود الفورية (Immediate HTTP Acknowledgment 200/202)",
+  "استجابات النجاح ورموز الأخطاء القياسية (Standard HTTP Success & Error Response Codes)",
+  "سياسة إعادة المحاولة وفترات التراجع الزمني (Retry Policy & Exponential Backoff Timers)",
+  "إدارة المهلات والأخطاء العابرة (Network Timeouts & Transient Error Handling)",
+  "كشف ومنع حلقات الصدى التكرارية المتبادلة (Bilateral Echo Loop Prevention & Origin Tagging)",
+  "إدارة وفض تعارض الحالات المتزامنة (Concurrency & Status Conflict Resolution)",
+  "الاستعلام المتبادل عن حالة النقل والعمليات (Status Inquiry & Health Check Endpoints)",
+  "التعافي بعد الانقطاع ومطابقة الفروقات (System Recovery & Discrepancy Reconciliation)",
 ];
 
 export const Route = createFileRoute("/_authenticated/data-transfer-reference")({
@@ -174,7 +141,7 @@ function DataTransferReferencePage() {
       const { data, error } = await (supabase as any)
         .from("data_transfer_reference_entries")
         .select("section_id,item_index,item_title,side,content,updated_at")
-        .limit(171);
+        .limit(200);
 
       if (!active) return;
       if (error) {
@@ -288,7 +255,7 @@ function DataTransferReferencePage() {
         </div>
         <div className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
           <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
-          <span>99 عنصرًا · 171 خانة نصية</span>
+          <span>66 عنصرًا · 109 خانات نصية</span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
           <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
@@ -317,7 +284,7 @@ function DataTransferReferencePage() {
 
       <ReferenceSection
         title="عناصر خاصة بنا"
-        description="27 عنصرًا · خانة واحدة لكل عنصر"
+        description="23 عنصرًا · خانة واحدة لكل عنصر"
         items={OUR_ITEMS}
         sectionId="ours"
         fields={1}
@@ -328,7 +295,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر يعرفها التطبيق الآخر لكن لا يشترط التطابق"
-        description="25 عنصرًا · خانتان لكل عنصر"
+        description="18 عنصرًا · خانتان لكل عنصر"
         items={NON_MATCHING_ITEMS}
         sectionId="non-matching"
         fields={2}
@@ -339,7 +306,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر التطابق الكامل"
-        description="47 عنصرًا · خانتان لكل عنصر"
+        description="25 عنصرًا · خانتان لكل عنصر"
         items={EXACT_MATCH_ITEMS}
         sectionId="exact-match"
         fields={2}
