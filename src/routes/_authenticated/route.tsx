@@ -63,6 +63,7 @@ function AuthenticatedLayout() {
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isDataTransferAdmin, setIsDataTransferAdmin] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const touchStartY = useRef<number | null>(null);
@@ -76,6 +77,20 @@ function AuthenticatedLayout() {
       .catch(() => {
         if (mounted) setIsAdmin(false);
       });
+    void (async () => {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        if (mounted) setIsDataTransferAdmin(false);
+        return;
+      }
+      const { data, error } = await supabase.rpc("has_role", {
+        _user_id: userData.user.id,
+        _role: "admin",
+      });
+      if (mounted) setIsDataTransferAdmin(!error && data === true);
+    })().catch(() => {
+      if (mounted) setIsDataTransferAdmin(false);
+    });
     return () => {
       mounted = false;
     };
@@ -122,8 +137,10 @@ function AuthenticatedLayout() {
       {[
         ...NAV,
         ...(isAdmin
+          ? [{ to: "/settings/users" as const, label: "المستخدمون", icon: UsersRound }]
+          : []),
+        ...(isDataTransferAdmin
           ? [
-              { to: "/settings/users" as const, label: "المستخدمون", icon: UsersRound },
               {
                 to: "/data-transfer-reference" as const,
                 label: "مرجعية نقل البيانات",
