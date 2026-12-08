@@ -37,13 +37,13 @@ const OUR_ITEMS = [
   "آلية الاستقبال والتحقق من الحمولات (Inbound Webhook Pipeline)",
   "جدول صندوق الصادر المضمون (Transactional Outbox - integration_outbox_events)",
   "مشغلات التقاط التغييرات الآلية بقاعدة البيانات (Database Event Triggers & Version Bumping)",
-  "تشغيل الإرسال التلقائي ومجدول الخلفية (Background Dispatcher & Cron Worker)",
+  "تشغيل الإرسال التلقائي ومجدول الخلفية (Background Dispatcher & Cron Worker) (متطلب مستقبلي)",
   "ذرية الحفظ والعمليات المتزامنة (Transaction Atomicity & RPC Operations)",
   "آلية كبح الصدى الداخلي للأحداث (Internal Echo Suppression Logic)",
   "إدارة طوابير المعالجة والتراجع الزمني (Queue Backoff & Retry Logic)",
-  "إدارة الإخفاق النهائي وصندوق الرسائل الميتة (Dead-Letter Queue - DLQ)",
+  "إدارة الإخفاق النهائي وصندوق الرسائل الميتة (Dead-Letter Queue - DLQ) (متطلب مستقبلي)",
   "تسجيل ومراقبة أحداث الصندوق الصادر (Outbox Audit & Event Monitoring)",
-  "سجل تدقيق العمليات والحمولات الواردة (Inbound Audit Logging)",
+  "سجل تدقيق العمليات والحمولات الواردة (Inbound Audit Logging) (متطلب مستقبلي)",
   "اختبارات القبول وضمان استقرار التكامل (Acceptance & Reliability Tests)",
 ];
 
@@ -81,7 +81,7 @@ const EXACT_MATCH_ITEMS = [
   "قواعد التحقق من صحة واكتمال البيانات (Data Validation & Required Schema)",
   "إدارة إصدارات البيانات والعقود والترتيب (Schema Versioning & Event Ordering)",
   "توحيد وتنسيق هياكل الحمولات (Unified Payload & Envelope Standards)",
-  "دعم المزامنة الأولية والتاريخية (Initial Seeding & Historical Sync)",
+  "دعم المزامنة الأولية والتاريخية (Initial Seeding & Historical Sync) (كتالوج فقط حالياً)",
   "دعم التحديثات الجزئية والكاملة (Full vs Delta Updates & Event Types)",
   "مواصفات نقاط النهاية المشتركة (Shared REST & Webhook Endpoint Specs)",
   "معايير بروتوكول HTTP والترويسات الإلزامية (HTTP Standards & Required Headers)",
@@ -92,8 +92,8 @@ const EXACT_MATCH_ITEMS = [
   "إدارة المهلات والأخطاء العابرة (Network Timeouts & Transient Error Handling)",
   "كشف ومنع حلقات الصدى التكرارية المتبادلة (Bilateral Echo Loop Prevention & Origin Tagging)",
   "إدارة وفض تعارض الحالات المتزامنة (Concurrency & Status Conflict Resolution)",
-  "الاستعلام المتبادل عن حالة النقل والعمليات (Status Inquiry & Health Check Endpoints)",
-  "التعافي بعد الانقطاع ومطابقة الفروقات (System Recovery & Discrepancy Reconciliation)",
+  "الاستعلام المتبادل عن حالة النقل والعمليات (Status Inquiry & Health Check Endpoints) (متطلب مستقبلي)",
+  "التعافي بعد الانقطاع ومطابقة الفروقات (System Recovery & Discrepancy Reconciliation) (متطلب مستقبلي)",
 ];
 
 export const Route = createFileRoute("/_authenticated/data-transfer-reference")({
