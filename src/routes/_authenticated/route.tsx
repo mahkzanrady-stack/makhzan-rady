@@ -16,6 +16,7 @@ import {
   RefreshCw,
   UsersRound,
   Link2,
+  ArrowDownUp,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -121,7 +122,14 @@ function AuthenticatedLayout() {
       {[
         ...NAV,
         ...(isAdmin
-          ? [{ to: "/settings/users" as const, label: "المستخدمون", icon: UsersRound }]
+          ? [
+              { to: "/settings/users" as const, label: "المستخدمون", icon: UsersRound },
+              {
+                to: "/data-transfer-reference" as const,
+                label: "مرجعية نقل البيانات",
+                icon: ArrowDownUp,
+              },
+            ]
           : []),
       ].map((item) => (
         <Link

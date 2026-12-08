@@ -16,6 +16,7 @@ import { Route as AuthenticatedAgentsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedBeneficiariesRouteImport } from './routes/_authenticated/beneficiaries'
 import { Route as AuthenticatedClosingsRouteImport } from './routes/_authenticated/closings'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDataTransferReferenceRouteImport } from './routes/_authenticated/data-transfer-reference'
 import { Route as AuthenticatedOperationsRouteImport } from './routes/_authenticated/operations'
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
@@ -74,6 +75,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDataTransferReferenceRoute =
+  AuthenticatedDataTransferReferenceRouteImport.update({
+    id: '/data-transfer-reference',
+    path: '/data-transfer-reference',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOperationsRoute = AuthenticatedOperationsRouteImport.update({
   id: '/operations',
   path: '/operations',
@@ -200,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/beneficiaries': typeof AuthenticatedBeneficiariesRoute
   '/closings': typeof AuthenticatedClosingsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/data-transfer-reference': typeof AuthenticatedDataTransferReferenceRoute
   '/operations': typeof AuthenticatedOperationsRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -230,6 +238,7 @@ export interface FileRoutesByTo {
   '/beneficiaries': typeof AuthenticatedBeneficiariesRoute
   '/closings': typeof AuthenticatedClosingsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/data-transfer-reference': typeof AuthenticatedDataTransferReferenceRoute
   '/operations': typeof AuthenticatedOperationsRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -262,6 +271,7 @@ export interface FileRoutesById {
   '/_authenticated/beneficiaries': typeof AuthenticatedBeneficiariesRoute
   '/_authenticated/closings': typeof AuthenticatedClosingsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/data-transfer-reference': typeof AuthenticatedDataTransferReferenceRoute
   '/_authenticated/operations': typeof AuthenticatedOperationsRoute
   '/_authenticated/orders': typeof AuthenticatedOrdersRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/beneficiaries'
     | '/closings'
     | '/dashboard'
+    | '/data-transfer-reference'
     | '/operations'
     | '/orders'
     | '/products'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/beneficiaries'
     | '/closings'
     | '/dashboard'
+    | '/data-transfer-reference'
     | '/operations'
     | '/orders'
     | '/products'
@@ -355,6 +367,7 @@ export interface FileRouteTypes {
     | '/_authenticated/beneficiaries'
     | '/_authenticated/closings'
     | '/_authenticated/dashboard'
+    | '/_authenticated/data-transfer-reference'
     | '/_authenticated/operations'
     | '/_authenticated/orders'
     | '/_authenticated/products'
@@ -444,6 +457,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/data-transfer-reference': {
+      id: '/_authenticated/data-transfer-reference'
+      path: '/data-transfer-reference'
+      fullPath: '/data-transfer-reference'
+      preLoaderRoute: typeof AuthenticatedDataTransferReferenceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/operations': {
@@ -608,6 +628,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBeneficiariesRoute: typeof AuthenticatedBeneficiariesRoute
   AuthenticatedClosingsRoute: typeof AuthenticatedClosingsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDataTransferReferenceRoute: typeof AuthenticatedDataTransferReferenceRoute
   AuthenticatedOperationsRoute: typeof AuthenticatedOperationsRoute
   AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
@@ -627,6 +648,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBeneficiariesRoute: AuthenticatedBeneficiariesRoute,
   AuthenticatedClosingsRoute: AuthenticatedClosingsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDataTransferReferenceRoute:
+    AuthenticatedDataTransferReferenceRoute,
   AuthenticatedOperationsRoute: AuthenticatedOperationsRoute,
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
