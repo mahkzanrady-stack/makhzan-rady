@@ -297,6 +297,7 @@ function DataTransferReferencePage() {
         sectionId="ours"
         fields={1}
         values={values}
+        editedKeys={editedKeysRef.current}
         loaded={loaded}
         onEdit={handleEdit}
         onBlur={handleBlur}
@@ -308,6 +309,7 @@ function DataTransferReferencePage() {
         sectionId="non-matching"
         fields={2}
         values={values}
+        editedKeys={editedKeysRef.current}
         loaded={loaded}
         onEdit={handleEdit}
         onBlur={handleBlur}
@@ -319,6 +321,7 @@ function DataTransferReferencePage() {
         sectionId="exact-match"
         fields={2}
         values={values}
+        editedKeys={editedKeysRef.current}
         loaded={loaded}
         onEdit={handleEdit}
         onBlur={handleBlur}
@@ -334,6 +337,7 @@ function ReferenceSection({
   sectionId,
   fields,
   values,
+  editedKeys,
   loaded,
   onEdit,
   onBlur,
@@ -344,6 +348,7 @@ function ReferenceSection({
   sectionId: string;
   fields: 1 | 2;
   values: Record<string, string>;
+  editedKeys: Set<string>;
   loaded: boolean;
   onEdit: (entry: ReferenceEntry) => void;
   onBlur: (entry: ReferenceEntry) => void;
@@ -365,7 +370,7 @@ function ReferenceSection({
             content: displayReferenceContent(
               values[entryKey(sectionId, itemIndex, "ours")],
               getDefaultReferenceContent(sectionId, itemIndex, "ours"),
-              editedKeysRef.current.has(entryKey(sectionId, itemIndex, "ours")),
+              editedKeys.has(entryKey(sectionId, itemIndex, "ours")),
             ),
           };
           const otherEntry: ReferenceEntry = {
@@ -376,7 +381,7 @@ function ReferenceSection({
             content: displayReferenceContent(
               values[entryKey(sectionId, itemIndex, "other")],
               getDefaultReferenceContent(sectionId, itemIndex, "other"),
-              editedKeysRef.current.has(entryKey(sectionId, itemIndex, "other")),
+              editedKeys.has(entryKey(sectionId, itemIndex, "other")),
             ),
           };
 
