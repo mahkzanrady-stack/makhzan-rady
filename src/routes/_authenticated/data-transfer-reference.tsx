@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { ArrowDownUp, ClipboardCheck } from "lucide-react";
+import { ArrowDownUp, ChevronDown, ClipboardCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -193,58 +194,65 @@ function ReferenceSection({
       </div>
       <div className="space-y-3">
         {items.map((item, index) => (
-          <Card key={`${sectionId}-${index}`}>
-            <CardContent className="space-y-4 p-4 md:p-5">
-              <h3 className="flex items-start gap-3 text-sm font-semibold leading-6 md:text-base">
-                <span
-                  className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-primary/10 px-2 text-xs font-bold tabular-nums text-primary"
-                  aria-label={`رقم العنصر ${index + 1}`}
-                >
-                  {index + 1}
+          <Card key={`${sectionId}-${index}`} className="overflow-hidden p-0">
+            <Collapsible defaultOpen={false}>
+              <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 p-4 text-right transition-colors hover:bg-muted/40 md:p-5">
+                <span className="flex min-w-0 items-start gap-3 text-sm font-semibold leading-6 md:text-base">
+                  <span
+                    className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-primary/10 px-2 text-xs font-bold tabular-nums text-primary"
+                    aria-label={`رقم العنصر ${index + 1}`}
+                  >
+                    {index + 1}
+                  </span>
+                  <span>{item}</span>
                 </span>
-                <span>{item}</span>
-              </h3>
-              <div className={fields === 2 ? "grid gap-3 md:grid-cols-2" : "grid"}>
-                {fields === 1 ? (
-                  <Textarea
-                    aria-label={`العنصر ${index + 1}: ${item}`}
-                    rows={3}
-                    className="min-h-24 resize-y"
-                  />
-                ) : (
-                  <>
-                    <div className="space-y-2">
-                      <label
-                        htmlFor={`${sectionId}-${index}-ours`}
-                        className="text-xs font-semibold text-primary"
-                      >
-                        تطبيقنا
-                      </label>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <CardContent className="space-y-4 border-t p-4 md:p-5">
+                  <div className={fields === 2 ? "grid gap-3 md:grid-cols-2" : "grid"}>
+                    {fields === 1 ? (
                       <Textarea
-                        id={`${sectionId}-${index}-ours`}
-                        aria-label={`تطبيقنا — العنصر ${index + 1}: ${item}`}
+                        aria-label={`العنصر ${index + 1}: ${item}`}
                         rows={3}
-                        className="min-h-24 resize-y border-primary/20 focus-visible:ring-primary/30"
+                        className="min-h-24 resize-y"
                       />
-                    </div>
-                    <div className="space-y-2">
-                      <label
-                        htmlFor={`${sectionId}-${index}-other`}
-                        className="text-xs font-semibold text-teal-700 dark:text-teal-300"
-                      >
-                        تطبيق الطرف الثاني
-                      </label>
-                      <Textarea
-                        id={`${sectionId}-${index}-other`}
-                        aria-label={`تطبيق الطرف الثاني — العنصر ${index + 1}: ${item}`}
-                        rows={3}
-                        className="min-h-24 resize-y border-teal-600/20 focus-visible:ring-teal-600/30"
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
-            </CardContent>
+                    ) : (
+                      <>
+                        <div className="space-y-2">
+                          <label
+                            htmlFor={`${sectionId}-${index}-ours`}
+                            className="text-xs font-semibold text-primary"
+                          >
+                            تطبيقنا
+                          </label>
+                          <Textarea
+                            id={`${sectionId}-${index}-ours`}
+                            aria-label={`تطبيقنا — العنصر ${index + 1}: ${item}`}
+                            rows={3}
+                            className="min-h-24 resize-y border-primary/20 focus-visible:ring-primary/30"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label
+                            htmlFor={`${sectionId}-${index}-other`}
+                            className="text-xs font-semibold text-teal-700 dark:text-teal-300"
+                          >
+                            تطبيق الطرف الثاني
+                          </label>
+                          <Textarea
+                            id={`${sectionId}-${index}-other`}
+                            aria-label={`تطبيق الطرف الثاني — العنصر ${index + 1}: ${item}`}
+                            rows={3}
+                            className="min-h-24 resize-y border-teal-600/20 focus-visible:ring-teal-600/30"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </CardContent>
+              </CollapsibleContent>
+            </Collapsible>
           </Card>
         ))}
       </div>
