@@ -6,6 +6,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  displayReferenceContent,
+  getDefaultReferenceContent,
+} from "@/lib/data-transfer-reference-defaults";
 
 type ReferenceEntry = {
   section_id: string;
@@ -123,6 +127,7 @@ function DataTransferReferencePage() {
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const pendingRef = useRef(new Map<string, ReferenceEntry>());
+  const editedKeysRef = useRef(new Set<string>());
   const timersRef = useRef(new Map<string, number>());
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const mountedRef = useRef(false);
@@ -156,6 +161,7 @@ function DataTransferReferencePage() {
         nextValues[entryKey(row.section_id, row.item_index, row.side)] = row.content;
       }
       setValues(nextValues);
+      editedKeysRef.current.clear();
       pendingRef.current.clear();
       setLoaded(true);
       setSaveState("saved");
@@ -210,6 +216,7 @@ function DataTransferReferencePage() {
 
   function handleEdit(entry: ReferenceEntry) {
     const key = entryKey(entry.section_id, entry.item_index, entry.side);
+    editedKeysRef.current.add(key);
     setValues((current) => ({ ...current, [key]: entry.content }));
     pendingRef.current.set(key, entry);
     setSaveState("saving");
@@ -226,6 +233,7 @@ function DataTransferReferencePage() {
 
   function handleBlur(entry: ReferenceEntry) {
     const key = entryKey(entry.section_id, entry.item_index, entry.side);
+    if (!pendingRef.current.has(key)) return;
     pendingRef.current.set(key, entry);
     const timer = timersRef.current.get(key);
     if (timer !== undefined) window.clearTimeout(timer);
@@ -354,14 +362,22 @@ function ReferenceSection({
             item_index: itemIndex,
             item_title: item,
             side: "ours",
-            content: values[entryKey(sectionId, itemIndex, "ours")] ?? "",
+            content: displayReferenceContent(
+              values[entryKey(sectionId, itemIndex, "ours")],
+              getDefaultReferenceContent(sectionId, itemIndex, "ours"),
+              editedKeysRef.current.has(entryKey(sectionId, itemIndex, "ours")),
+            ),
           };
           const otherEntry: ReferenceEntry = {
             section_id: sectionId,
             item_index: itemIndex,
             item_title: item,
             side: "other",
-            content: values[entryKey(sectionId, itemIndex, "other")] ?? "",
+            content: displayReferenceContent(
+              values[entryKey(sectionId, itemIndex, "other")],
+              getDefaultReferenceContent(sectionId, itemIndex, "other"),
+              editedKeysRef.current.has(entryKey(sectionId, itemIndex, "other")),
+            ),
           };
 
           return (
