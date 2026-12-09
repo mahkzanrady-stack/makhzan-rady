@@ -375,9 +375,9 @@ function ReferenceSection({
           return (
             <Card key={`${sectionId}-${itemIndex}`} className="overflow-hidden p-0">
               <Collapsible defaultOpen={false}>
-                <div className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/40 md:p-5">
-                  <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center justify-between gap-3 text-right">
-                    <span className="flex min-w-0 items-start gap-3 text-sm font-semibold leading-6 md:text-base">
+                <div className="flex items-center gap-2 p-3 transition-colors hover:bg-muted/40 md:p-4">
+                  <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center justify-between gap-2 text-right">
+                    <span className="flex min-w-0 items-start gap-2 text-sm font-semibold leading-5 md:text-base">
                       <span
                         className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-primary/10 px-2 text-xs font-bold tabular-nums text-primary"
                         aria-label={`رقم العنصر ${itemIndex}`}
@@ -401,7 +401,7 @@ function ReferenceSection({
                     <SelectTrigger
                       id={`${sectionId}-${itemIndex}-readiness`}
                       aria-label={`تقييم الجاهزية — العنصر ${itemIndex}: ${item}`}
-                      className="w-36 shrink-0 text-xs md:w-44"
+                      className="h-8 w-28 shrink-0 px-2 text-xs md:w-32"
                     >
                       <SelectValue placeholder="غير محدد" />
                     </SelectTrigger>
