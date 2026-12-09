@@ -5,7 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  ENTITY_CATALOG_ITEMS,
+  EXACT_MATCH_ITEMS,
+  NON_MATCHING_ITEMS,
+  OUR_ITEMS,
+  READINESS_OPTIONS,
+  type ReadinessStatus,
+} from "@/lib/data-transfer-reference-structure";
 import {
   displayReferenceContent,
   getDefaultReferenceContent,
@@ -15,90 +30,19 @@ type ReferenceEntry = {
   section_id: string;
   item_index: number;
   item_title: string;
-  side: "ours" | "other";
+  side: "ours" | "other" | "readiness";
   content: string;
 };
+
+function readinessKey(sectionId: string, itemIndex: number) {
+  return `${sectionId}:${itemIndex}`;
+}
 
 type StoredReferenceEntry = ReferenceEntry & { updated_at: string };
 
 function entryKey(sectionId: string, itemIndex: number, side: ReferenceEntry["side"]) {
   return `${sectionId}:${itemIndex}:${side}`;
 }
-
-const OUR_ITEMS = [
-  "استقلالية النظام وتشغيل الخدمات (System Autonomy)",
-  "إدارة وحماية الأسرار والمفاتيح (Secrets Vault & AES-256-GCM)",
-  "عزل الصلاحيات وسياسات الأمان بقاعدة البيانات (RLS Policies & Access Control)",
-  "اختبارات إثبات الأمان والجاهزية (Security & Integration Test Suite)",
-  "تحديد مصادر البيانات ونقاط الحقيقة (Data Sources & Source of Truth)",
-  "استخراج وتجميع بيانات الأحداث (Data Extraction & Snapshotting)",
-  "تجهيز الحمولات وتغليف الرسائل (Payload Assembly & Envelope Packaging)",
-  "تحويل ومواءمة البيانات الداخلية (Internal Data Transformation)",
-  "معالجة وتوزيع البيانات المستقبلة (Inbound Processing & Ingestion)",
-  "دعم تعدد الأطراف والمستأجرين (Multi-Tenancy Isolation)",
-  "قابلية التوسع المعماري وتوافق الخدمات (Architecture Extensibility)",
-  "آلية الإرسال الخارجي الموقّع (Outbound Dispatch Pipeline)",
-  "آلية الاستقبال والتحقق من الحمولات (Inbound Webhook Pipeline)",
-  "جدول صندوق الصادر المضمون (Transactional Outbox - integration_outbox_events)",
-  "مشغلات التقاط التغييرات الآلية بقاعدة البيانات (Database Event Triggers & Version Bumping)",
-  "تشغيل الإرسال التلقائي ومجدول الخلفية (Background Dispatcher & Cron Worker) (متطلب مستقبلي)",
-  "ذرية الحفظ والعمليات المتزامنة (Transaction Atomicity & RPC Operations)",
-  "آلية كبح الصدى الداخلي للأحداث (Internal Echo Suppression Logic)",
-  "إدارة طوابير المعالجة والتراجع الزمني (Queue Backoff & Retry Logic)",
-  "إدارة الإخفاق النهائي وصندوق الرسائل الميتة (Dead-Letter Queue - DLQ) (متطلب مستقبلي)",
-  "تسجيل ومراقبة أحداث الصندوق الصادر (Outbox Audit & Event Monitoring)",
-  "سجل تدقيق العمليات والحمولات الواردة (Inbound Audit Logging) (متطلب مستقبلي)",
-  "اختبارات القبول وضمان استقرار التكامل (Acceptance & Reliability Tests)",
-];
-
-const NON_MATCHING_ITEMS = [
-  "هوية التطبيقين والتعريف المتبادل (Application Identity)",
-  "هوية المستخدم والحساب الشخصي (User & Account Identity)",
-  "إدارة الاتصال وتثبيت الربط المشترك (Connection & Installation Management)",
-  "كتالوج الكيانات المشتركة القابلة للتبادل (Data Entities Catalog)",
-  "قاموس البيانات ومصطلحات الحقول (Data Dictionary & Schema Definitions)",
-  "تصنيف الحقول الإلزامية والاختيارية (Field Classification & Nullability)",
-  "منظومة المعرفات ومفاتيح الربط التبادلي (Identifiers & External ID Mapping)",
-  "ملكية البيانات وتحديد مصدر الحقيقة لكل كيان (Data Ownership & Source of Truth)",
-  "العلاقات والتبعيات والقيود المرجعية (Data Relationships, Constraints & Foreign Keys)",
-  "قواعد مواءمة وتحويل البيانات والحالات (Mapping Rules & Status Enums)",
-  "تحديد نطاق صلاحيات البيانات وعزل المستأجر (Data Scoping & Boundaries)",
-  "روابط وعناوين الاتصال ومسارات الويب هوك (Base URLs & Webhook Endpoints)",
-  "تتبع دورة الشحن والعمليات اللوجستية (Logistics & Delivery Lifecycle Tracking)",
-  "التحقق من التوافقية الهيكلية للحزم (Schema Compatibility Verification)",
-  "قواعد مطابقة ومصالحة السجلات (Record Reconciliation & De-duplication)",
-  "إجراءات المعالجة التشغيلية عند الاستلام (Operational Ingestion Actions)",
-  "التحقق من سلامة العمليات الحسابية والمالية (Financial & COD Balance Verification)",
-  "تسجيل الأخطاء وتشخيص العمليات (System Diagnostics & Error Logging)",
-];
-
-const EXACT_MATCH_ITEMS = [
-  "تعريف الاتصال وتبادل المعرفات (Connection Handshake & Handshake IDs)",
-  "ربط الحسابات الشخصية وعزل الجلسات (User Account Association)",
-  "المصادقة وتوثيق الهوية عبر OAuth 2.0 (OAuth 2.0 / PKCE Authentication)",
-  "الصلاحيات ونطاق العمليات (OAuth Scopes & Permissions)",
-  "تحديد وتوجيه الحساب المستهدف (Target User Resolution via Headers / Tokens)",
-  "توقيع الرسائل والتحقق الأمني من الويب هوك (Webhook Signature - HMAC-SHA256)",
-  "إدارة دورة حياة الرموز والاتصال (Token Lifecycle, Expiry & Refresh Rotation)",
-  "مسارات واتجاهات تبادل البيانات المعتمدة (Bilateral Data Exchange Directions)",
-  "عقود البيانات الموحدة لحمولات REST والـ Webhook (Standard Data Contracts)",
-  "قواعد التحقق من صحة واكتمال البيانات (Data Validation & Required Schema)",
-  "إدارة إصدارات البيانات والعقود والترتيب (Schema Versioning & Event Ordering)",
-  "توحيد وتنسيق هياكل الحمولات (Unified Payload & Envelope Standards)",
-  "دعم المزامنة الأولية والتاريخية (Initial Seeding & Historical Sync) (كتالوج فقط حالياً)",
-  "دعم التحديثات الجزئية والكاملة (Full vs Delta Updates & Event Types)",
-  "مواصفات نقاط النهاية المشتركة (Shared REST & Webhook Endpoint Specs)",
-  "معايير بروتوكول HTTP والترويسات الإلزامية (HTTP Standards & Required Headers)",
-  "منع تكرار العمليات واستقرار المعالجة (Idempotency Keys & Deduplication Logic)",
-  "تأكيد استلام الحمولات ومعايير الردود الفورية (Immediate HTTP Acknowledgment 200/202)",
-  "استجابات النجاح ورموز الأخطاء القياسية (Standard HTTP Success & Error Response Codes)",
-  "سياسة إعادة المحاولة وفترات التراجع الزمني (Retry Policy & Exponential Backoff Timers)",
-  "إدارة المهلات والأخطاء العابرة (Network Timeouts & Transient Error Handling)",
-  "كشف ومنع حلقات الصدى التكرارية المتبادلة (Bilateral Echo Loop Prevention & Origin Tagging)",
-  "إدارة وفض تعارض الحالات المتزامنة (Concurrency & Status Conflict Resolution)",
-  "الاستعلام المتبادل عن حالة النقل والعمليات (Status Inquiry & Health Check Endpoints) (متطلب مستقبلي)",
-  "التعافي بعد الانقطاع ومطابقة الفروقات (System Recovery & Discrepancy Reconciliation) (متطلب مستقبلي)",
-];
 
 export const Route = createFileRoute("/_authenticated/data-transfer-reference")({
   beforeLoad: async () => {
@@ -120,7 +64,13 @@ export const Route = createFileRoute("/_authenticated/data-transfer-reference")(
 });
 
 function DataTransferReferencePage() {
+  const itemCount =
+    OUR_ITEMS.length +
+    NON_MATCHING_ITEMS.length +
+    EXACT_MATCH_ITEMS.length +
+    ENTITY_CATALOG_ITEMS.length;
   const [values, setValues] = useState<Record<string, string>>({});
+  const [readiness, setReadiness] = useState<Record<string, ReadinessStatus | undefined>>({});
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"loading" | "saving" | "saved" | "error">("loading");
@@ -146,7 +96,7 @@ function DataTransferReferencePage() {
       const { data, error } = await (supabase as any)
         .from("data_transfer_reference_entries")
         .select("section_id,item_index,item_title,side,content,updated_at")
-        .limit(200);
+        .limit(500);
 
       if (!active) return;
       if (error) {
@@ -157,10 +107,19 @@ function DataTransferReferencePage() {
       }
 
       const nextValues: Record<string, string> = {};
+      const nextReadiness: Record<string, ReadinessStatus | undefined> = {};
       for (const row of (data ?? []) as StoredReferenceEntry[]) {
-        nextValues[entryKey(row.section_id, row.item_index, row.side)] = row.content;
+        if (row.side === "readiness") {
+          if (READINESS_OPTIONS.some((option) => option.value === row.content)) {
+            nextReadiness[readinessKey(row.section_id, row.item_index)] =
+              row.content as ReadinessStatus;
+          }
+        } else {
+          nextValues[entryKey(row.section_id, row.item_index, row.side)] = row.content;
+        }
       }
       setValues(nextValues);
+      setReadiness(nextReadiness);
       editedKeysRef.current.clear();
       pendingRef.current.clear();
       setLoaded(true);
@@ -217,7 +176,14 @@ function DataTransferReferencePage() {
   function handleEdit(entry: ReferenceEntry) {
     const key = entryKey(entry.section_id, entry.item_index, entry.side);
     editedKeysRef.current.add(key);
-    setValues((current) => ({ ...current, [key]: entry.content }));
+    if (entry.side === "readiness") {
+      setReadiness((current) => ({
+        ...current,
+        [readinessKey(entry.section_id, entry.item_index)]: entry.content as ReadinessStatus,
+      }));
+    } else {
+      setValues((current) => ({ ...current, [key]: entry.content }));
+    }
     pendingRef.current.set(key, entry);
     setSaveState("saving");
     const oldTimer = timersRef.current.get(key);
@@ -261,9 +227,12 @@ function DataTransferReferencePage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
           <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
-          <span>66 عنصرًا · 109 خانات نصية</span>
+          <span>
+            الأقسام: 4 · العناصر: {itemCount} · الخانات النصية: {itemCount * 2} · حالات التقييم:{" "}
+            {itemCount} · الإجمالي: {itemCount * 3}
+          </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
           <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
@@ -292,11 +261,11 @@ function DataTransferReferencePage() {
 
       <ReferenceSection
         title="عناصر خاصة بنا"
-        description="23 عنصرًا · خانة واحدة لكل عنصر"
+        description="23 عنصرًا · خانتان نصيتان وحالة تقييم لكل عنصر"
         items={OUR_ITEMS}
         sectionId="ours"
-        fields={1}
         values={values}
+        readiness={readiness}
         editedKeys={editedKeysRef.current}
         loaded={loaded}
         onEdit={handleEdit}
@@ -304,11 +273,11 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر يعرفها التطبيق الآخر لكن لا يشترط التطابق"
-        description="18 عنصرًا · خانتان لكل عنصر"
+        description="18 عنصرًا · خانتان نصيتان وحالة تقييم لكل عنصر"
         items={NON_MATCHING_ITEMS}
         sectionId="non-matching"
-        fields={2}
         values={values}
+        readiness={readiness}
         editedKeys={editedKeysRef.current}
         loaded={loaded}
         onEdit={handleEdit}
@@ -316,11 +285,24 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر التطابق الكامل"
-        description="25 عنصرًا · خانتان لكل عنصر"
+        description="25 عنصرًا · خانتان نصيتان وحالة تقييم لكل عنصر"
         items={EXACT_MATCH_ITEMS}
         sectionId="exact-match"
-        fields={2}
         values={values}
+        readiness={readiness}
+        editedKeys={editedKeysRef.current}
+        loaded={loaded}
+        onEdit={handleEdit}
+        onBlur={handleBlur}
+      />
+      <ReferenceSection
+        title="كتالوج كيانات النقل وحقول كل كيان"
+        description="عنصران · خانتان نصيتان وحالة تقييم لكل عنصر"
+        items={ENTITY_CATALOG_ITEMS}
+        sectionId="entity-catalog"
+        displayStart={67}
+        values={values}
+        readiness={readiness}
         editedKeys={editedKeysRef.current}
         loaded={loaded}
         onEdit={handleEdit}
@@ -335,8 +317,9 @@ function ReferenceSection({
   description,
   items,
   sectionId,
-  fields,
+  displayStart = 1,
   values,
+  readiness,
   editedKeys,
   loaded,
   onEdit,
@@ -346,8 +329,9 @@ function ReferenceSection({
   description: string;
   items: string[];
   sectionId: string;
-  fields: 1 | 2;
+  displayStart?: number;
   values: Record<string, string>;
+  readiness: Record<string, ReadinessStatus | undefined>;
   editedKeys: Set<string>;
   loaded: boolean;
   onEdit: (entry: ReferenceEntry) => void;
@@ -361,7 +345,7 @@ function ReferenceSection({
       </div>
       <div className="space-y-3">
         {items.map((item, index) => {
-          const itemIndex = index + 1;
+          const itemIndex = displayStart + index;
           const oursEntry: ReferenceEntry = {
             section_id: sectionId,
             item_index: itemIndex,
@@ -374,9 +358,7 @@ function ReferenceSection({
             ),
           };
           const otherEntry: ReferenceEntry = {
-            section_id: sectionId,
-            item_index: itemIndex,
-            item_title: item,
+            ...oursEntry,
             side: "other",
             content: displayReferenceContent(
               values[entryKey(sectionId, itemIndex, "other")],
@@ -384,17 +366,22 @@ function ReferenceSection({
               editedKeys.has(entryKey(sectionId, itemIndex, "other")),
             ),
           };
+          const readinessEntry: ReferenceEntry = {
+            ...oursEntry,
+            side: "readiness",
+            content: readiness[readinessKey(sectionId, itemIndex)] ?? "",
+          };
 
           return (
-            <Card key={`${sectionId}-${index}`} className="overflow-hidden p-0">
+            <Card key={`${sectionId}-${itemIndex}`} className="overflow-hidden p-0">
               <Collapsible defaultOpen={false}>
                 <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 p-4 text-right transition-colors hover:bg-muted/40 md:p-5">
                   <span className="flex min-w-0 items-start gap-3 text-sm font-semibold leading-6 md:text-base">
                     <span
                       className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-primary/10 px-2 text-xs font-bold tabular-nums text-primary"
-                      aria-label={`رقم العنصر ${index + 1}`}
+                      aria-label={`رقم العنصر ${itemIndex}`}
                     >
-                      {index + 1}
+                      {itemIndex}
                     </span>
                     <span>{item}</span>
                   </span>
@@ -402,67 +389,80 @@ function ReferenceSection({
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <CardContent className="space-y-4 border-t p-4 md:p-5">
-                    <div className={fields === 2 ? "grid gap-3 md:grid-cols-2" : "grid"}>
-                      {fields === 1 ? (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <label
+                          htmlFor={`${sectionId}-${itemIndex}-ours`}
+                          className="text-xs font-semibold text-primary"
+                        >
+                          تطبيقنا
+                        </label>
                         <Textarea
+                          id={`${sectionId}-${itemIndex}-ours`}
                           value={oursEntry.content}
                           disabled={!loaded}
                           onChange={(event) =>
                             onEdit({ ...oursEntry, content: event.target.value })
                           }
                           onBlur={(event) => onBlur({ ...oursEntry, content: event.target.value })}
-                          aria-label={`العنصر ${index + 1}: ${item}`}
+                          aria-label={`تطبيقنا — العنصر ${itemIndex}: ${item}`}
                           rows={3}
-                          className="min-h-24 resize-y"
+                          className="min-h-24 resize-y border-primary/20 focus-visible:ring-primary/30"
                         />
-                      ) : (
-                        <>
-                          <div className="space-y-2">
-                            <label
-                              htmlFor={`${sectionId}-${index}-ours`}
-                              className="text-xs font-semibold text-primary"
-                            >
-                              تطبيقنا
-                            </label>
-                            <Textarea
-                              id={`${sectionId}-${index}-ours`}
-                              value={oursEntry.content}
-                              disabled={!loaded}
-                              onChange={(event) =>
-                                onEdit({ ...oursEntry, content: event.target.value })
-                              }
-                              onBlur={(event) =>
-                                onBlur({ ...oursEntry, content: event.target.value })
-                              }
-                              aria-label={`تطبيقنا — العنصر ${index + 1}: ${item}`}
-                              rows={3}
-                              className="min-h-24 resize-y border-primary/20 focus-visible:ring-primary/30"
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <label
-                              htmlFor={`${sectionId}-${index}-other`}
-                              className="text-xs font-semibold text-teal-700 dark:text-teal-300"
-                            >
-                              تطبيق الطرف الثاني
-                            </label>
-                            <Textarea
-                              id={`${sectionId}-${index}-other`}
-                              value={otherEntry.content}
-                              disabled={!loaded}
-                              onChange={(event) =>
-                                onEdit({ ...otherEntry, content: event.target.value })
-                              }
-                              onBlur={(event) =>
-                                onBlur({ ...otherEntry, content: event.target.value })
-                              }
-                              aria-label={`تطبيق الطرف الثاني — العنصر ${index + 1}: ${item}`}
-                              rows={3}
-                              className="min-h-24 resize-y border-teal-600/20 focus-visible:ring-teal-600/30"
-                            />
-                          </div>
-                        </>
-                      )}
+                      </div>
+                      <div className="space-y-2">
+                        <label
+                          htmlFor={`${sectionId}-${itemIndex}-other`}
+                          className="text-xs font-semibold text-teal-700 dark:text-teal-300"
+                        >
+                          تطبيق الطرف الثاني
+                        </label>
+                        <Textarea
+                          id={`${sectionId}-${itemIndex}-other`}
+                          value={otherEntry.content}
+                          disabled={!loaded}
+                          onChange={(event) =>
+                            onEdit({ ...otherEntry, content: event.target.value })
+                          }
+                          onBlur={(event) => onBlur({ ...otherEntry, content: event.target.value })}
+                          aria-label={`تطبيق الطرف الثاني — العنصر ${itemIndex}: ${item}`}
+                          rows={3}
+                          className="min-h-24 resize-y border-teal-600/20 focus-visible:ring-teal-600/30"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2 md:max-w-sm">
+                      <label
+                        htmlFor={`${sectionId}-${itemIndex}-readiness`}
+                        className="text-xs font-semibold text-muted-foreground"
+                      >
+                        تقييم الجاهزية
+                      </label>
+                      <Select
+                        value={readinessEntry.content || "unset"}
+                        disabled={!loaded}
+                        onValueChange={(value) =>
+                          onEdit({
+                            ...readinessEntry,
+                            content: value === "unset" ? "" : value,
+                          })
+                        }
+                      >
+                        <SelectTrigger
+                          id={`${sectionId}-${itemIndex}-readiness`}
+                          aria-label={`تقييم الجاهزية — العنصر ${itemIndex}: ${item}`}
+                        >
+                          <SelectValue placeholder="غير محدد" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="unset">غير محدد</SelectItem>
+                          {READINESS_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </CardContent>
                 </CollapsibleContent>

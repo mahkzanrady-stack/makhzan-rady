@@ -5,8 +5,41 @@ import {
   getDefaultReferenceContent,
   resolveReferenceContent,
 } from "./data-transfer-reference-defaults";
+import {
+  ENTITY_CATALOG_ITEMS,
+  EXACT_MATCH_ITEMS,
+  NON_MATCHING_ITEMS,
+  OUR_ITEMS,
+  READINESS_OPTIONS,
+} from "./data-transfer-reference-structure";
 
 describe("data transfer reference defaults", () => {
+  it("preserves the 66 original items and appends only the two requested entities", () => {
+    expect([OUR_ITEMS.length, NON_MATCHING_ITEMS.length, EXACT_MATCH_ITEMS.length]).toEqual([
+      23, 18, 25,
+    ]);
+    expect(ENTITY_CATALOG_ITEMS).toEqual([
+      "كتالوج الكيانات (Data Entities Catalog)",
+      "حقول الكيانات (Entity Fields Registry)",
+    ]);
+    expect(OUR_ITEMS.length + NON_MATCHING_ITEMS.length + EXACT_MATCH_ITEMS.length).toBe(66);
+    expect(
+      OUR_ITEMS.length +
+        NON_MATCHING_ITEMS.length +
+        EXACT_MATCH_ITEMS.length +
+        ENTITY_CATALOG_ITEMS.length,
+    ).toBe(68);
+  });
+
+  it("offers only the four approved readiness assessments", () => {
+    expect(READINESS_OPTIONS.map(({ label }) => label)).toEqual([
+      "جاهز للعمل",
+      "تكوين ناقص",
+      "تكوين خاطئ",
+      "غير مكون",
+    ]);
+  });
+
   it("contains exactly the 23 application-owned fields with stable keys", () => {
     expect(DATA_TRANSFER_REFERENCE_DEFAULTS).toHaveLength(23);
     expect(
