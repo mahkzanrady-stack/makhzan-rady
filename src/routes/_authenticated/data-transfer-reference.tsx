@@ -375,18 +375,46 @@ function ReferenceSection({
           return (
             <Card key={`${sectionId}-${itemIndex}`} className="overflow-hidden p-0">
               <Collapsible defaultOpen={false}>
-                <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 p-4 text-right transition-colors hover:bg-muted/40 md:p-5">
-                  <span className="flex min-w-0 items-start gap-3 text-sm font-semibold leading-6 md:text-base">
-                    <span
-                      className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-primary/10 px-2 text-xs font-bold tabular-nums text-primary"
-                      aria-label={`رقم العنصر ${itemIndex}`}
-                    >
-                      {itemIndex}
+                <div className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/40 md:p-5">
+                  <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center justify-between gap-3 text-right">
+                    <span className="flex min-w-0 items-start gap-3 text-sm font-semibold leading-6 md:text-base">
+                      <span
+                        className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-primary/10 px-2 text-xs font-bold tabular-nums text-primary"
+                        aria-label={`رقم العنصر ${itemIndex}`}
+                      >
+                        {itemIndex}
+                      </span>
+                      <span>{item}</span>
                     </span>
-                    <span>{item}</span>
-                  </span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                </CollapsibleTrigger>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+                  <Select
+                    value={readinessEntry.content || "unset"}
+                    disabled={!loaded}
+                    onValueChange={(value) =>
+                      onEdit({
+                        ...readinessEntry,
+                        content: value === "unset" ? "" : value,
+                      })
+                    }
+                  >
+                    <SelectTrigger
+                      id={`${sectionId}-${itemIndex}-readiness`}
+                      aria-label={`تقييم الجاهزية — العنصر ${itemIndex}: ${item}`}
+                      className="w-36 shrink-0 text-xs md:w-44"
+                    >
+                      <SelectValue placeholder="غير محدد" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unset">غير محدد</SelectItem>
+                      {READINESS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <CollapsibleContent>
                   <CardContent className="space-y-4 border-t p-4 md:p-5">
                     <div className="grid gap-3 md:grid-cols-2">
@@ -430,39 +458,6 @@ function ReferenceSection({
                           className="min-h-24 resize-y border-teal-600/20 focus-visible:ring-teal-600/30"
                         />
                       </div>
-                    </div>
-                    <div className="space-y-2 md:max-w-sm">
-                      <label
-                        htmlFor={`${sectionId}-${itemIndex}-readiness`}
-                        className="text-xs font-semibold text-muted-foreground"
-                      >
-                        تقييم الجاهزية
-                      </label>
-                      <Select
-                        value={readinessEntry.content || "unset"}
-                        disabled={!loaded}
-                        onValueChange={(value) =>
-                          onEdit({
-                            ...readinessEntry,
-                            content: value === "unset" ? "" : value,
-                          })
-                        }
-                      >
-                        <SelectTrigger
-                          id={`${sectionId}-${itemIndex}-readiness`}
-                          aria-label={`تقييم الجاهزية — العنصر ${itemIndex}: ${item}`}
-                        >
-                          <SelectValue placeholder="غير محدد" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="unset">غير محدد</SelectItem>
-                          {READINESS_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                     </div>
                   </CardContent>
                 </CollapsibleContent>
