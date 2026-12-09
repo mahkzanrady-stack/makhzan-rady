@@ -30,7 +30,7 @@ type ReferenceEntry = {
   section_id: string;
   item_index: number;
   item_title: string;
-  side: "ours" | "other" | "readiness";
+  side: "ours" | "other" | "external" | "readiness";
   content: string;
 };
 
@@ -230,8 +230,8 @@ function DataTransferReferencePage() {
         <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
           <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
           <span>
-            الأقسام: 4 · العناصر: {itemCount} · الخانات النصية: {itemCount * 2} · حالات التقييم:{" "}
-            {itemCount} · الإجمالي: {itemCount * 3}
+            الأقسام: 4 · العناصر: {itemCount} · الخانات النصية: {itemCount * 3} · حالات التقييم:{" "}
+            {itemCount} · الإجمالي: {itemCount * 4}
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
@@ -261,7 +261,7 @@ function DataTransferReferencePage() {
 
       <ReferenceSection
         title="عناصر خاصة بنا"
-        description="23 عنصرًا · خانتان نصيتان وحالة تقييم لكل عنصر"
+        description="23 عنصرًا · 3 خانات نصية وحالة تقييم لكل عنصر"
         items={OUR_ITEMS}
         sectionId="ours"
         values={values}
@@ -273,7 +273,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر يعرفها التطبيق الآخر لكن لا يشترط التطابق"
-        description="18 عنصرًا · خانتان نصيتان وحالة تقييم لكل عنصر"
+        description="18 عنصرًا · 3 خانات نصية وحالة تقييم لكل عنصر"
         items={NON_MATCHING_ITEMS}
         sectionId="non-matching"
         values={values}
@@ -285,7 +285,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر التطابق الكامل"
-        description="25 عنصرًا · خانتان نصيتان وحالة تقييم لكل عنصر"
+        description="25 عنصرًا · 3 خانات نصية وحالة تقييم لكل عنصر"
         items={EXACT_MATCH_ITEMS}
         sectionId="exact-match"
         values={values}
@@ -297,7 +297,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="كتالوج كيانات النقل وحقول كل كيان"
-        description="عنصران · خانتان نصيتان وحالة تقييم لكل عنصر"
+        description="عنصران · 3 خانات نصية وحالة تقييم لكل عنصر"
         items={ENTITY_CATALOG_ITEMS}
         sectionId="entity-catalog"
         displayStart={67}
@@ -366,6 +366,15 @@ function ReferenceSection({
               editedKeys.has(entryKey(sectionId, itemIndex, "other")),
             ),
           };
+          const externalEntry: ReferenceEntry = {
+            ...oursEntry,
+            side: "external",
+            content: displayReferenceContent(
+              values[entryKey(sectionId, itemIndex, "external")],
+              undefined,
+              editedKeys.has(entryKey(sectionId, itemIndex, "external")),
+            ),
+          };
           const readinessEntry: ReferenceEntry = {
             ...oursEntry,
             side: "readiness",
@@ -417,7 +426,7 @@ function ReferenceSection({
                 </div>
                 <CollapsibleContent>
                   <CardContent className="space-y-4 border-t p-4 md:p-5">
-                    <div className="grid gap-3 md:grid-cols-2">
+                    <div className="grid gap-3 md:grid-cols-3">
                       <div className="space-y-2">
                         <label
                           htmlFor={`${sectionId}-${itemIndex}-ours`}
@@ -456,6 +465,28 @@ function ReferenceSection({
                           aria-label={`تطبيق الطرف الثاني — العنصر ${itemIndex}: ${item}`}
                           rows={3}
                           className="min-h-24 resize-y border-teal-600/20 focus-visible:ring-teal-600/30"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label
+                          htmlFor={`${sectionId}-${itemIndex}-external`}
+                          className="text-xs font-semibold text-amber-700 dark:text-amber-300"
+                        >
+                          نحتاج معلومات من الخارج
+                        </label>
+                        <Textarea
+                          id={`${sectionId}-${itemIndex}-external`}
+                          value={externalEntry.content}
+                          disabled={!loaded}
+                          onChange={(event) =>
+                            onEdit({ ...externalEntry, content: event.target.value })
+                          }
+                          onBlur={(event) =>
+                            onBlur({ ...externalEntry, content: event.target.value })
+                          }
+                          aria-label={`نحتاج معلومات من الخارج — العنصر ${itemIndex}: ${item}`}
+                          rows={3}
+                          className="min-h-24 resize-y border-amber-600/20 focus-visible:ring-amber-600/30"
                         />
                       </div>
                     </div>

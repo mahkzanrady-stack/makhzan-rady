@@ -1,10 +1,12 @@
-export type ReadinessStatus = "ready" | "incomplete" | "incorrect" | "unconfigured";
+export type ReadinessStatus =
+  "ready" | "incomplete" | "incorrect" | "unconfigured" | "needs_external_info";
 
 export const READINESS_OPTIONS: { value: ReadinessStatus; label: string }[] = [
   { value: "ready", label: "جاهز للعمل" },
   { value: "incomplete", label: "تكوين ناقص" },
   { value: "incorrect", label: "تكوين خاطئ" },
   { value: "unconfigured", label: "غير مكون" },
+  { value: "needs_external_info", label: "نحتاج معلومات من الخارج" },
 ];
 
 export const OUR_ITEMS = [

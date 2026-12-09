@@ -31,12 +31,13 @@ describe("data transfer reference defaults", () => {
     ).toBe(68);
   });
 
-  it("offers only the four approved readiness assessments", () => {
+  it("offers the five approved readiness assessments", () => {
     expect(READINESS_OPTIONS.map(({ label }) => label)).toEqual([
       "جاهز للعمل",
       "تكوين ناقص",
       "تكوين خاطئ",
       "غير مكون",
+      "نحتاج معلومات من الخارج",
     ]);
   });
 
