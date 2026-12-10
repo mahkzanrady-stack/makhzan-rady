@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-const OAUTH_VAULT_NAMES = [
+const STATIC_OAUTH_VAULT_NAMES = [
   "DAFTER_APP_URL",
   "DAFTER_MODRATOR_REDIRECT_URI",
   "MODRATOR_APP_ORIGIN",
@@ -13,15 +13,14 @@ const OAUTH_VAULT_NAMES = [
   "MODRATOR_WEBHOOK_SECRET",
   "MODRATOR_CLIENT_ID",
   "MODRATOR_CLIENT_SECRET",
+  "SYSTEM_DISPATCH_SECRET",
   "OAUTH_ENCRYPTION_KEY_VERSION",
-  "OAUTH_ENCRYPTION_KEY_V1",
-  "OAUTH_ENCRYPTION_KEY_V2",
-  "OAUTH_ENCRYPTION_KEY_V3",
-  "OAUTH_ENCRYPTION_KEY_V4",
-  "OAUTH_ENCRYPTION_KEY_V5",
 ] as const;
 
-type OAuthVaultName = (typeof OAUTH_VAULT_NAMES)[number];
+const OAUTH_VAULT_NAMES = [
+  ...STATIC_OAUTH_VAULT_NAMES,
+  ...Array.from({ length: 99 }, (_, index) => `OAUTH_ENCRYPTION_KEY_V${index + 1}`),
+];
 
 let cachedSecrets: { expiresAt: number; values: Record<string, string> } | null = null;
 
@@ -46,7 +45,7 @@ export async function readOAuthVaultSecrets(): Promise<Record<string, string>> {
   let vaultValues: Record<string, string> = {};
   try {
     const { data, error } = await rpcClient.rpc("get_oauth_vault_secrets", {
-      p_names: [...OAUTH_VAULT_NAMES],
+      p_names: OAUTH_VAULT_NAMES,
     });
     if (!error && data && typeof data === "object" && !Array.isArray(data)) {
       for (const [name, value] of Object.entries(data as Record<string, unknown>)) {

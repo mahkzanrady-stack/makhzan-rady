@@ -12,6 +12,7 @@ import { getDafterBaseUrl } from "./oauth/provider.server";
 const testEnvNames = [
   "OAUTH_ENCRYPTION_KEY",
   "OAUTH_ENCRYPTION_KEY_V1",
+  "OAUTH_ENCRYPTION_KEY_V2",
   "OAUTH_ENCRYPTION_KEY_VERSION",
   "DAFTER_APP_URL",
   "VERCEL_PROJECT_PRODUCTION_URL",
@@ -29,6 +30,8 @@ beforeEach(() => {
   delete process.env["VERCEL_URL"];
   process.env["OAUTH_ENCRYPTION_KEY_V1"] =
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  process.env["OAUTH_ENCRYPTION_KEY_V2"] =
+    "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
   process.env["OAUTH_ENCRYPTION_KEY_VERSION"] = "1";
 });
 
@@ -76,6 +79,13 @@ describe("OAuth crypto and security", () => {
     process.env["OAUTH_ENCRYPTION_KEY_V1"] =
       "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
     await expect(decryptSecret(first)).rejects.toThrow();
+  });
+
+  it("encrypts and decrypts with the rotated key version", async () => {
+    process.env["OAUTH_ENCRYPTION_KEY_VERSION"] = "2";
+    const rotated = await encryptSecret("rotated-refresh-token");
+    expect(rotated.keyVersion).toBe(2);
+    await expect(decryptSecret(rotated)).resolves.toBe("rotated-refresh-token");
   });
 });
 

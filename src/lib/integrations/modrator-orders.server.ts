@@ -35,6 +35,10 @@ type OrderPayload = {
   notes?: string;
 };
 
+export function escapeSqlLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 function fail(message: string, status: number) {
   return Response.json({ error: message }, { status, headers: { "cache-control": "no-store" } });
 }
@@ -202,16 +206,24 @@ async function resolveItems(userId: string, items: ItemPayload[]) {
           .eq("modrator_product_id", item.modrator_product_id)
           .maybeSingle()
       ).data;
-    if (!product && item.name)
-      product = (
-        await db
-          .from("products")
-          .select("id,name,purchase_price")
-          .eq("user_id", userId)
-          .ilike("name", item.name.trim())
-          .limit(1)
-          .maybeSingle()
-      ).data;
+    if (!product && item.name) {
+      const normalizedName = item.name.trim();
+      const { data: nameMatches, error: nameLookupError } = await db
+        .from("products")
+        .select("id,name,purchase_price")
+        .eq("user_id", userId)
+        .eq("is_active", true)
+        .ilike("name", escapeSqlLikePattern(normalizedName))
+        .limit(2);
+      if (nameLookupError) throw new Error("product_name_lookup_failed");
+      if ((nameMatches?.length ?? 0) > 1) throw new Error("ambiguous_product_name");
+      product = nameMatches?.[0] ?? null;
+      if (product)
+        console.warn("[modrator-orders] resolved product by exact name fallback", {
+          userId,
+          productId: product.id,
+        });
+    }
     if (!product) {
       const { data, error } = await db
         .from("products")
