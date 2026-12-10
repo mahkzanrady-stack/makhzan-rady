@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Batch 1 (items 1–5): verify runtime/secrets/RLS, remove unnecessary OAuth permissions, make inbound product matching unambiguous, add focused tests, and update the five reference cards with evidence-based statuses.
 - [x] Partial returns + staged closing (per final spec): DB, return dialog, mark received, staged closing, agent page, stats/reports
 - [x] UI reorganization: stock breakdown, remove agents money section, per-agent current status, accordions (operations/orders/receipts/returns/agents), search+filter, product cards, light-blue header/sidebar
 - [x] Simplify agents into two accordions, operations into one accordion, ease agent navigation, and recolor header/sidebar

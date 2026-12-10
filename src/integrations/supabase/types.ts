@@ -10,1168 +10,1858 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
-      ad_acceptance_rules: {
+      agent_adjustments: {
         Row: {
-          enabled: boolean
-          exclude_terms: string[]
-          excluded_rules: string[]
-          include_terms: string[]
-          min_active_days: number
-          owner_id: string
-          required_rules: string[]
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          enabled?: boolean
-          exclude_terms?: string[]
-          excluded_rules?: string[]
-          include_terms?: string[]
-          min_active_days?: number
-          owner_id: string
-          required_rules?: string[]
-          updated_at?: string
-        }
-        Update: {
-          enabled?: boolean
-          exclude_terms?: string[]
-          excluded_rules?: string[]
-          include_terms?: string[]
-          min_active_days?: number
-          owner_id?: string
-          required_rules?: string[]
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      ad_search_rejections: {
-        Row: {
+          adjustment_no: number
+          agent_id: string
+          amount: number
+          closing_id: string | null
           created_at: string
           id: string
-          owner_id: string
-          raw_ad_id: string
-          reason: string | null
-          search_id: string
+          idempotency_key: string
+          kind: Database["public"]["Enums"]["agent_adjustment_kind"]
+          notes: string | null
+          occurred_at: string
+          order_id: string | null
+          reason: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
+          adjustment_no?: number
+          agent_id: string
+          amount: number
+          closing_id?: string | null
           created_at?: string
           id?: string
-          owner_id: string
-          raw_ad_id: string
-          reason?: string | null
-          search_id: string
+          idempotency_key: string
+          kind: Database["public"]["Enums"]["agent_adjustment_kind"]
+          notes?: string | null
+          occurred_at?: string
+          order_id?: string | null
+          reason: string
+          user_id: string
         }
         Update: {
+          adjustment_no?: number
+          agent_id?: string
+          amount?: number
+          closing_id?: string | null
           created_at?: string
           id?: string
-          owner_id?: string
-          raw_ad_id?: string
-          reason?: string | null
-          search_id?: string
+          idempotency_key?: string
+          kind?: Database["public"]["Enums"]["agent_adjustment_kind"]
+          notes?: string | null
+          occurred_at?: string
+          order_id?: string | null
+          reason?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ad_search_rejections_raw_ad_id_fkey"
-            columns: ["raw_ad_id"]
+            foreignKeyName: "agent_adjustments_agent_id_fkey"
+            columns: ["agent_id"]
             isOneToOne: false
-            referencedRelation: "competitor_raw_ads"
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "agent_adjustments_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "ad_search_rejections_search_id_fkey"
-            columns: ["search_id"]
+            foreignKeyName: "agent_adjustments_closing_id_fkey"
+            columns: ["closing_id"]
             isOneToOne: false
-            referencedRelation: "product_searches"
+            referencedRelation: "agent_closings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_adjustments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "agent_adjustments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_adjustments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      ad_statements: {
+      agent_closing_entries: {
         Row: {
-          ad_id: string
-          analysis_version: string | null
-          confidence: number | null
+          closing_id: string
           created_at: string
-          description: string
-          evidence: string
           id: string
-          kind: string
-          normalized_key: string
-          normalizer_version: number
-          owner_id: string
-          raw_text: string
-          source: string
-          statement_id: string | null
-          test_run_id: string | null
-          updated_at: string
+          ledger_entry_id: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          ad_id: string
-          analysis_version?: string | null
-          confidence?: number | null
+          closing_id: string
           created_at?: string
-          description?: string
-          evidence?: string
           id?: string
-          kind: string
-          normalized_key: string
-          normalizer_version?: number
-          owner_id: string
-          raw_text: string
-          source: string
-          statement_id?: string | null
-          test_run_id?: string | null
-          updated_at?: string
+          ledger_entry_id: string
+          user_id: string
         }
         Update: {
-          ad_id?: string
-          analysis_version?: string | null
-          confidence?: number | null
+          closing_id?: string
           created_at?: string
-          description?: string
-          evidence?: string
           id?: string
-          kind?: string
-          normalized_key?: string
-          normalizer_version?: number
-          owner_id?: string
-          raw_text?: string
-          source?: string
-          statement_id?: string | null
-          test_run_id?: string | null
-          updated_at?: string
+          ledger_entry_id?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ad_statements_ad_id_fkey"
-            columns: ["ad_id"]
+            foreignKeyName: "agent_closing_entries_closing_id_fkey"
+            columns: ["closing_id"]
             isOneToOne: false
-            referencedRelation: "ads"
+            referencedRelation: "agent_closings"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "ad_statements_ad_id_fkey"
-            columns: ["ad_id"]
-            isOneToOne: false
-            referencedRelation: "ads_with_duration"
+            foreignKeyName: "agent_closing_entries_ledger_entry_id_fkey"
+            columns: ["ledger_entry_id"]
+            isOneToOne: true
+            referencedRelation: "agent_ledger"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "ad_statements_statement_fk"
-            columns: ["statement_id", "owner_id"]
-            isOneToOne: false
-            referencedRelation: "pb_statements"
-            referencedColumns: ["id", "owner_id"]
+            foreignKeyName: "agent_closing_entries_ledger_entry_id_fkey"
+            columns: ["ledger_entry_id"]
+            isOneToOne: true
+            referencedRelation: "shipping_costs"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "ad_statements_test_run_id_fkey"
-            columns: ["test_run_id"]
+            foreignKeyName: "agent_closing_entries_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "pb_test_runs"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      ads: {
+      agent_closing_items: {
         Row: {
-          analysis: Json | null
-          competitor_id: string
+          closing_id: string
           created_at: string
-          creation_date: string
-          end_date: string | null
           id: string
-          image_url: string | null
-          inactive_since: string | null
-          is_demo: boolean
-          last_seen_at: string | null
-          owner_id: string | null
-          pb_processed_at: string | null
-          pb_result: Json | null
-          pb_status: string | null
-          product_description: string | null
-          product_id: string | null
-          product_name: string
-          raw_ad_id: string | null
-          source_ad_id: string | null
-          source_page_id: string | null
-          source_platform: string | null
-          source_url: string | null
-          status: string
-          updated_at: string
-          video_url: string | null
+          order_id: string
+          order_net: number
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          analysis?: Json | null
-          competitor_id: string
+          closing_id: string
           created_at?: string
-          creation_date: string
-          end_date?: string | null
           id?: string
-          image_url?: string | null
-          inactive_since?: string | null
-          is_demo?: boolean
-          last_seen_at?: string | null
-          owner_id?: string | null
-          pb_processed_at?: string | null
-          pb_result?: Json | null
-          pb_status?: string | null
-          product_description?: string | null
-          product_id?: string | null
-          product_name: string
-          raw_ad_id?: string | null
-          source_ad_id?: string | null
-          source_page_id?: string | null
-          source_platform?: string | null
-          source_url?: string | null
-          status?: string
-          updated_at?: string
-          video_url?: string | null
+          order_id: string
+          order_net: number
+          user_id: string
         }
         Update: {
-          analysis?: Json | null
-          competitor_id?: string
+          closing_id?: string
           created_at?: string
-          creation_date?: string
-          end_date?: string | null
           id?: string
-          image_url?: string | null
-          inactive_since?: string | null
-          is_demo?: boolean
-          last_seen_at?: string | null
-          owner_id?: string | null
-          pb_processed_at?: string | null
-          pb_result?: Json | null
-          pb_status?: string | null
-          product_description?: string | null
-          product_id?: string | null
-          product_name?: string
-          raw_ad_id?: string | null
-          source_ad_id?: string | null
-          source_page_id?: string | null
-          source_platform?: string | null
-          source_url?: string | null
-          status?: string
-          updated_at?: string
-          video_url?: string | null
+          order_id?: string
+          order_net?: number
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ads_competitor_id_fkey"
-            columns: ["competitor_id"]
+            foreignKeyName: "agent_closing_items_closing_id_fkey"
+            columns: ["closing_id"]
             isOneToOne: false
-            referencedRelation: "competitors"
+            referencedRelation: "agent_closings"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "ads_product_id_fkey"
+            foreignKeyName: "agent_closing_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "agent_closing_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_closing_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_closings: {
+        Row: {
+          adjustments_total: number
+          agent_id: string
+          carried_balance: number
+          closing_no: number
+          created_at: string
+          discounts_total: number
+          gross_value: number
+          id: string
+          idempotency_key: string
+          manual_adjustments_total: number
+          net_operations_value: number
+          notes: string | null
+          occurred_at: string
+          orders_shipping: number
+          orders_value: number
+          payments_in_total: number
+          payments_out_total: number
+          payments_total: number
+          penalties_total: number
+          remaining_balance: number
+          returns_full_value: number
+          returns_partial_value: number
+          returns_shipping: number
+          returns_value: number
+          reversal_reason: string | null
+          reversed_at: string | null
+          reversed_by: string | null
+          sender_shipping_total: number
+          settled_amount: number
+          shipping_total: number
+          total_due: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjustments_total?: number
+          agent_id: string
+          carried_balance?: number
+          closing_no?: never
+          created_at?: string
+          discounts_total?: number
+          gross_value?: number
+          id?: string
+          idempotency_key: string
+          manual_adjustments_total?: number
+          net_operations_value?: number
+          notes?: string | null
+          occurred_at?: string
+          orders_shipping?: number
+          orders_value?: number
+          payments_in_total?: number
+          payments_out_total?: number
+          payments_total?: number
+          penalties_total?: number
+          remaining_balance: number
+          returns_full_value?: number
+          returns_partial_value?: number
+          returns_shipping?: number
+          returns_value?: number
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          sender_shipping_total?: number
+          settled_amount?: number
+          shipping_total?: number
+          total_due: number
+          user_id: string
+        }
+        Update: {
+          adjustments_total?: number
+          agent_id?: string
+          carried_balance?: number
+          closing_no?: never
+          created_at?: string
+          discounts_total?: number
+          gross_value?: number
+          id?: string
+          idempotency_key?: string
+          manual_adjustments_total?: number
+          net_operations_value?: number
+          notes?: string | null
+          occurred_at?: string
+          orders_shipping?: number
+          orders_value?: number
+          payments_in_total?: number
+          payments_out_total?: number
+          payments_total?: number
+          penalties_total?: number
+          remaining_balance?: number
+          returns_full_value?: number
+          returns_partial_value?: number
+          returns_shipping?: number
+          returns_value?: number
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          reversed_by?: string | null
+          sender_shipping_total?: number
+          settled_amount?: number
+          shipping_total?: number
+          total_due?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_closings_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "agent_closings_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_closings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_ledger: {
+        Row: {
+          adjustment_id: string | null
+          agent_id: string
+          amount: number
+          closing_id: string | null
+          created_at: string
+          delivery_id: string | null
+          description: string | null
+          entry_type: Database["public"]["Enums"]["agent_ledger_type"]
+          gross_amount: number | null
+          id: string
+          idempotency_key: string | null
+          occurred_at: string
+          order_id: string | null
+          payment_id: string | null
+          receipt_id: string | null
+          return_id: string | null
+          reversal_of: string | null
+          shipping_amount: number | null
+          shipping_rate_id: string | null
+          superseded_at: string | null
+          superseded_reason: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjustment_id?: string | null
+          agent_id: string
+          amount: number
+          closing_id?: string | null
+          created_at?: string
+          delivery_id?: string | null
+          description?: string | null
+          entry_type: Database["public"]["Enums"]["agent_ledger_type"]
+          gross_amount?: number | null
+          id?: string
+          idempotency_key?: string | null
+          occurred_at?: string
+          order_id?: string | null
+          payment_id?: string | null
+          receipt_id?: string | null
+          return_id?: string | null
+          reversal_of?: string | null
+          shipping_amount?: number | null
+          shipping_rate_id?: string | null
+          superseded_at?: string | null
+          superseded_reason?: string | null
+          user_id: string
+        }
+        Update: {
+          adjustment_id?: string | null
+          agent_id?: string
+          amount?: number
+          closing_id?: string | null
+          created_at?: string
+          delivery_id?: string | null
+          description?: string | null
+          entry_type?: Database["public"]["Enums"]["agent_ledger_type"]
+          gross_amount?: number | null
+          id?: string
+          idempotency_key?: string | null
+          occurred_at?: string
+          order_id?: string | null
+          payment_id?: string | null
+          receipt_id?: string | null
+          return_id?: string | null
+          reversal_of?: string | null
+          shipping_amount?: number | null
+          shipping_rate_id?: string | null
+          superseded_at?: string | null
+          superseded_reason?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_ledger_adjustment_id_fkey"
+            columns: ["adjustment_id"]
+            isOneToOne: false
+            referencedRelation: "agent_adjustments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_closing_id_fkey"
+            columns: ["closing_id"]
+            isOneToOne: false
+            referencedRelation: "agent_closings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "order_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "agent_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "agent_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_return_id_fkey"
+            columns: ["return_id"]
+            isOneToOne: false
+            referencedRelation: "order_returns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: false
+            referencedRelation: "agent_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_reversal_of_fkey"
+            columns: ["reversal_of"]
+            isOneToOne: false
+            referencedRelation: "shipping_costs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_shipping_rate_id_fkey"
+            columns: ["shipping_rate_id"]
+            isOneToOne: false
+            referencedRelation: "shipping_rates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_payments: {
+        Row: {
+          agent_id: string
+          amount: number
+          closing_id: string | null
+          created_at: string
+          direction: Database["public"]["Enums"]["agent_payment_direction"]
+          id: string
+          idempotency_key: string
+          notes: string | null
+          occurred_at: string
+          order_id: string | null
+          payment_no: number
+          receipt_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          amount: number
+          closing_id?: string | null
+          created_at?: string
+          direction: Database["public"]["Enums"]["agent_payment_direction"]
+          id?: string
+          idempotency_key: string
+          notes?: string | null
+          occurred_at?: string
+          order_id?: string | null
+          payment_no?: number
+          receipt_id?: string | null
+          user_id: string
+        }
+        Update: {
+          agent_id?: string
+          amount?: number
+          closing_id?: string | null
+          created_at?: string
+          direction?: Database["public"]["Enums"]["agent_payment_direction"]
+          id?: string
+          idempotency_key?: string
+          notes?: string | null
+          occurred_at?: string
+          order_id?: string | null
+          payment_no?: number
+          receipt_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_payments_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "agent_payments_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_payments_closing_id_fkey"
+            columns: ["closing_id"]
+            isOneToOne: false
+            referencedRelation: "agent_closings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "agent_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_payments_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "agent_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_receipt_items: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          order_item_id: string
+          product_id: string
+          quantity: number
+          receipt_id: string
+          user_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          order_item_id: string
+          product_id: string
+          quantity: number
+          receipt_id: string
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          order_item_id?: string
+          product_id?: string
+          quantity?: number
+          receipt_id?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_receipt_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_items_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_item_progress"
+            referencedColumns: ["order_item_id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_items_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_items_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "ads_raw_ad_id_fkey"
-            columns: ["raw_ad_id"]
+            foreignKeyName: "agent_receipt_items_receipt_id_fkey"
+            columns: ["receipt_id"]
             isOneToOne: false
-            referencedRelation: "competitor_raw_ads"
+            referencedRelation: "agent_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      ai_balance_holds: {
+      agent_receipt_orders: {
         Row: {
-          amount_egp: number
-          closed_at: string | null
           created_at: string
-          expires_at: string
           id: string
-          owner_id: string
-          status: string
+          order_id: string
+          order_value: number
+          pieces: number
+          receipt_id: string
+          shipping_amount: number
+          shipping_rate_id: string
+          user_id: string
+          zone_id: string
         }
         ComputedFields: never
         Insert: {
-          amount_egp: number
-          closed_at?: string | null
           created_at?: string
-          expires_at?: string
           id?: string
-          owner_id: string
-          status?: string
+          order_id: string
+          order_value: number
+          pieces: number
+          receipt_id: string
+          shipping_amount: number
+          shipping_rate_id: string
+          user_id: string
+          zone_id: string
         }
         Update: {
-          amount_egp?: number
-          closed_at?: string | null
           created_at?: string
-          expires_at?: string
           id?: string
-          owner_id?: string
-          status?: string
-        }
-        Relationships: []
-      }
-      ai_model_prices: {
-        Row: {
-          cost_input_usd_per_million: number
-          cost_output_usd_per_million: number
-          created_at: string
-          effective_from: string
-          effective_to: string | null
-          id: string
-          margin_percent: number
-          model_id: string
-          sell_input_egp_per_million: number
-          sell_output_egp_per_million: number
-          source: string
-          usd_to_egp: number
-        }
-        ComputedFields: never
-        Insert: {
-          cost_input_usd_per_million?: number
-          cost_output_usd_per_million?: number
-          created_at?: string
-          effective_from?: string
-          effective_to?: string | null
-          id?: string
-          margin_percent?: number
-          model_id: string
-          sell_input_egp_per_million?: number
-          sell_output_egp_per_million?: number
-          source?: string
-          usd_to_egp?: number
-        }
-        Update: {
-          cost_input_usd_per_million?: number
-          cost_output_usd_per_million?: number
-          created_at?: string
-          effective_from?: string
-          effective_to?: string | null
-          id?: string
-          margin_percent?: number
-          model_id?: string
-          sell_input_egp_per_million?: number
-          sell_output_egp_per_million?: number
-          source?: string
-          usd_to_egp?: number
+          order_id?: string
+          order_value?: number
+          pieces?: number
+          receipt_id?: string
+          shipping_amount?: number
+          shipping_rate_id?: string
+          user_id?: string
+          zone_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ai_model_prices_model_id_fkey"
-            columns: ["model_id"]
+            foreignKeyName: "agent_receipt_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_orders_receipt_id_fkey"
+            columns: ["receipt_id"]
             isOneToOne: false
-            referencedRelation: "ai_models"
+            referencedRelation: "agent_receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_orders_shipping_rate_id_fkey"
+            columns: ["shipping_rate_id"]
+            isOneToOne: false
+            referencedRelation: "shipping_rates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipt_orders_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_zones"
             referencedColumns: ["id"]
           },
         ]
       }
-      ai_models: {
+      agent_receipts: {
         Row: {
+          agent_id: string
           created_at: string
-          display_name: string
           id: string
-          is_active: boolean
-          is_default: boolean
-          model_code: string
-          provider_id: string
-          updated_at: string
+          idempotency_key: string
+          net_due: number
+          notes: string | null
+          occurred_at: string
+          paid_amount: number
+          receipt_no: number
+          remaining_amount: number
+          total_pieces: number
+          total_shipping: number
+          total_value: number
+          user_id: string
         }
         ComputedFields: never
         Insert: {
+          agent_id: string
           created_at?: string
-          display_name: string
           id?: string
-          is_active?: boolean
-          is_default?: boolean
-          model_code: string
-          provider_id: string
-          updated_at?: string
+          idempotency_key: string
+          net_due: number
+          notes?: string | null
+          occurred_at?: string
+          paid_amount: number
+          receipt_no?: never
+          remaining_amount: number
+          total_pieces: number
+          total_shipping: number
+          total_value: number
+          user_id: string
         }
         Update: {
+          agent_id?: string
           created_at?: string
-          display_name?: string
           id?: string
-          is_active?: boolean
-          is_default?: boolean
-          model_code?: string
-          provider_id?: string
-          updated_at?: string
+          idempotency_key?: string
+          net_due?: number
+          notes?: string | null
+          occurred_at?: string
+          paid_amount?: number
+          receipt_no?: never
+          remaining_amount?: number
+          total_pieces?: number
+          total_shipping?: number
+          total_value?: number
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "ai_models_provider_id_fkey"
-            columns: ["provider_id"]
+            foreignKeyName: "agent_receipts_agent_id_fkey"
+            columns: ["agent_id"]
             isOneToOne: false
-            referencedRelation: "ai_providers"
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "agent_receipts_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_receipts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      ai_pricing_settings: {
+      agents: {
         Row: {
-          created_at: string
-          id: boolean
-          last_sync_at: string | null
-          last_sync_error: string | null
-          last_sync_status: string | null
-          margin_percent: number
-          min_deposit_egp: number
-          openai_credit_since: string | null
-          openai_credit_usd: number
-          updated_at: string
-          usd_to_egp: number
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: boolean
-          last_sync_at?: string | null
-          last_sync_error?: string | null
-          last_sync_status?: string | null
-          margin_percent?: number
-          min_deposit_egp?: number
-          openai_credit_since?: string | null
-          openai_credit_usd?: number
-          updated_at?: string
-          usd_to_egp?: number
-        }
-        Update: {
-          created_at?: string
-          id?: boolean
-          last_sync_at?: string | null
-          last_sync_error?: string | null
-          last_sync_status?: string | null
-          margin_percent?: number
-          min_deposit_egp?: number
-          openai_credit_since?: string | null
-          openai_credit_usd?: number
-          updated_at?: string
-          usd_to_egp?: number
-        }
-        Relationships: []
-      }
-      ai_provider_sync_runs: {
-        Row: {
-          cost_input_usd_per_million: number | null
-          cost_output_usd_per_million: number | null
-          created_at: string
-          id: string
-          input_cost_usd: number | null
-          input_tokens: number | null
-          message: string | null
-          models_updated: number
-          other_cost_usd: number | null
-          output_cost_usd: number | null
-          output_tokens: number | null
-          period_end: string | null
-          period_start: string | null
-          price_id: string | null
-          provider_code: string
-          provider_cost_usd: number | null
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          cost_input_usd_per_million?: number | null
-          cost_output_usd_per_million?: number | null
-          created_at?: string
-          id?: string
-          input_cost_usd?: number | null
-          input_tokens?: number | null
-          message?: string | null
-          models_updated?: number
-          other_cost_usd?: number | null
-          output_cost_usd?: number | null
-          output_tokens?: number | null
-          period_end?: string | null
-          period_start?: string | null
-          price_id?: string | null
-          provider_code: string
-          provider_cost_usd?: number | null
-          status: string
-        }
-        Update: {
-          cost_input_usd_per_million?: number | null
-          cost_output_usd_per_million?: number | null
-          created_at?: string
-          id?: string
-          input_cost_usd?: number | null
-          input_tokens?: number | null
-          message?: string | null
-          models_updated?: number
-          other_cost_usd?: number | null
-          output_cost_usd?: number | null
-          output_tokens?: number | null
-          period_end?: string | null
-          period_start?: string | null
-          price_id?: string | null
-          provider_code?: string
-          provider_cost_usd?: number | null
-          status?: string
-        }
-        Relationships: []
-      }
-      ai_providers: {
-        Row: {
-          code: string
           created_at: string
           id: string
           is_active: boolean
+          kind: Database["public"]["Enums"]["agent_kind"]
           name: string
-          supports_cost_api: boolean
+          notes: string | null
+          phone: string | null
           updated_at: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          code: string
           created_at?: string
           id?: string
           is_active?: boolean
+          kind?: Database["public"]["Enums"]["agent_kind"]
           name: string
-          supports_cost_api?: boolean
+          notes?: string | null
+          phone?: string | null
           updated_at?: string
+          user_id?: string
         }
         Update: {
-          code?: string
           created_at?: string
           id?: string
           is_active?: boolean
+          kind?: Database["public"]["Enums"]["agent_kind"]
           name?: string
-          supports_cost_api?: boolean
+          notes?: string | null
+          phone?: string | null
           updated_at?: string
-        }
-        Relationships: []
-      }
-      ai_usage_events: {
-        Row: {
-          balance_after_egp: number | null
-          charged_egp: number | null
-          created_at: string
-          id: string
-          input_tokens: number
-          model: string
-          model_price_id: string | null
-          operation: string
-          output_tokens: number
-          owner_id: string
-          provider_code: string | null
-          provider_cost_usd: number | null
-          remaining_after: number | null
-          sell_input_egp_per_million: number | null
-          sell_output_egp_per_million: number | null
-          source: string
-          status: string
-          support_discount_percent: number
-          total_tokens: number
-        }
-        ComputedFields: never
-        Insert: {
-          balance_after_egp?: number | null
-          charged_egp?: number | null
-          created_at?: string
-          id?: string
-          input_tokens?: number
-          model?: string
-          model_price_id?: string | null
-          operation?: string
-          output_tokens?: number
-          owner_id: string
-          provider_code?: string | null
-          provider_cost_usd?: number | null
-          remaining_after?: number | null
-          sell_input_egp_per_million?: number | null
-          sell_output_egp_per_million?: number | null
-          source: string
-          status?: string
-          support_discount_percent?: number
-          total_tokens?: number
-        }
-        Update: {
-          balance_after_egp?: number | null
-          charged_egp?: number | null
-          created_at?: string
-          id?: string
-          input_tokens?: number
-          model?: string
-          model_price_id?: string | null
-          operation?: string
-          output_tokens?: number
-          owner_id?: string
-          provider_code?: string | null
-          provider_cost_usd?: number | null
-          remaining_after?: number | null
-          sell_input_egp_per_million?: number | null
-          sell_output_egp_per_million?: number | null
-          source?: string
-          status?: string
-          support_discount_percent?: number
-          total_tokens?: number
-        }
-        Relationships: []
-      }
-      app_runtime_config: {
-        Row: {
-          id: boolean
-          source: string | null
-          updated_at: string
-          worker_base: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          id?: boolean
-          source?: string | null
-          updated_at?: string
-          worker_base?: string | null
-        }
-        Update: {
-          id?: boolean
-          source?: string | null
-          updated_at?: string
-          worker_base?: string | null
-        }
-        Relationships: []
-      }
-      competitor_collection_coverage: {
-        Row: {
-          ads_duplicate: number
-          ads_found: number
-          ads_new: number
-          batches_max: number
-          competitor_id: string
-          first_batch_at: string | null
-          jobs_done: number
-          jobs_failed: number
-          jobs_open: number
-          jobs_total: number
-          last_batch_at: string | null
-          last_error: string | null
-          owner_id: string
-          paths_exhausted: number
-          paths_total: number
-          run_id: string
-          status: string
-          unseen_marked_at: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          ads_duplicate?: number
-          ads_found?: number
-          ads_new?: number
-          batches_max?: number
-          competitor_id: string
-          first_batch_at?: string | null
-          jobs_done?: number
-          jobs_failed?: number
-          jobs_open?: number
-          jobs_total?: number
-          last_batch_at?: string | null
-          last_error?: string | null
-          owner_id: string
-          paths_exhausted?: number
-          paths_total?: number
-          run_id: string
-          status?: string
-          unseen_marked_at?: string | null
-          updated_at?: string
-        }
-        Update: {
-          ads_duplicate?: number
-          ads_found?: number
-          ads_new?: number
-          batches_max?: number
-          competitor_id?: string
-          first_batch_at?: string | null
-          jobs_done?: number
-          jobs_failed?: number
-          jobs_open?: number
-          jobs_total?: number
-          last_batch_at?: string | null
-          last_error?: string | null
-          owner_id?: string
-          paths_exhausted?: number
-          paths_total?: number
-          run_id?: string
-          status?: string
-          unseen_marked_at?: string | null
-          updated_at?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "competitor_collection_coverage_competitor_id_fkey"
-            columns: ["competitor_id"]
+            foreignKeyName: "agents_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "competitors"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "competitor_collection_coverage_run_id_fkey"
-            columns: ["run_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_collection_runs"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      competitor_collection_jobs: {
+      artifacts: {
         Row: {
-          ads_changed: number
-          ads_duplicate: number
-          ads_found: number
-          ads_new: number
-          attempts: number
-          batch: number
-          competitor_id: string
           created_at: string
-          cursor: string | null
-          debug: Json | null
-          error: string | null
-          error_type: string | null
-          finished_at: string | null
-          has_more: boolean
-          heartbeat_at: string | null
+          description: string | null
           id: string
-          lease_expires_at: string | null
-          max_attempts: number
-          next_attempt_at: string
-          owner_id: string
-          path: string
-          run_id: string
-          started_at: string | null
-          status: string
+          identifier: string
+          kind: Database["public"]["Enums"]["artifact_kind"]
+          project_id: string
           updated_at: string
-          url: string
         }
         ComputedFields: never
         Insert: {
-          ads_changed?: number
-          ads_duplicate?: number
-          ads_found?: number
-          ads_new?: number
-          attempts?: number
-          batch?: number
-          competitor_id: string
           created_at?: string
-          cursor?: string | null
-          debug?: Json | null
-          error?: string | null
-          error_type?: string | null
-          finished_at?: string | null
-          has_more?: boolean
-          heartbeat_at?: string | null
+          description?: string | null
           id?: string
-          lease_expires_at?: string | null
-          max_attempts?: number
-          next_attempt_at?: string
-          owner_id: string
-          path: string
-          run_id: string
-          started_at?: string | null
-          status?: string
+          identifier: string
+          kind: Database["public"]["Enums"]["artifact_kind"]
+          project_id: string
           updated_at?: string
-          url: string
         }
         Update: {
-          ads_changed?: number
-          ads_duplicate?: number
-          ads_found?: number
-          ads_new?: number
-          attempts?: number
-          batch?: number
-          competitor_id?: string
           created_at?: string
-          cursor?: string | null
-          debug?: Json | null
-          error?: string | null
-          error_type?: string | null
-          finished_at?: string | null
-          has_more?: boolean
-          heartbeat_at?: string | null
+          description?: string | null
           id?: string
-          lease_expires_at?: string | null
-          max_attempts?: number
-          next_attempt_at?: string
-          owner_id?: string
-          path?: string
-          run_id?: string
-          started_at?: string | null
-          status?: string
+          identifier?: string
+          kind?: Database["public"]["Enums"]["artifact_kind"]
+          project_id?: string
           updated_at?: string
-          url?: string
         }
         Relationships: [
           {
-            foreignKeyName: "competitor_collection_jobs_competitor_id_fkey"
-            columns: ["competitor_id"]
+            foreignKeyName: "artifacts_project_id_fkey"
+            columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "competitors"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "competitor_collection_jobs_run_id_fkey"
-            columns: ["run_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_collection_runs"
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
       }
-      competitor_collection_runs: {
+      beneficiaries: {
         Row: {
-          ads_changed: number
-          ads_duplicate: number
-          ads_found: number
-          ads_new: number
-          ads_not_seen: number
-          competitors_total: number
-          control: string
+          alternate_phone: string | null
+          city: string | null
           created_at: string
-          error: string | null
-          finished_at: string | null
           id: string
-          jobs_done: number
-          jobs_failed: number
-          jobs_total: number
-          owner_id: string
-          run_number: number
-          started_at: string
-          status: string
-          trigger_type: string
+          is_active: boolean
+          kind: Database["public"]["Enums"]["beneficiary_kind"]
+          landmark: string | null
+          modrator_merchant_id: string | null
+          name: string
+          notes: string | null
+          phone: string | null
           updated_at: string
-          wake_base: string | null
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          ads_changed?: number
-          ads_duplicate?: number
-          ads_found?: number
-          ads_new?: number
-          ads_not_seen?: number
-          competitors_total?: number
-          control?: string
+          alternate_phone?: string | null
+          city?: string | null
           created_at?: string
-          error?: string | null
-          finished_at?: string | null
           id?: string
-          jobs_done?: number
-          jobs_failed?: number
-          jobs_total?: number
-          owner_id: string
-          run_number?: number
-          started_at?: string
-          status?: string
-          trigger_type?: string
+          is_active?: boolean
+          kind?: Database["public"]["Enums"]["beneficiary_kind"]
+          landmark?: string | null
+          modrator_merchant_id?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
           updated_at?: string
-          wake_base?: string | null
+          user_id: string
         }
         Update: {
-          ads_changed?: number
-          ads_duplicate?: number
-          ads_found?: number
-          ads_new?: number
-          ads_not_seen?: number
-          competitors_total?: number
-          control?: string
+          alternate_phone?: string | null
+          city?: string | null
           created_at?: string
-          error?: string | null
-          finished_at?: string | null
           id?: string
-          jobs_done?: number
-          jobs_failed?: number
-          jobs_total?: number
-          owner_id?: string
-          run_number?: number
-          started_at?: string
-          status?: string
-          trigger_type?: string
+          is_active?: boolean
+          kind?: Database["public"]["Enums"]["beneficiary_kind"]
+          landmark?: string | null
+          modrator_merchant_id?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
           updated_at?: string
-          wake_base?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiaries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cash_effects: {
+        Row: {
+          agent_id: string | null
+          amount_delta: number
+          context: Database["public"]["Enums"]["tx_context"]
+          created_at: string
+          id: string
+          occurred_at: string
+          operation_id: string | null
+          source_id: string | null
+          source_type: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id?: string | null
+          amount_delta: number
+          context?: Database["public"]["Enums"]["tx_context"]
+          created_at?: string
+          id?: string
+          occurred_at?: string
+          operation_id?: string | null
+          source_id?: string | null
+          source_type?: string | null
+          user_id: string
+        }
+        Update: {
+          agent_id?: string | null
+          amount_delta?: number
+          context?: Database["public"]["Enums"]["tx_context"]
+          created_at?: string
+          id?: string
+          occurred_at?: string
+          operation_id?: string | null
+          source_id?: string | null
+          source_type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "cash_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_effects_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_effects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          created_at: string
+          id: string
+          parts: NonNullable<Json>
+          role: string
+          thread_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          parts?: NonNullable<Json>
+          role: string
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parts?: NonNullable<Json>
+          role?: string
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_threads: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
-      competitor_domains: {
+      checkpoints: {
         Row: {
+          actor: string | null
+          changed_apis: string[]
+          changed_files: string[]
+          changed_tables: string[]
           created_at: string
-          criteria: string[]
-          description: string
-          description_updated_at: string | null
-          excluded_rules: string[]
+          cycle_id: string | null
+          decisions: string | null
+          done_summary: string
+          execution_id: string | null
+          id: string
+          is_final: boolean
+          issues: string | null
+          last_successful_step: string
+          next_action: string
+          project_id: string
+          remaining: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          task_id: string
+          tests: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          changed_apis?: string[]
+          changed_files?: string[]
+          changed_tables?: string[]
+          created_at?: string
+          cycle_id?: string | null
+          decisions?: string | null
+          done_summary: string
+          execution_id?: string | null
+          id?: string
+          is_final?: boolean
+          issues?: string | null
+          last_successful_step: string
+          next_action: string
+          project_id: string
+          remaining?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          task_id: string
+          tests?: string | null
+        }
+        Update: {
+          actor?: string | null
+          changed_apis?: string[]
+          changed_files?: string[]
+          changed_tables?: string[]
+          created_at?: string
+          cycle_id?: string | null
+          decisions?: string | null
+          done_summary?: string
+          execution_id?: string | null
+          id?: string
+          is_final?: boolean
+          issues?: string | null
+          last_successful_step?: string
+          next_action?: string
+          project_id?: string
+          remaining?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          task_id?: string
+          tests?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkpoints_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "task_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkpoints_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "task_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkpoints_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkpoints_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      constitution_rule_history: {
+        Row: {
+          approved_by: string | null
+          change_reason: string
+          created_at: string
+          id: string
+          new_rule_text: string | null
+          new_status: Database["public"]["Enums"]["rule_status"] | null
+          old_rule_text: string | null
+          old_status: Database["public"]["Enums"]["rule_status"] | null
+          project_id: string
+          related_task_id: string | null
+          rule_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          change_reason: string
+          created_at?: string
+          id?: string
+          new_rule_text?: string | null
+          new_status?: Database["public"]["Enums"]["rule_status"] | null
+          old_rule_text?: string | null
+          old_status?: Database["public"]["Enums"]["rule_status"] | null
+          project_id: string
+          related_task_id?: string | null
+          rule_id: string
+        }
+        Update: {
+          approved_by?: string | null
+          change_reason?: string
+          created_at?: string
+          id?: string
+          new_rule_text?: string | null
+          new_status?: Database["public"]["Enums"]["rule_status"] | null
+          old_rule_text?: string | null
+          old_status?: Database["public"]["Enums"]["rule_status"] | null
+          project_id?: string
+          related_task_id?: string | null
+          rule_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "constitution_rule_history_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "constitution_rule_history_related_task_id_fkey"
+            columns: ["related_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "constitution_rule_history_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "constitution_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      constitution_rules: {
+        Row: {
+          category: Database["public"]["Enums"]["rule_category"]
+          code: string | null
+          constitution_id: string | null
+          created_at: string
           id: string
           keywords: string[]
-          keywords_updated_at: string | null
-          name: string
-          name_key: string
-          owner_id: string
-          required_rules: string[]
+          project_id: string
+          rationale: string | null
+          rule_text: string
+          section_id: string | null
+          severity_level: Database["public"]["Enums"]["rule_severity_level"]
+          status: Database["public"]["Enums"]["rule_status"]
           updated_at: string
+          version: number
         }
         ComputedFields: never
         Insert: {
+          category?: Database["public"]["Enums"]["rule_category"]
+          code?: string | null
+          constitution_id?: string | null
           created_at?: string
-          criteria?: string[]
-          description?: string
-          description_updated_at?: string | null
-          excluded_rules?: string[]
           id?: string
           keywords?: string[]
-          keywords_updated_at?: string | null
-          name: string
-          name_key: string
-          owner_id: string
-          required_rules?: string[]
+          project_id: string
+          rationale?: string | null
+          rule_text: string
+          section_id?: string | null
+          severity_level?: Database["public"]["Enums"]["rule_severity_level"]
+          status?: Database["public"]["Enums"]["rule_status"]
           updated_at?: string
+          version?: number
         }
         Update: {
+          category?: Database["public"]["Enums"]["rule_category"]
+          code?: string | null
+          constitution_id?: string | null
           created_at?: string
-          criteria?: string[]
-          description?: string
-          description_updated_at?: string | null
-          excluded_rules?: string[]
           id?: string
           keywords?: string[]
-          keywords_updated_at?: string | null
-          name?: string
-          name_key?: string
-          owner_id?: string
-          required_rules?: string[]
+          project_id?: string
+          rationale?: string | null
+          rule_text?: string
+          section_id?: string | null
+          severity_level?: Database["public"]["Enums"]["rule_severity_level"]
+          status?: Database["public"]["Enums"]["rule_status"]
           updated_at?: string
-        }
-        Relationships: []
-      }
-      competitor_raw_ads: {
-        Row: {
-          ad_text: string
-          changed_at: string | null
-          competitor_id: string | null
-          content_hash: string | null
-          created_at: string
-          discovered_at: string | null
-          discovery_domain_id: string | null
-          discovery_keys: string[]
-          discovery_run_id: string | null
-          end_date: string | null
-          first_run_id: string | null
-          first_seen_at: string
-          id: string
-          image_url: string | null
-          is_active: boolean
-          is_new: boolean
-          last_checked_at: string | null
-          last_run_id: string | null
-          last_seen_at: string
-          owner_id: string
-          page_name: string
-          seen_state: string
-          source_ad_id: string
-          source_page_id: string | null
-          source_path: string | null
-          source_url: string | null
-          start_date: string | null
-          updated_at: string
-          video_url: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          ad_text?: string
-          changed_at?: string | null
-          competitor_id?: string | null
-          content_hash?: string | null
-          created_at?: string
-          discovered_at?: string | null
-          discovery_domain_id?: string | null
-          discovery_keys?: string[]
-          discovery_run_id?: string | null
-          end_date?: string | null
-          first_run_id?: string | null
-          first_seen_at?: string
-          id?: string
-          image_url?: string | null
-          is_active?: boolean
-          is_new?: boolean
-          last_checked_at?: string | null
-          last_run_id?: string | null
-          last_seen_at?: string
-          owner_id: string
-          page_name?: string
-          seen_state?: string
-          source_ad_id: string
-          source_page_id?: string | null
-          source_path?: string | null
-          source_url?: string | null
-          start_date?: string | null
-          updated_at?: string
-          video_url?: string | null
-        }
-        Update: {
-          ad_text?: string
-          changed_at?: string | null
-          competitor_id?: string | null
-          content_hash?: string | null
-          created_at?: string
-          discovered_at?: string | null
-          discovery_domain_id?: string | null
-          discovery_keys?: string[]
-          discovery_run_id?: string | null
-          end_date?: string | null
-          first_run_id?: string | null
-          first_seen_at?: string
-          id?: string
-          image_url?: string | null
-          is_active?: boolean
-          is_new?: boolean
-          last_checked_at?: string | null
-          last_run_id?: string | null
-          last_seen_at?: string
-          owner_id?: string
-          page_name?: string
-          seen_state?: string
-          source_ad_id?: string
-          source_page_id?: string | null
-          source_path?: string | null
-          source_url?: string | null
-          start_date?: string | null
-          updated_at?: string
-          video_url?: string | null
+          version?: number
         }
         Relationships: [
           {
-            foreignKeyName: "competitor_raw_ads_competitor_id_fkey"
-            columns: ["competitor_id"]
+            foreignKeyName: "constitution_rules_constitution_id_fkey"
+            columns: ["constitution_id"]
             isOneToOne: false
-            referencedRelation: "competitors"
+            referencedRelation: "constitutions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "constitution_rules_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "constitution_rules_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "constitution_sections"
             referencedColumns: ["id"]
           },
         ]
       }
-      competitors: {
+      constitution_sections: {
         Row: {
-          competitor_name: string
-          competitor_url: string
-          crawl_error: string | null
-          crawl_status: string | null
+          constitution_id: string | null
           created_at: string
+          description: string | null
           id: string
-          is_demo: boolean
-          last_crawled_at: string | null
-          niche: string
-          no_active_since: string | null
-          owner_id: string | null
-          platform: string
-          source_page_id: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          competitor_name: string
-          competitor_url: string
-          crawl_error?: string | null
-          crawl_status?: string | null
-          created_at?: string
-          id?: string
-          is_demo?: boolean
-          last_crawled_at?: string | null
-          niche: string
-          no_active_since?: string | null
-          owner_id?: string | null
-          platform: string
-          source_page_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          competitor_name?: string
-          competitor_url?: string
-          crawl_error?: string | null
-          crawl_status?: string | null
-          created_at?: string
-          id?: string
-          is_demo?: boolean
-          last_crawled_at?: string | null
-          niche?: string
-          no_active_since?: string | null
-          owner_id?: string | null
-          platform?: string
-          source_page_id?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      deleted_items: {
-        Row: {
-          block_key: string
-          deleted_at: string
-          id: string
-          item_type: string
-          label: string
-          owner_id: string
-          snapshot: NonNullable<Json>
-        }
-        ComputedFields: never
-        Insert: {
-          block_key: string
-          deleted_at?: string
-          id?: string
-          item_type: string
-          label?: string
-          owner_id: string
-          snapshot?: NonNullable<Json>
-        }
-        Update: {
-          block_key?: string
-          deleted_at?: string
-          id?: string
-          item_type?: string
-          label?: string
-          owner_id?: string
-          snapshot?: NonNullable<Json>
-        }
-        Relationships: []
-      }
-      developer_task_rules: {
-        Row: {
-          id: string
-          rule_text: string
+          key: string
+          project_id: string
+          sort_order: number
           title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          constitution_id?: string | null
+          created_at?: string
+          description?: string | null
           id?: string
-          rule_text: string
+          key: string
+          project_id: string
+          sort_order?: number
           title: string
           updated_at?: string
         }
         Update: {
+          constitution_id?: string | null
+          created_at?: string
+          description?: string | null
           id?: string
-          rule_text?: string
+          key?: string
+          project_id?: string
+          sort_order?: number
           title?: string
           updated_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "constitution_sections_constitution_id_fkey"
+            columns: ["constitution_id"]
+            isOneToOne: false
+            referencedRelation: "constitutions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "constitution_sections_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      constitutions: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          project_id: string
+          status: string
+          summary: string | null
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          project_id: string
+          status?: string
+          summary?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          project_id?: string
+          status?: string
+          summary?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "constitutions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dafter_modrator_installations: {
+        Row: {
+          client_id: string
+          created_at: string
+          installation_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          installation_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          installation_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dafter_modrator_installations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_server_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      data_transfer_reference_entries: {
+        Row: {
+          content: string
+          item_index: number
+          item_title: string
+          section_id: string
+          side: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          item_index: number
+          item_title: string
+          section_id: string
+          side: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          item_index?: number
+          item_title?: string
+          section_id?: string
+          side?: string
+          updated_at?: string
+        }
         Relationships: []
       }
-      developer_tasks: {
+      data_transfer_reference_entries_legacy_20261208050000: {
+        Row: {
+          content: string | null
+          item_index: number | null
+          item_title: string | null
+          section_id: string | null
+          side: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string | null
+          item_index?: number | null
+          item_title?: string | null
+          section_id?: string | null
+          side?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string | null
+          item_index?: number | null
+          item_title?: string | null
+          section_id?: string | null
+          side?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      delivery_zones: {
+        Row: {
+          created_at: string
+          governorate_id: string | null
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          sync_version: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          governorate_id?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          sync_version?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          governorate_id?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          sync_version?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_zones_governorate_id_fkey"
+            columns: ["governorate_id"]
+            isOneToOne: false
+            referencedRelation: "governorates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_zones_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dev_change_log: {
+        Row: {
+          actual_change: string
+          ai_changes: string | null
+          api_changes: string | null
+          change_kind: string | null
+          change_number: number
+          code_area: string | null
+          corrects_change_id: string | null
+          created_at: string
+          db_objects_changed: string | null
+          executor: string
+          files_changed: string[]
+          id: string
+          recorded_by: string | null
+          report_id: string | null
+          request_reason: string
+          result: string | null
+          source_type: Database["public"]["Enums"]["dev_change_source"]
+          status: string
+          target_page: string | null
+          target_section: string | null
+          task_id: string | null
+          task_number: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          actual_change: string
+          ai_changes?: string | null
+          api_changes?: string | null
+          change_kind?: string | null
+          change_number?: never
+          code_area?: string | null
+          corrects_change_id?: string | null
+          created_at?: string
+          db_objects_changed?: string | null
+          executor: string
+          files_changed?: string[]
+          id?: string
+          recorded_by?: string | null
+          report_id?: string | null
+          request_reason: string
+          result?: string | null
+          source_type: Database["public"]["Enums"]["dev_change_source"]
+          status?: string
+          target_page?: string | null
+          target_section?: string | null
+          task_id?: string | null
+          task_number?: number | null
+        }
+        Update: {
+          actual_change?: string
+          ai_changes?: string | null
+          api_changes?: string | null
+          change_kind?: string | null
+          change_number?: never
+          code_area?: string | null
+          corrects_change_id?: string | null
+          created_at?: string
+          db_objects_changed?: string | null
+          executor?: string
+          files_changed?: string[]
+          id?: string
+          recorded_by?: string | null
+          report_id?: string | null
+          request_reason?: string
+          result?: string | null
+          source_type?: Database["public"]["Enums"]["dev_change_source"]
+          status?: string
+          target_page?: string | null
+          target_section?: string | null
+          task_id?: string | null
+          task_number?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dev_change_log_corrects_change_id_fkey"
+            columns: ["corrects_change_id"]
+            isOneToOne: false
+            referencedRelation: "dev_change_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dev_change_log_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "dev_task_reports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dev_change_log_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "dev_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dev_master_prompt: {
+        Row: {
+          content: string
+          id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          content?: string
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      dev_prompt_editors: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dev_prompt_editors_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dev_task_history: {
+        Row: {
+          actor: string | null
+          created_at: string
+          details: NonNullable<Json>
+          event: string
+          id: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event: string
+          id?: string
+          task_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          event?: string
+          id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dev_task_history_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "dev_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dev_task_reports: {
+        Row: {
+          completion_summary: string
+          content: string
+          created_at: string
+          created_by: string | null
+          cycle: number
+          id: string
+          task_id: string
+          test_result: string
+        }
+        ComputedFields: never
+        Insert: {
+          completion_summary: string
+          content: string
+          created_at?: string
+          created_by?: string | null
+          cycle: number
+          id?: string
+          task_id: string
+          test_result: string
+        }
+        Update: {
+          completion_summary?: string
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          cycle?: number
+          id?: string
+          task_id?: string
+          test_result?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dev_task_reports_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "dev_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dev_tasks: {
         Row: {
           completed_at: string | null
           completion_summary: string | null
           created_at: string
           created_by: string | null
+          cycle: number
+          deleted_at: string | null
           description: string
-          final_report: string | null
-          history: NonNullable<Json>
           id: string
           image_path: string | null
-          image_paths: string[]
-          reopen_reason: string | null
-          reopened_at: string | null
-          status: string
+          status: Database["public"]["Enums"]["dev_task_status"]
           target_page: string
-          target_section: string
+          target_section: string | null
           task_number: number
-          task_type: string
+          task_type: Database["public"]["Enums"]["dev_task_type"]
           test_result: string | null
           title: string
           updated_at: string
@@ -1182,19 +1872,16 @@ export type Database = {
           completion_summary?: string | null
           created_at?: string
           created_by?: string | null
+          cycle?: number
+          deleted_at?: string | null
           description: string
-          final_report?: string | null
-          history?: NonNullable<Json>
           id?: string
           image_path?: string | null
-          image_paths?: string[]
-          reopen_reason?: string | null
-          reopened_at?: string | null
-          status?: string
+          status?: Database["public"]["Enums"]["dev_task_status"]
           target_page: string
-          target_section: string
-          task_number?: number
-          task_type: string
+          target_section?: string | null
+          task_number?: never
+          task_type: Database["public"]["Enums"]["dev_task_type"]
           test_result?: string | null
           title: string
           updated_at?: string
@@ -1204,2614 +1891,3066 @@ export type Database = {
           completion_summary?: string | null
           created_at?: string
           created_by?: string | null
+          cycle?: number
+          deleted_at?: string | null
           description?: string
-          final_report?: string | null
-          history?: NonNullable<Json>
           id?: string
           image_path?: string | null
-          image_paths?: string[]
-          reopen_reason?: string | null
-          reopened_at?: string | null
-          status?: string
+          status?: Database["public"]["Enums"]["dev_task_status"]
           target_page?: string
-          target_section?: string
-          task_number?: number
-          task_type?: string
+          target_section?: string | null
+          task_number?: never
+          task_type?: Database["public"]["Enums"]["dev_task_type"]
           test_result?: string | null
           title?: string
           updated_at?: string
         }
         Relationships: []
       }
-      discovered_competitors: {
+      execution_logs: {
         Row: {
-          active_ads: number
-          ads_sample: string | null
-          category: string | null
-          classification: string
-          classification_note: string | null
-          classified_at: string | null
-          competitor_name: string
-          competitor_url: string
-          confidence: number | null
+          actor: string | null
           created_at: string
-          discovery_source: string
-          fb_categories: string[]
-          first_seen_at: string
-          id: string
-          last_seen_at: string
-          likes: number | null
-          matched_product_ids: string[]
-          matched_terms: string[]
-          owner_id: string
-          platform: string
-          posts_sample: string | null
-          source_competitor_id: string
-          times_seen: number
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          active_ads?: number
-          ads_sample?: string | null
-          category?: string | null
-          classification?: string
-          classification_note?: string | null
-          classified_at?: string | null
-          competitor_name: string
-          competitor_url: string
-          confidence?: number | null
-          created_at?: string
-          discovery_source?: string
-          fb_categories?: string[]
-          first_seen_at?: string
-          id?: string
-          last_seen_at?: string
-          likes?: number | null
-          matched_product_ids?: string[]
-          matched_terms?: string[]
-          owner_id?: string
-          platform?: string
-          posts_sample?: string | null
-          source_competitor_id: string
-          times_seen?: number
-          updated_at?: string
-        }
-        Update: {
-          active_ads?: number
-          ads_sample?: string | null
-          category?: string | null
-          classification?: string
-          classification_note?: string | null
-          classified_at?: string | null
-          competitor_name?: string
-          competitor_url?: string
-          confidence?: number | null
-          created_at?: string
-          discovery_source?: string
-          fb_categories?: string[]
-          first_seen_at?: string
-          id?: string
-          last_seen_at?: string
-          likes?: number | null
-          matched_product_ids?: string[]
-          matched_terms?: string[]
-          owner_id?: string
-          platform?: string
-          posts_sample?: string | null
-          source_competitor_id?: string
-          times_seen?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      discovery_batches: {
-        Row: {
-          created_at: string
-          id: string
-          meta: NonNullable<Json>
-          owner_id: string
-          status: string
-          type: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          meta?: NonNullable<Json>
-          owner_id: string
-          status?: string
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          meta?: NonNullable<Json>
-          owner_id?: string
-          status?: string
-          type?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      domain_discovery_pages: {
-        Row: {
-          accept_attempts: number
-          accept_domain_id: string | null
-          accept_error: string | null
-          accept_requested_at: string | null
-          activity: string | null
-          ads_count: number
-          ai_result: Json | null
-          analyzed_at: string | null
-          competitor_id: string | null
-          created_at: string
-          decision: string | null
-          domain_id: string
-          id: string
-          image_url: string | null
-          last_ad_at: string | null
-          owner_id: string
-          page_id: string
-          page_name: string
-          page_url: string
-          post_error: string | null
-          post_status: string | null
-          reason: string | null
-          run_id: string | null
-          search_keys: string[]
-          status: string
-          updated_at: string
-          user_status: string
-        }
-        ComputedFields: never
-        Insert: {
-          accept_attempts?: number
-          accept_domain_id?: string | null
-          accept_error?: string | null
-          accept_requested_at?: string | null
-          activity?: string | null
-          ads_count?: number
-          ai_result?: Json | null
-          analyzed_at?: string | null
-          competitor_id?: string | null
-          created_at?: string
-          decision?: string | null
-          domain_id: string
-          id?: string
-          image_url?: string | null
-          last_ad_at?: string | null
-          owner_id: string
-          page_id: string
-          page_name?: string
-          page_url?: string
-          post_error?: string | null
-          post_status?: string | null
-          reason?: string | null
-          run_id?: string | null
-          search_keys?: string[]
-          status?: string
-          updated_at?: string
-          user_status?: string
-        }
-        Update: {
-          accept_attempts?: number
-          accept_domain_id?: string | null
-          accept_error?: string | null
-          accept_requested_at?: string | null
-          activity?: string | null
-          ads_count?: number
-          ai_result?: Json | null
-          analyzed_at?: string | null
-          competitor_id?: string | null
-          created_at?: string
-          decision?: string | null
-          domain_id?: string
-          id?: string
-          image_url?: string | null
-          last_ad_at?: string | null
-          owner_id?: string
-          page_id?: string
-          page_name?: string
-          page_url?: string
-          post_error?: string | null
-          post_status?: string | null
-          reason?: string | null
-          run_id?: string | null
-          search_keys?: string[]
-          status?: string
-          updated_at?: string
-          user_status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "domain_discovery_pages_accept_domain_id_fkey"
-            columns: ["accept_domain_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_domains"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "domain_discovery_pages_competitor_id_fkey"
-            columns: ["competitor_id"]
-            isOneToOne: false
-            referencedRelation: "competitors"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "domain_discovery_pages_domain_id_fkey"
-            columns: ["domain_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_domains"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "domain_discovery_pages_run_id_fkey"
-            columns: ["run_id"]
-            isOneToOne: false
-            referencedRelation: "domain_discovery_runs"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      domain_discovery_runs: {
-        Row: {
-          ads_found: number
-          ads_new: number
-          control: string
-          created_at: string
-          deadline_at: string | null
-          domain_id: string
-          error: string | null
-          existing: number
-          finished_at: string | null
-          id: string
-          keys_done: number
-          keys_failed: number
-          keys_total: number
-          keywords: string[]
-          note: string | null
-          owner_id: string
-          pages_analyzed: number
-          pages_found: number
-          phase: string
-          rejected_skipped: number
-          started_at: string
-          status: string
-          suggested: number
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          ads_found?: number
-          ads_new?: number
-          control?: string
-          created_at?: string
-          deadline_at?: string | null
-          domain_id: string
-          error?: string | null
-          existing?: number
-          finished_at?: string | null
-          id?: string
-          keys_done?: number
-          keys_failed?: number
-          keys_total?: number
-          keywords?: string[]
-          note?: string | null
-          owner_id: string
-          pages_analyzed?: number
-          pages_found?: number
-          phase?: string
-          rejected_skipped?: number
-          started_at?: string
-          status?: string
-          suggested?: number
-          updated_at?: string
-        }
-        Update: {
-          ads_found?: number
-          ads_new?: number
-          control?: string
-          created_at?: string
-          deadline_at?: string | null
-          domain_id?: string
-          error?: string | null
-          existing?: number
-          finished_at?: string | null
-          id?: string
-          keys_done?: number
-          keys_failed?: number
-          keys_total?: number
-          keywords?: string[]
-          note?: string | null
-          owner_id?: string
-          pages_analyzed?: number
-          pages_found?: number
-          phase?: string
-          rejected_skipped?: number
-          started_at?: string
-          status?: string
-          suggested?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "domain_discovery_runs_domain_id_fkey"
-            columns: ["domain_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_domains"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      domain_page_rejections: {
-        Row: {
-          created_at: string
-          domain_id: string
-          id: string
-          owner_id: string
-          page_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          domain_id: string
-          id?: string
-          owner_id: string
-          page_id: string
-        }
-        Update: {
-          created_at?: string
-          domain_id?: string
-          id?: string
-          owner_id?: string
-          page_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "domain_page_rejections_domain_id_fkey"
-            columns: ["domain_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_domains"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      emergency_recheck_runs: {
-        Row: {
-          completed: number
-          created_at: string
-          cutoff_at: string
-          failed: number
-          finished_at: string | null
-          id: string
-          last_ad_id: string | null
-          last_legacy_ad_id: string | null
-          last_raw_ad_id: string | null
-          lease_until: string | null
-          mode: string
-          needs_review: number
-          owner_id: string
-          phase: string
-          processed: number
-          started_at: string
-          status: string
-          stop_reason: string | null
-          total: number
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          completed?: number
-          created_at?: string
-          cutoff_at?: string
-          failed?: number
-          finished_at?: string | null
-          id?: string
-          last_ad_id?: string | null
-          last_legacy_ad_id?: string | null
-          last_raw_ad_id?: string | null
-          lease_until?: string | null
-          mode?: string
-          needs_review?: number
-          owner_id: string
-          phase?: string
-          processed?: number
-          started_at?: string
-          status?: string
-          stop_reason?: string | null
-          total?: number
-          updated_at?: string
-        }
-        Update: {
-          completed?: number
-          created_at?: string
-          cutoff_at?: string
-          failed?: number
-          finished_at?: string | null
-          id?: string
-          last_ad_id?: string | null
-          last_legacy_ad_id?: string | null
-          last_raw_ad_id?: string | null
-          lease_until?: string | null
-          mode?: string
-          needs_review?: number
-          owner_id?: string
-          phase?: string
-          processed?: number
-          started_at?: string
-          status?: string
-          stop_reason?: string | null
-          total?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      internal_discovery_presets: {
-        Row: {
-          created_at: string
-          exclude_terms: string[]
-          excluded_rules: string[]
-          id: string
-          min_active_days: number
-          name: string
-          owner_id: string
-          required_rules: string[]
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          exclude_terms?: string[]
-          excluded_rules?: string[]
-          id?: string
-          min_active_days?: number
-          name: string
-          owner_id: string
-          required_rules?: string[]
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          exclude_terms?: string[]
-          excluded_rules?: string[]
-          id?: string
-          min_active_days?: number
-          name?: string
-          owner_id?: string
-          required_rules?: string[]
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      internal_discovery_screenings: {
-        Row: {
-          approval_batch_id: string | null
-          category: string | null
-          created_at: string
-          decided_at: string | null
-          id: string
-          owner_id: string
-          product_id: string | null
-          product_name: string | null
-          raw_ad_id: string
-          reason: string | null
-          reviewed_at: string | null
-          screen_run_id: string | null
-          selling_angle: string | null
-          stage: string
-          status: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          approval_batch_id?: string | null
-          category?: string | null
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          owner_id: string
-          product_id?: string | null
-          product_name?: string | null
-          raw_ad_id: string
-          reason?: string | null
-          reviewed_at?: string | null
-          screen_run_id?: string | null
-          selling_angle?: string | null
-          stage?: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          approval_batch_id?: string | null
-          category?: string | null
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          owner_id?: string
-          product_id?: string | null
-          product_name?: string | null
-          raw_ad_id?: string
-          reason?: string | null
-          reviewed_at?: string | null
-          screen_run_id?: string | null
-          selling_angle?: string | null
-          stage?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "internal_discovery_screenings_raw_ad_id_fkey"
-            columns: ["raw_ad_id"]
-            isOneToOne: true
-            referencedRelation: "competitor_raw_ads"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      internal_scan_jobs: {
-        Row: {
-          accepted: number
-          approved: number
-          fail_streak: number
-          failed: number
-          finished_at: string | null
-          last_error: string | null
-          lease_until: string | null
-          owner_id: string
-          processed: number
-          rejected: number
-          remaining: number
-          started_at: string
-          status: string
-          total_start: number
-          updated_at: string
-          wake_base: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          accepted?: number
-          approved?: number
-          fail_streak?: number
-          failed?: number
-          finished_at?: string | null
-          last_error?: string | null
-          lease_until?: string | null
-          owner_id: string
-          processed?: number
-          rejected?: number
-          remaining?: number
-          started_at?: string
-          status?: string
-          total_start?: number
-          updated_at?: string
-          wake_base?: string | null
-        }
-        Update: {
-          accepted?: number
-          approved?: number
-          fail_streak?: number
-          failed?: number
-          finished_at?: string | null
-          last_error?: string | null
-          lease_until?: string | null
-          owner_id?: string
-          processed?: number
-          rejected?: number
-          remaining?: number
-          started_at?: string
-          status?: string
-          total_start?: number
-          updated_at?: string
-          wake_base?: string | null
-        }
-        Relationships: []
-      }
-      job_worker_lease: {
-        Row: {
-          id: boolean
-          last_result: string | null
-          last_tick_at: string | null
-          lease_expires_at: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          id?: boolean
-          last_result?: string | null
-          last_tick_at?: string | null
-          lease_expires_at?: string | null
-        }
-        Update: {
-          id?: boolean
-          last_result?: string | null
-          last_tick_at?: string | null
-          lease_expires_at?: string | null
-        }
-        Relationships: []
-      }
-      lifecycle_purge_log: {
-        Row: {
-          id: string
-          item_id: string
-          item_type: string
-          owner_id: string | null
-          purged_at: string
-          reason: string
-        }
-        ComputedFields: never
-        Insert: {
-          id?: string
-          item_id: string
-          item_type: string
-          owner_id?: string | null
-          purged_at?: string
-          reason: string
-        }
-        Update: {
-          id?: string
-          item_id?: string
-          item_type?: string
-          owner_id?: string | null
-          purged_at?: string
-          reason?: string
-        }
-        Relationships: []
-      }
-      metrics: {
-        Row: {
-          calculation_definition: NonNullable<Json>
-          condition_type: string
-          created_at: string
-          data_source: string
-          default_max: number | null
-          default_min: number | null
-          default_scoring_method: string
-          default_target: number | null
-          default_weight: number
+          cycle_id: string | null
           description: string
-          higher_is_better: boolean
+          details: NonNullable<Json>
+          event_type: string
+          execution_id: string | null
           id: string
-          is_active: boolean
-          is_available: boolean
-          metric_key: string
-          name: string
-          sort_order: number
-          updated_at: string
-          value_type: string
+          outcome: string | null
+          project_id: string
+          task_id: string | null
         }
         ComputedFields: never
         Insert: {
-          calculation_definition?: NonNullable<Json>
-          condition_type?: string
+          actor?: string | null
           created_at?: string
-          data_source: string
-          default_max?: number | null
-          default_min?: number | null
-          default_scoring_method?: string
-          default_target?: number | null
-          default_weight?: number
+          cycle_id?: string | null
           description: string
-          higher_is_better?: boolean
+          details?: NonNullable<Json>
+          event_type: string
+          execution_id?: string | null
           id?: string
-          is_active?: boolean
-          is_available?: boolean
-          metric_key: string
-          name: string
-          sort_order?: number
-          updated_at?: string
-          value_type: string
+          outcome?: string | null
+          project_id: string
+          task_id?: string | null
         }
         Update: {
-          calculation_definition?: NonNullable<Json>
-          condition_type?: string
+          actor?: string | null
           created_at?: string
-          data_source?: string
-          default_max?: number | null
-          default_min?: number | null
-          default_scoring_method?: string
-          default_target?: number | null
-          default_weight?: number
+          cycle_id?: string | null
           description?: string
-          higher_is_better?: boolean
+          details?: NonNullable<Json>
+          event_type?: string
+          execution_id?: string | null
           id?: string
-          is_active?: boolean
-          is_available?: boolean
-          metric_key?: string
-          name?: string
-          sort_order?: number
-          updated_at?: string
-          value_type?: string
+          outcome?: string | null
+          project_id?: string
+          task_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "execution_logs_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "task_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_logs_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "task_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_logs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_logs_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      openai_topups: {
+      execution_position: {
         Row: {
-          amount_usd: number
+          affected_later_tasks: string[]
+          blocked_by: string | null
+          completed_work: string | null
           created_at: string
-          created_by: string | null
-          credited_at: string
-          id: string
-          note: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          amount_usd: number
-          created_at?: string
-          created_by?: string | null
-          credited_at?: string
-          id?: string
-          note?: string | null
-          updated_at?: string
-        }
-        Update: {
-          amount_usd?: number
-          created_at?: string
-          created_by?: string | null
-          credited_at?: string
-          id?: string
-          note?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      payment_numbers: {
-        Row: {
-          created_at: string
+          current_phase_id: string | null
+          current_task_id: string | null
           id: string
           is_active: boolean
-          label: string
-          number: string
-          provider: string
-          sort_order: number
+          last_checkpoint_id: string | null
+          last_completed_task_id: string | null
+          last_execution_id: string | null
+          last_known_good_state: string | null
+          next_action: string | null
+          next_natural_task_id: string | null
+          next_natural_task_note: string | null
+          project_id: string
+          remaining_work: string | null
+          reopened_from_task_id: string | null
+          resume_reason: Database["public"]["Enums"]["resume_reason"] | null
+          resume_rule: string | null
+          task_status: Database["public"]["Enums"]["task_status"] | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          affected_later_tasks?: string[]
+          blocked_by?: string | null
+          completed_work?: string | null
           created_at?: string
+          current_phase_id?: string | null
+          current_task_id?: string | null
           id?: string
           is_active?: boolean
-          label?: string
-          number: string
-          provider?: string
-          sort_order?: number
+          last_checkpoint_id?: string | null
+          last_completed_task_id?: string | null
+          last_execution_id?: string | null
+          last_known_good_state?: string | null
+          next_action?: string | null
+          next_natural_task_id?: string | null
+          next_natural_task_note?: string | null
+          project_id: string
+          remaining_work?: string | null
+          reopened_from_task_id?: string | null
+          resume_reason?: Database["public"]["Enums"]["resume_reason"] | null
+          resume_rule?: string | null
+          task_status?: Database["public"]["Enums"]["task_status"] | null
           updated_at?: string
         }
         Update: {
+          affected_later_tasks?: string[]
+          blocked_by?: string | null
+          completed_work?: string | null
           created_at?: string
+          current_phase_id?: string | null
+          current_task_id?: string | null
           id?: string
           is_active?: boolean
-          label?: string
-          number?: string
-          provider?: string
-          sort_order?: number
+          last_checkpoint_id?: string | null
+          last_completed_task_id?: string | null
+          last_execution_id?: string | null
+          last_known_good_state?: string | null
+          next_action?: string | null
+          next_natural_task_id?: string | null
+          next_natural_task_note?: string | null
+          project_id?: string
+          remaining_work?: string | null
+          reopened_from_task_id?: string | null
+          resume_reason?: Database["public"]["Enums"]["resume_reason"] | null
+          resume_rule?: string | null
+          task_status?: Database["public"]["Enums"]["task_status"] | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "execution_position_current_phase_id_fkey"
+            columns: ["current_phase_id"]
+            isOneToOne: false
+            referencedRelation: "phases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_position_current_task_id_fkey"
+            columns: ["current_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_position_last_checkpoint_id_fkey"
+            columns: ["last_checkpoint_id"]
+            isOneToOne: false
+            referencedRelation: "checkpoints"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_position_last_completed_task_id_fkey"
+            columns: ["last_completed_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_position_last_execution_id_fkey"
+            columns: ["last_execution_id"]
+            isOneToOne: false
+            referencedRelation: "task_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_position_next_natural_task_id_fkey"
+            columns: ["next_natural_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_position_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "execution_position_reopened_from_task_id_fkey"
+            columns: ["reopened_from_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      payment_requests: {
+      goods_transactions: {
         Row: {
           amount: number
+          beneficiary_id: string | null
+          context: Database["public"]["Enums"]["tx_context"]
           created_at: string
+          deleted_at: string | null
+          direction: Database["public"]["Enums"]["tx_direction"]
           id: string
-          method: string
-          note: string | null
-          owner_id: string
-          proof_path: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
+          notes: string | null
+          occurred_at: string
+          paid_amount: number
+          payment_type: Database["public"]["Enums"]["payment_type"]
+          product_id: string | null
+          quantity: number | null
+          type_id: string | null
           updated_at: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
+          amount: number
+          beneficiary_id?: string | null
+          context?: Database["public"]["Enums"]["tx_context"]
+          created_at?: string
+          deleted_at?: string | null
+          direction: Database["public"]["Enums"]["tx_direction"]
+          id?: string
+          notes?: string | null
+          occurred_at?: string
+          paid_amount?: number
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          product_id?: string | null
+          quantity?: number | null
+          type_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
           amount?: number
+          beneficiary_id?: string | null
+          context?: Database["public"]["Enums"]["tx_context"]
           created_at?: string
+          deleted_at?: string | null
+          direction?: Database["public"]["Enums"]["tx_direction"]
           id?: string
-          method?: string
-          note?: string | null
-          owner_id: string
-          proof_path: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
+          notes?: string | null
+          occurred_at?: string
+          paid_amount?: number
+          payment_type?: Database["public"]["Enums"]["payment_type"]
+          product_id?: string | null
+          quantity?: number | null
+          type_id?: string | null
           updated_at?: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          id?: string
-          method?: string
-          note?: string | null
-          owner_id?: string
-          proof_path?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      pb_link_reviews: {
-        Row: {
-          confidence: string
-          create_new_problem: boolean
-          created_at: string
-          decided_at: string | null
-          id: string
-          link_id: string
-          new_problem_description: string | null
-          new_problem_reason: string | null
-          owner_id: string
-          product_id: string
-          reason: string
-          reviewed_at: string
-          statement_id: string
-          status: string
-          status_note: string | null
-          suggested_problem_id: string | null
-          suggested_reason: string | null
-          updated_at: string
-          verdict: string
-        }
-        ComputedFields: never
-        Insert: {
-          confidence?: string
-          create_new_problem?: boolean
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          link_id: string
-          new_problem_description?: string | null
-          new_problem_reason?: string | null
-          owner_id: string
-          product_id: string
-          reason?: string
-          reviewed_at?: string
-          statement_id: string
-          status?: string
-          status_note?: string | null
-          suggested_problem_id?: string | null
-          suggested_reason?: string | null
-          updated_at?: string
-          verdict: string
-        }
-        Update: {
-          confidence?: string
-          create_new_problem?: boolean
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          link_id?: string
-          new_problem_description?: string | null
-          new_problem_reason?: string | null
-          owner_id?: string
-          product_id?: string
-          reason?: string
-          reviewed_at?: string
-          statement_id?: string
-          status?: string
-          status_note?: string | null
-          suggested_problem_id?: string | null
-          suggested_reason?: string | null
-          updated_at?: string
-          verdict?: string
-        }
-        Relationships: []
-      }
-      pb_merge_reviews: {
-        Row: {
-          confidence: string
-          created_at: string
-          decided_at: string | null
-          id: string
-          owner_id: string
-          reason: string
-          reviewed_at: string
-          source_statement_id: string
-          status: string
-          status_note: string | null
-          target_statement_id: string
-          updated_at: string
-          verdict: string
-        }
-        ComputedFields: never
-        Insert: {
-          confidence?: string
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          owner_id: string
-          reason?: string
-          reviewed_at?: string
-          source_statement_id: string
-          status?: string
-          status_note?: string | null
-          target_statement_id: string
-          updated_at?: string
-          verdict: string
-        }
-        Update: {
-          confidence?: string
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          owner_id?: string
-          reason?: string
-          reviewed_at?: string
-          source_statement_id?: string
-          status?: string
-          status_note?: string | null
-          target_statement_id?: string
-          updated_at?: string
-          verdict?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "pb_merge_reviews_source_statement_id_fkey"
-            columns: ["source_statement_id"]
+            foreignKeyName: "goods_transactions_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
             isOneToOne: false
-            referencedRelation: "pb_statements"
+            referencedRelation: "beneficiaries"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "pb_merge_reviews_target_statement_id_fkey"
-            columns: ["target_statement_id"]
+            foreignKeyName: "goods_transactions_product_id_fkey"
+            columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "pb_statements"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      pb_review_jobs: {
-        Row: {
-          batches: Json | null
-          created_at: string
-          current_text: string
-          cursor: number
-          failed: number
-          id: string
-          kind: string
-          lease_expires_at: string | null
-          log: NonNullable<Json>
-          owner_id: string
-          problem_ids: string[]
-          reviewed: number
-          status: string
-          total: number
-          updated_at: string
-          wake_base: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          batches?: Json | null
-          created_at?: string
-          current_text?: string
-          cursor?: number
-          failed?: number
-          id?: string
-          kind: string
-          lease_expires_at?: string | null
-          log?: NonNullable<Json>
-          owner_id: string
-          problem_ids?: string[]
-          reviewed?: number
-          status?: string
-          total?: number
-          updated_at?: string
-          wake_base?: string | null
-        }
-        Update: {
-          batches?: Json | null
-          created_at?: string
-          current_text?: string
-          cursor?: number
-          failed?: number
-          id?: string
-          kind?: string
-          lease_expires_at?: string | null
-          log?: NonNullable<Json>
-          owner_id?: string
-          problem_ids?: string[]
-          reviewed?: number
-          status?: string
-          total?: number
-          updated_at?: string
-          wake_base?: string | null
-        }
-        Relationships: []
-      }
-      pb_saved_filters: {
-        Row: {
-          created_at: string
-          criteria: NonNullable<Json>
-          id: string
-          name: string
-          owner_id: string
-          query: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          criteria?: NonNullable<Json>
-          id?: string
-          name: string
-          owner_id?: string
-          query: string
-        }
-        Update: {
-          created_at?: string
-          criteria?: NonNullable<Json>
-          id?: string
-          name?: string
-          owner_id?: string
-          query?: string
-        }
-        Relationships: []
-      }
-      pb_split_reviews: {
-        Row: {
-          ad_statement_mapping: NonNullable<Json>
-          ambiguous_ad_statements: NonNullable<Json>
-          confidence: string
-          created_at: string
-          decided_at: string | null
-          id: string
-          is_compound: boolean
-          job_id: string | null
-          owner_id: string
-          product_mapping: NonNullable<Json>
-          proposed_parts: NonNullable<Json>
-          reason: string
-          result_statement_ids: string[]
-          reviewed_at: string
-          source_statement_id: string
-          status: string
-          status_note: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          ad_statement_mapping?: NonNullable<Json>
-          ambiguous_ad_statements?: NonNullable<Json>
-          confidence?: string
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          is_compound?: boolean
-          job_id?: string | null
-          owner_id: string
-          product_mapping?: NonNullable<Json>
-          proposed_parts?: NonNullable<Json>
-          reason?: string
-          result_statement_ids?: string[]
-          reviewed_at?: string
-          source_statement_id: string
-          status?: string
-          status_note?: string | null
-          updated_at?: string
-        }
-        Update: {
-          ad_statement_mapping?: NonNullable<Json>
-          ambiguous_ad_statements?: NonNullable<Json>
-          confidence?: string
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          is_compound?: boolean
-          job_id?: string | null
-          owner_id?: string
-          product_mapping?: NonNullable<Json>
-          proposed_parts?: NonNullable<Json>
-          reason?: string
-          result_statement_ids?: string[]
-          reviewed_at?: string
-          source_statement_id?: string
-          status?: string
-          status_note?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pb_split_reviews_job_id_fkey"
-            columns: ["job_id"]
-            isOneToOne: false
-            referencedRelation: "pb_review_jobs"
-            referencedColumns: ["id"]
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
           },
           {
-            foreignKeyName: "pb_split_reviews_source_statement_id_fkey"
-            columns: ["source_statement_id"]
+            foreignKeyName: "goods_transactions_product_id_fkey"
+            columns: ["product_id"]
             isOneToOne: false
-            referencedRelation: "pb_statements"
-            referencedColumns: ["id"]
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
           },
-        ]
-      }
-      pb_statement_products: {
-        Row: {
-          confidence: number | null
-          created_at: string
-          evidence: string
-          id: string
-          owner_id: string
-          product_id: string
-          rebuild_run_id: string | null
-          source: string
-          statement_id: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          confidence?: number | null
-          created_at?: string
-          evidence?: string
-          id?: string
-          owner_id: string
-          product_id: string
-          rebuild_run_id?: string | null
-          source?: string
-          statement_id: string
-          updated_at?: string
-        }
-        Update: {
-          confidence?: number | null
-          created_at?: string
-          evidence?: string
-          id?: string
-          owner_id?: string
-          product_id?: string
-          rebuild_run_id?: string | null
-          source?: string
-          statement_id?: string
-          updated_at?: string
-        }
-        Relationships: [
           {
-            foreignKeyName: "pb_statement_products_product_id_fkey"
+            foreignKeyName: "goods_transactions_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "pb_statement_products_statement_fk"
-            columns: ["statement_id", "owner_id"]
+            foreignKeyName: "goods_transactions_type_id_fkey"
+            columns: ["type_id"]
             isOneToOne: false
-            referencedRelation: "pb_statements"
-            referencedColumns: ["id", "owner_id"]
-          },
-        ]
-      }
-      pb_statements: {
-        Row: {
-          archived_at: string | null
-          created_at: string
-          description: string
-          display_text: string
-          id: string
-          kind: string
-          merged_into: string | null
-          normalized_key: string
-          normalizer_version: number
-          orphaned_since: string | null
-          owner_id: string
-          test_run_id: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          archived_at?: string | null
-          created_at?: string
-          description?: string
-          display_text: string
-          id?: string
-          kind: string
-          merged_into?: string | null
-          normalized_key: string
-          normalizer_version?: number
-          orphaned_since?: string | null
-          owner_id: string
-          test_run_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          archived_at?: string | null
-          created_at?: string
-          description?: string
-          display_text?: string
-          id?: string
-          kind?: string
-          merged_into?: string | null
-          normalized_key?: string
-          normalizer_version?: number
-          orphaned_since?: string | null
-          owner_id?: string
-          test_run_id?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pb_statements_merged_into_fkey"
-            columns: ["merged_into"]
-            isOneToOne: false
-            referencedRelation: "pb_statements"
+            referencedRelation: "movement_types"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "pb_statements_test_run_id_fkey"
-            columns: ["test_run_id"]
+            foreignKeyName: "goods_transactions_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "pb_test_runs"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
       }
-      pb_test_run_ads: {
+      governorates: {
         Row: {
-          ad_id: string
           created_at: string
-          error: string | null
           id: string
-          owner_id: string
-          processed_at: string | null
-          result: Json | null
-          run_id: string
-          status: string
-          summary: Json | null
-        }
-        ComputedFields: never
-        Insert: {
-          ad_id: string
-          created_at?: string
-          error?: string | null
-          id?: string
-          owner_id: string
-          processed_at?: string | null
-          result?: Json | null
-          run_id: string
-          status?: string
-          summary?: Json | null
-        }
-        Update: {
-          ad_id?: string
-          created_at?: string
-          error?: string | null
-          id?: string
-          owner_id?: string
-          processed_at?: string | null
-          result?: Json | null
-          run_id?: string
-          status?: string
-          summary?: Json | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pb_test_run_ads_run_id_fkey"
-            columns: ["run_id"]
-            isOneToOne: false
-            referencedRelation: "pb_test_runs"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      pb_test_runs: {
-        Row: {
-          ad_ids: string[]
-          created_at: string
-          finished_at: string | null
-          id: string
-          label: string
-          owner_id: string
-          started_at: string | null
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          ad_ids: string[]
-          created_at?: string
-          finished_at?: string | null
-          id?: string
-          label: string
-          owner_id: string
-          started_at?: string | null
-          status?: string
-        }
-        Update: {
-          ad_ids?: string[]
-          created_at?: string
-          finished_at?: string | null
-          id?: string
-          label?: string
-          owner_id?: string
-          started_at?: string | null
-          status?: string
-        }
-        Relationships: []
-      }
-      pcrawl_ads: {
-        Row: {
-          ad_id: string
-          ad_text: string
-          analyzed_at: string | null
-          created_at: string
-          error: string | null
-          extracted: Json | null
-          extracted_name: string | null
-          first_seen_at: string
-          id: string
-          image_url: string | null
           is_active: boolean
-          last_seen_at: string
-          owner_id: string
-          page_id: string | null
-          page_name: string
-          page_url: string
-          run_id: string | null
-          source_url: string | null
-          started_on: string | null
-          status: string
-          target_product_ids: string[]
-          updated_at: string
-          via_keys: string[]
-        }
-        ComputedFields: never
-        Insert: {
-          ad_id: string
-          ad_text?: string
-          analyzed_at?: string | null
-          created_at?: string
-          error?: string | null
-          extracted?: Json | null
-          extracted_name?: string | null
-          first_seen_at?: string
-          id?: string
-          image_url?: string | null
-          is_active?: boolean
-          last_seen_at?: string
-          owner_id: string
-          page_id?: string | null
-          page_name?: string
-          page_url?: string
-          run_id?: string | null
-          source_url?: string | null
-          started_on?: string | null
-          status?: string
-          target_product_ids?: string[]
-          updated_at?: string
-          via_keys?: string[]
-        }
-        Update: {
-          ad_id?: string
-          ad_text?: string
-          analyzed_at?: string | null
-          created_at?: string
-          error?: string | null
-          extracted?: Json | null
-          extracted_name?: string | null
-          first_seen_at?: string
-          id?: string
-          image_url?: string | null
-          is_active?: boolean
-          last_seen_at?: string
-          owner_id?: string
-          page_id?: string | null
-          page_name?: string
-          page_url?: string
-          run_id?: string | null
-          source_url?: string | null
-          started_on?: string | null
-          status?: string
-          target_product_ids?: string[]
-          updated_at?: string
-          via_keys?: string[]
-        }
-        Relationships: []
-      }
-      pcrawl_keys: {
-        Row: {
-          created_at: string
-          found: number
-          id: string
-          key_key: string
-          key_text: string
-          kind: string
-          owner_id: string
-          product_ids: string[]
-          run_id: string
-          searched_at: string | null
-          status: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          found?: number
-          id?: string
-          key_key: string
-          key_text: string
-          kind?: string
-          owner_id: string
-          product_ids?: string[]
-          run_id: string
-          searched_at?: string | null
-          status?: string
-        }
-        Update: {
-          created_at?: string
-          found?: number
-          id?: string
-          key_key?: string
-          key_text?: string
-          kind?: string
-          owner_id?: string
-          product_ids?: string[]
-          run_id?: string
-          searched_at?: string | null
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pcrawl_keys_run_id_fkey"
-            columns: ["run_id"]
-            isOneToOne: false
-            referencedRelation: "pcrawl_runs"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      pcrawl_matches: {
-        Row: {
-          ad_id: string
-          created_at: string
-          decision: string
-          differences: string[]
-          extracted_name: string | null
-          id: string
-          owner_id: string
-          page_id: string | null
-          page_name: string
-          pcrawl_ad_id: string
-          product_id: string
-          reasons: string[]
-          run_id: string | null
-          score: number
-          search_key: string | null
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          ad_id: string
-          created_at?: string
-          decision?: string
-          differences?: string[]
-          extracted_name?: string | null
-          id?: string
-          owner_id: string
-          page_id?: string | null
-          page_name?: string
-          pcrawl_ad_id: string
-          product_id: string
-          reasons?: string[]
-          run_id?: string | null
-          score?: number
-          search_key?: string | null
-          updated_at?: string
-        }
-        Update: {
-          ad_id?: string
-          created_at?: string
-          decision?: string
-          differences?: string[]
-          extracted_name?: string | null
-          id?: string
-          owner_id?: string
-          page_id?: string | null
-          page_name?: string
-          pcrawl_ad_id?: string
-          product_id?: string
-          reasons?: string[]
-          run_id?: string | null
-          score?: number
-          search_key?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pcrawl_matches_pcrawl_ad_id_fkey"
-            columns: ["pcrawl_ad_id"]
-            isOneToOne: false
-            referencedRelation: "pcrawl_ads"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "pcrawl_matches_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      pcrawl_profiles: {
-        Row: {
-          built_at: string | null
-          created_at: string
-          id: string
-          owner_id: string
-          product_id: string
-          research: NonNullable<Json>
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          built_at?: string | null
-          created_at?: string
-          id?: string
-          owner_id: string
-          product_id: string
-          research?: NonNullable<Json>
-          updated_at?: string
-        }
-        Update: {
-          built_at?: string | null
-          created_at?: string
-          id?: string
-          owner_id?: string
-          product_id?: string
-          research?: NonNullable<Json>
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pcrawl_profiles_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      pcrawl_runs: {
-        Row: {
-          ads_analyzed: number
-          ads_found: number
-          ads_new: number
-          control: string
-          created_at: string
-          deadline_at: string | null
-          error: string | null
-          finished_at: string | null
-          id: string
-          keys_done: number
-          keys_total: number
-          lease_expires_at: string | null
-          matches: number
-          note: string | null
-          owner_id: string
-          pages_candidates: number
-          product_ids: string[]
-          profiles_built: number
-          scope: string
-          started_at: string
-          status: string
-          trigger_type: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          ads_analyzed?: number
-          ads_found?: number
-          ads_new?: number
-          control?: string
-          created_at?: string
-          deadline_at?: string | null
-          error?: string | null
-          finished_at?: string | null
-          id?: string
-          keys_done?: number
-          keys_total?: number
-          lease_expires_at?: string | null
-          matches?: number
-          note?: string | null
-          owner_id: string
-          pages_candidates?: number
-          product_ids?: string[]
-          profiles_built?: number
-          scope?: string
-          started_at?: string
-          status?: string
-          trigger_type?: string
-          updated_at?: string
-        }
-        Update: {
-          ads_analyzed?: number
-          ads_found?: number
-          ads_new?: number
-          control?: string
-          created_at?: string
-          deadline_at?: string | null
-          error?: string | null
-          finished_at?: string | null
-          id?: string
-          keys_done?: number
-          keys_total?: number
-          lease_expires_at?: string | null
-          matches?: number
-          note?: string | null
-          owner_id?: string
-          pages_candidates?: number
-          product_ids?: string[]
-          profiles_built?: number
-          scope?: string
-          started_at?: string
-          status?: string
-          trigger_type?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      pcrawl_state: {
-        Row: {
-          created_at: string
-          cycles: number
-          last_run_at: string | null
-          owner_id: string
-          paused_at: string | null
-          paused_reason: string | null
-          status: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          cycles?: number
-          last_run_at?: string | null
-          owner_id: string
-          paused_at?: string | null
-          paused_reason?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          cycles?: number
-          last_run_at?: string | null
-          owner_id?: string
-          paused_at?: string | null
-          paused_reason?: string | null
-          status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      pcrawl_targets: {
-        Row: {
-          created_at: string
-          id: string
-          last_targeted_at: string | null
-          owner_id: string
-          product_id: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          last_targeted_at?: string | null
-          owner_id: string
-          product_id: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          last_targeted_at?: string | null
-          owner_id?: string
-          product_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pcrawl_targets_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      product_aliases: {
-        Row: {
-          alias_key: string
-          alias_name: string
-          created_at: string
-          id: string
-          owner_id: string
-          product_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          alias_key: string
-          alias_name: string
-          created_at?: string
-          id?: string
-          owner_id?: string
-          product_id: string
-        }
-        Update: {
-          alias_key?: string
-          alias_name?: string
-          created_at?: string
-          id?: string
-          owner_id?: string
-          product_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_aliases_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      product_code_overrides: {
-        Row: {
-          code: string
-          created_at: string
-          id: string
-          owner_id: string
-          product_key: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          code: string
-          created_at?: string
-          id?: string
-          owner_id?: string
-          product_key: string
-          updated_at?: string
-        }
-        Update: {
-          code?: string
-          created_at?: string
-          id?: string
-          owner_id?: string
-          product_key?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      product_merge_reviews: {
-        Row: {
-          confidence: string
-          created_at: string
-          decided_at: string | null
-          id: string
-          owner_id: string
-          reason: string
-          reviewed_at: string
-          source_product_id: string
-          status: string
-          status_note: string | null
-          target_product_id: string
-          updated_at: string
-          verdict: string
-        }
-        ComputedFields: never
-        Insert: {
-          confidence?: string
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          owner_id: string
-          reason?: string
-          reviewed_at?: string
-          source_product_id: string
-          status?: string
-          status_note?: string | null
-          target_product_id: string
-          updated_at?: string
-          verdict: string
-        }
-        Update: {
-          confidence?: string
-          created_at?: string
-          decided_at?: string | null
-          id?: string
-          owner_id?: string
-          reason?: string
-          reviewed_at?: string
-          source_product_id?: string
-          status?: string
-          status_note?: string | null
-          target_product_id?: string
-          updated_at?: string
-          verdict?: string
-        }
-        Relationships: []
-      }
-      product_search_candidate_sources: {
-        Row: {
-          candidate_id: string
-          created_at: string
-          id: string
-          owner_id: string
-          page_id: string | null
-          raw_ad_id: string | null
-          search_id: string
-          search_keys: string[]
-          source_ad_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          candidate_id: string
-          created_at?: string
-          id?: string
-          owner_id?: string
-          page_id?: string | null
-          raw_ad_id?: string | null
-          search_id: string
-          search_keys?: string[]
-          source_ad_id: string
-        }
-        Update: {
-          candidate_id?: string
-          created_at?: string
-          id?: string
-          owner_id?: string
-          page_id?: string | null
-          raw_ad_id?: string | null
-          search_id?: string
-          search_keys?: string[]
-          source_ad_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "product_search_candidate_sources_candidate_id_fkey"
-            columns: ["candidate_id"]
-            isOneToOne: false
-            referencedRelation: "product_search_candidates"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "product_search_candidate_sources_raw_ad_id_fkey"
-            columns: ["raw_ad_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_raw_ads"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "product_search_candidate_sources_search_id_fkey"
-            columns: ["search_id"]
-            isOneToOne: false
-            referencedRelation: "product_searches"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      product_search_candidates: {
-        Row: {
-          ai_result: Json | null
-          analysis_attempts: number
-          analysis_error: string | null
-          analysis_status: string | null
-          approval_batch_id: string | null
-          approved_product_id: string | null
-          brand: string
-          category: string
-          created_at: string
-          decided_at: string | null
-          description: string
-          differences: string
-          dimensions: NonNullable<Json>
-          failed_rules: NonNullable<Json>
-          function_use: string
-          id: string
-          image_url: string | null
-          matched_product_id: string | null
-          model: string
           name: string
-          name_key: string
-          owner_id: string
-          passed_rules: NonNullable<Json>
-          priority: number | null
-          reasons: string
-          relation_type: string | null
-          search_id: string
-          specs: NonNullable<Json>
-          status: string
+          sync_version: number
           updated_at: string
-          verified_at: string | null
         }
         ComputedFields: never
         Insert: {
-          ai_result?: Json | null
-          analysis_attempts?: number
-          analysis_error?: string | null
-          analysis_status?: string | null
-          approval_batch_id?: string | null
-          approved_product_id?: string | null
-          brand?: string
-          category?: string
           created_at?: string
-          decided_at?: string | null
-          description?: string
-          differences?: string
-          dimensions?: NonNullable<Json>
-          failed_rules?: NonNullable<Json>
-          function_use?: string
           id?: string
-          image_url?: string | null
-          matched_product_id?: string | null
-          model?: string
+          is_active?: boolean
           name: string
-          name_key: string
-          owner_id?: string
-          passed_rules?: NonNullable<Json>
-          priority?: number | null
-          reasons?: string
-          relation_type?: string | null
-          search_id: string
-          specs?: NonNullable<Json>
-          status?: string
+          sync_version?: number
           updated_at?: string
-          verified_at?: string | null
         }
         Update: {
-          ai_result?: Json | null
-          analysis_attempts?: number
-          analysis_error?: string | null
-          analysis_status?: string | null
-          approval_batch_id?: string | null
-          approved_product_id?: string | null
-          brand?: string
-          category?: string
           created_at?: string
-          decided_at?: string | null
-          description?: string
-          differences?: string
-          dimensions?: NonNullable<Json>
-          failed_rules?: NonNullable<Json>
-          function_use?: string
           id?: string
-          image_url?: string | null
-          matched_product_id?: string | null
-          model?: string
+          is_active?: boolean
           name?: string
-          name_key?: string
-          owner_id?: string
-          passed_rules?: NonNullable<Json>
-          priority?: number | null
-          reasons?: string
-          relation_type?: string | null
-          search_id?: string
-          specs?: NonNullable<Json>
+          sync_version?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      import_batches: {
+        Row: {
+          batch_no: number
+          created_at: string
+          failed_count: number
+          failures: NonNullable<Json>
+          id: string
+          orders_count: number
+          source_name: string | null
+          success_count: number
+          total_count: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_no?: number
+          created_at?: string
+          failed_count?: number
+          failures?: NonNullable<Json>
+          id?: string
+          orders_count?: number
+          source_name?: string | null
+          success_count?: number
+          total_count?: number
+          user_id?: string
+        }
+        Update: {
+          batch_no?: number
+          created_at?: string
+          failed_count?: number
+          failures?: NonNullable<Json>
+          id?: string
+          orders_count?: number
+          source_name?: string | null
+          success_count?: number
+          total_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      integration_outbox_events: {
+        Row: {
+          aggregate_id: string | null
+          aggregate_type: string
+          attempts: number
+          claim_token: string | null
+          created_at: string
+          delivered_at: string | null
+          delivery_zone_id: string | null
+          event_type: string
+          governorate_id: string | null
+          id: string
+          idempotency_key: string
+          last_error: string | null
+          next_attempt_at: string
+          payload: NonNullable<Json>
+          provider: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aggregate_id?: string | null
+          aggregate_type?: string
+          attempts?: number
+          claim_token?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivery_zone_id?: string | null
+          event_type: string
+          governorate_id?: string | null
+          id?: string
+          idempotency_key: string
+          last_error?: string | null
+          next_attempt_at?: string
+          payload: NonNullable<Json>
+          provider: string
           status?: string
           updated_at?: string
-          verified_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          aggregate_id?: string | null
+          aggregate_type?: string
+          attempts?: number
+          claim_token?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivery_zone_id?: string | null
+          event_type?: string
+          governorate_id?: string | null
+          id?: string
+          idempotency_key?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          payload?: NonNullable<Json>
+          provider?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "product_search_candidates_approved_product_id_fkey"
-            columns: ["approved_product_id"]
+            foreignKeyName: "integration_outbox_events_aggregate_id_fkey"
+            columns: ["aggregate_id"]
             isOneToOne: false
-            referencedRelation: "products"
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "integration_outbox_events_aggregate_id_fkey"
+            columns: ["aggregate_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "product_search_candidates_matched_product_id_fkey"
-            columns: ["matched_product_id"]
+            foreignKeyName: "integration_outbox_events_delivery_zone_id_fkey"
+            columns: ["delivery_zone_id"]
             isOneToOne: false
-            referencedRelation: "products"
+            referencedRelation: "delivery_zones"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "product_search_candidates_search_id_fkey"
-            columns: ["search_id"]
+            foreignKeyName: "integration_outbox_events_governorate_id_fkey"
+            columns: ["governorate_id"]
             isOneToOne: false
-            referencedRelation: "product_searches"
+            referencedRelation: "governorates"
             referencedColumns: ["id"]
           },
         ]
       }
-      product_searches: {
+      inventory_effects: {
         Row: {
-          ads_found: number
-          ads_new: number
-          allow_alternatives: boolean
-          allow_similar: boolean
-          candidates_approved: number
-          candidates_rejected: number
-          candidates_review: number
-          candidates_total: number
-          control: string
+          agent_id: string | null
           created_at: string
-          deadline_at: string | null
-          description: string
-          error: string | null
-          finished_at: string | null
+          direction: Database["public"]["Enums"]["inventory_direction"]
           id: string
-          identity: NonNullable<Json>
-          keys_done: number
-          keys_failed: number
-          keywords: string[]
-          keywords_updated_at: string | null
-          last_activity_at: string
-          log: NonNullable<Json>
+          location: Database["public"]["Enums"]["inv_location"]
+          occurred_at: string
+          operation_id: string | null
+          operation_item_id: string | null
+          order_id: string | null
+          product_id: string
+          quantity_delta: number
+          source_id: string | null
+          source_type: string | null
+          total_cost: number
+          unit_cost: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id?: string | null
+          created_at?: string
+          direction: Database["public"]["Enums"]["inventory_direction"]
+          id?: string
+          location?: Database["public"]["Enums"]["inv_location"]
+          occurred_at?: string
+          operation_id?: string | null
+          operation_item_id?: string | null
+          order_id?: string | null
+          product_id: string
+          quantity_delta: number
+          source_id?: string | null
+          source_type?: string | null
+          total_cost?: number
+          unit_cost?: number
+          user_id: string
+        }
+        Update: {
+          agent_id?: string | null
+          created_at?: string
+          direction?: Database["public"]["Enums"]["inventory_direction"]
+          id?: string
+          location?: Database["public"]["Enums"]["inv_location"]
+          occurred_at?: string
+          operation_id?: string | null
+          operation_item_id?: string | null
+          order_id?: string | null
+          product_id?: string
+          quantity_delta?: number
+          source_id?: string | null
+          source_type?: string | null
+          total_cost?: number
+          unit_cost?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_operation_item_id_fkey"
+            columns: ["operation_item_id"]
+            isOneToOne: false
+            referencedRelation: "operation_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      money_transactions: {
+        Row: {
+          amount: number
+          beneficiary_id: string | null
+          context: Database["public"]["Enums"]["tx_context"]
+          created_at: string
+          deleted_at: string | null
+          direction: Database["public"]["Enums"]["tx_direction"]
+          id: string
+          notes: string | null
+          occurred_at: string
+          product_id: string | null
+          type_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          beneficiary_id?: string | null
+          context?: Database["public"]["Enums"]["tx_context"]
+          created_at?: string
+          deleted_at?: string | null
+          direction: Database["public"]["Enums"]["tx_direction"]
+          id?: string
+          notes?: string | null
+          occurred_at?: string
+          product_id?: string | null
+          type_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          beneficiary_id?: string | null
+          context?: Database["public"]["Enums"]["tx_context"]
+          created_at?: string
+          deleted_at?: string | null
+          direction?: Database["public"]["Enums"]["tx_direction"]
+          id?: string
+          notes?: string | null
+          occurred_at?: string
+          product_id?: string | null
+          type_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "money_transactions_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "money_transactions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "money_transactions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "money_transactions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "money_transactions_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "movement_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "money_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      movement_types: {
+        Row: {
+          created_at: string
+          domain: Database["public"]["Enums"]["movement_domain"]
+          id: string
+          is_active: boolean
           name: string
-          note: string | null
-          owner_id: string
-          page_queue: NonNullable<Json>
-          pages_done: number
-          pages_found: number
-          phase: string
-          reference_product_ids: string[]
-          rules: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          domain: Database["public"]["Enums"]["movement_domain"]
+          id?: string
+          is_active?: boolean
+          name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          domain?: Database["public"]["Enums"]["movement_domain"]
+          id?: string
+          is_active?: boolean
+          name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movement_types_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      oauth_authorization_codes: {
+        Row: {
+          client_id: string
+          code_challenge: string
+          code_challenge_method: string
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          installation_id: string | null
+          redirect_uri: string
+          scopes: string[]
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          code_challenge: string
+          code_challenge_method?: string
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          installation_id?: string | null
+          redirect_uri: string
+          scopes?: string[]
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          code_challenge?: string
+          code_challenge_method?: string
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          installation_id?: string | null
+          redirect_uri?: string
+          scopes?: string[]
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_authorization_codes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_server_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "oauth_authorization_codes_installation_owner_fk"
+            columns: ["installation_id", "user_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "dafter_modrator_installations"
+            referencedColumns: ["installation_id", "user_id", "client_id"]
+          },
+        ]
+      }
+      oauth_client_states: {
+        Row: {
+          code_verifier: string
+          created_at: string
+          expires_at: string
+          provider: string
+          redirect_uri: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_verifier: string
+          created_at?: string
+          expires_at: string
+          provider: string
+          redirect_uri: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          code_verifier?: string
+          created_at?: string
+          expires_at?: string
+          provider?: string
+          redirect_uri?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      oauth_server_clients: {
+        Row: {
+          allowed_scopes: string[]
+          client_id: string
+          client_secret_hash: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          redirect_uris: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_scopes?: string[]
+          client_id: string
+          client_secret_hash: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          redirect_uris?: string[]
+          updated_at?: string
+        }
+        Update: {
+          allowed_scopes?: string[]
+          client_id?: string
+          client_secret_hash?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          redirect_uris?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      oauth_server_tokens: {
+        Row: {
+          access_token_hash: string
+          client_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          installation_id: string | null
+          refresh_expires_at: string
+          refresh_token_hash: string
+          replaced_by_token_id: string | null
+          replay_detected_at: string | null
+          revoked_at: string | null
+          rotated_at: string | null
+          scopes: string[]
+          token_family_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token_hash: string
+          client_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          installation_id?: string | null
+          refresh_expires_at: string
+          refresh_token_hash: string
+          replaced_by_token_id?: string | null
+          replay_detected_at?: string | null
+          revoked_at?: string | null
+          rotated_at?: string | null
+          scopes?: string[]
+          token_family_id?: string
+          user_id: string
+        }
+        Update: {
+          access_token_hash?: string
+          client_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          installation_id?: string | null
+          refresh_expires_at?: string
+          refresh_token_hash?: string
+          replaced_by_token_id?: string | null
+          replay_detected_at?: string | null
+          revoked_at?: string | null
+          rotated_at?: string | null
+          scopes?: string[]
+          token_family_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_server_tokens_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_server_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "oauth_server_tokens_installation_owner_fk"
+            columns: ["installation_id", "user_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "dafter_modrator_installations"
+            referencedColumns: ["installation_id", "user_id", "client_id"]
+          },
+          {
+            foreignKeyName: "oauth_server_tokens_replaced_by_token_id_fkey"
+            columns: ["replaced_by_token_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_server_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      oauth_user_connection_secrets: {
+        Row: {
+          access_iv: string
+          access_tag: string
+          connection_id: string
+          created_at: string
+          encrypted_access_token: string
+          encrypted_refresh_token: string
+          encryption_key_version: number
+          expires_at: string
+          id: string
+          refresh_expires_at: string | null
+          refresh_iv: string
+          refresh_tag: string
+          token_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_iv: string
+          access_tag: string
+          connection_id: string
+          created_at?: string
+          encrypted_access_token: string
+          encrypted_refresh_token: string
+          encryption_key_version?: number
+          expires_at: string
+          id?: string
+          refresh_expires_at?: string | null
+          refresh_iv: string
+          refresh_tag: string
+          token_type?: string
+          updated_at?: string
+        }
+        Update: {
+          access_iv?: string
+          access_tag?: string
+          connection_id?: string
+          created_at?: string
+          encrypted_access_token?: string
+          encrypted_refresh_token?: string
+          encryption_key_version?: number
+          expires_at?: string
+          id?: string
+          refresh_expires_at?: string | null
+          refresh_iv?: string
+          refresh_tag?: string
+          token_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_user_connection_secrets_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: true
+            referencedRelation: "oauth_user_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      oauth_user_connections: {
+        Row: {
+          connected_at: string
+          external_account_name: string | null
+          external_user_id: string
+          granted_scopes: string[]
+          id: string
+          provider: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connected_at?: string
+          external_account_name?: string | null
+          external_user_id: string
+          granted_scopes?: string[]
+          id?: string
+          provider: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connected_at?: string
+          external_account_name?: string | null
+          external_user_id?: string
+          granted_scopes?: string[]
+          id?: string
+          provider?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      opening_balance_history: {
+        Row: {
+          changed_at: string
+          id: string
+          new_value: number
+          old_value: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          id?: string
+          new_value: number
+          old_value: number
+          user_id: string
+        }
+        Update: {
+          changed_at?: string
+          id?: string
+          new_value?: number
+          old_value?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opening_balance_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operation_audit_log: {
+        Row: {
+          action: Database["public"]["Enums"]["operation_audit_action"]
+          after_data: Json | null
+          before_data: Json | null
+          created_at: string
+          id: string
+          operation_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: Database["public"]["Enums"]["operation_audit_action"]
+          after_data?: Json | null
+          before_data?: Json | null
+          created_at?: string
+          id?: string
+          operation_id: string
+          user_id: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["operation_audit_action"]
+          after_data?: Json | null
+          before_data?: Json | null
+          created_at?: string
+          id?: string
+          operation_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operation_audit_log_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operation_audit_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operation_items: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          operation_id: string
+          product_id: string
+          quantity: number
+          total_cost: number
+          total_price: number
+          unit_cost: number
+          unit_price: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          operation_id: string
+          product_id: string
+          quantity: number
+          total_cost?: number
+          total_price?: number
+          unit_cost?: number
+          unit_price?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          operation_id?: string
+          product_id?: string
+          quantity?: number
+          total_cost?: number
+          total_price?: number
+          unit_cost?: number
+          unit_price?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operation_items_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operation_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "operation_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "operation_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operation_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operations: {
+        Row: {
+          beneficiary_id: string | null
+          cancelled_at: string | null
+          category: string | null
+          context: Database["public"]["Enums"]["tx_context"]
+          cost_amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          occurred_at: string
+          operation_no: number
+          paid_amount: number
+          parent_operation_id: string | null
+          reference: string | null
+          remaining_amount: number | null
+          reversal_of_operation_id: string | null
+          source: string | null
+          status: Database["public"]["Enums"]["operation_status"]
+          total_amount: number
+          type: Database["public"]["Enums"]["operation_type"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          beneficiary_id?: string | null
+          cancelled_at?: string | null
+          category?: string | null
+          context?: Database["public"]["Enums"]["tx_context"]
+          cost_amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          occurred_at?: string
+          operation_no?: number
+          paid_amount?: number
+          parent_operation_id?: string | null
+          reference?: string | null
+          remaining_amount?: never
+          reversal_of_operation_id?: string | null
+          source?: string | null
+          status?: Database["public"]["Enums"]["operation_status"]
+          total_amount?: number
+          type: Database["public"]["Enums"]["operation_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          beneficiary_id?: string | null
+          cancelled_at?: string | null
+          category?: string | null
+          context?: Database["public"]["Enums"]["tx_context"]
+          cost_amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          occurred_at?: string
+          operation_no?: number
+          paid_amount?: number
+          parent_operation_id?: string | null
+          reference?: string | null
+          remaining_amount?: never
+          reversal_of_operation_id?: string | null
+          source?: string | null
+          status?: Database["public"]["Enums"]["operation_status"]
+          total_amount?: number
+          type?: Database["public"]["Enums"]["operation_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operations_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_parent_operation_id_fkey"
+            columns: ["parent_operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_reversal_of_operation_id_fkey"
+            columns: ["reversal_of_operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_deliveries: {
+        Row: {
+          agent_id: string
+          created_at: string
+          delivery_no: number
+          id: string
+          idempotency_key: string
+          notes: string | null
+          occurred_at: string
+          operation_id: string
+          order_id: string
+          user_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          created_at?: string
+          delivery_no?: number
+          id?: string
+          idempotency_key: string
+          notes?: string | null
+          occurred_at?: string
+          operation_id: string
+          order_id: string
+          user_id: string
+          value: number
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          delivery_no?: number
+          id?: string
+          idempotency_key?: string
+          notes?: string | null
+          occurred_at?: string
+          operation_id?: string
+          order_id?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_deliveries_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "order_deliveries_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_deliveries_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_deliveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_delivery_items: {
+        Row: {
+          created_at: string
+          delivery_id: string
+          id: string
+          order_item_id: string
+          quantity: number
+          user_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivery_id: string
+          id?: string
+          order_item_id: string
+          quantity: number
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          delivery_id?: string
+          id?: string
+          order_item_id?: string
+          quantity?: number
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_delivery_items_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "order_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_delivery_items_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_item_progress"
+            referencedColumns: ["order_item_id"]
+          },
+          {
+            foreignKeyName: "order_delivery_items_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_delivery_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          order_id: string
+          product_id: string
+          quantity: number
+          total_price: number
+          unit_cost: number
+          unit_price: number
+          user_id: string
+          variant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id: string
+          product_id: string
+          quantity: number
+          total_price: number
+          unit_cost?: number
+          unit_price: number
+          user_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id?: string
+          product_id?: string
+          quantity?: number
+          total_price?: number
+          unit_cost?: number
+          unit_price?: number
+          user_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_return_items: {
+        Row: {
+          created_at: string
+          id: string
+          order_item_id: string
+          product_id: string
+          quantity: number
+          return_id: string
+          unit_price: number
+          user_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          order_item_id: string
+          product_id: string
+          quantity: number
+          return_id: string
+          unit_price: number
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_item_id?: string
+          product_id?: string
+          quantity?: number
+          return_id?: string
+          unit_price?: number
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_return_items_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_item_progress"
+            referencedColumns: ["order_item_id"]
+          },
+          {
+            foreignKeyName: "order_return_items_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_return_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "order_return_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "order_return_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_return_items_return_id_fkey"
+            columns: ["return_id"]
+            isOneToOne: false
+            referencedRelation: "order_returns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_return_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_returns: {
+        Row: {
+          agent_id: string
+          agent_shipping_share: number
+          beneficiary_id: string
+          created_at: string
+          id: string
+          idempotency_key: string
+          notes: string | null
+          occurred_at: string
+          operation_id: string | null
+          order_id: string
+          receipt_status: string
+          receive_idempotency_key: string | null
+          received_at: string | null
+          received_by: string | null
+          return_no: number
+          return_shipping: number
+          return_value: number
+          source: Database["public"]["Enums"]["return_source"]
+          user_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          agent_shipping_share?: number
+          beneficiary_id: string
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          notes?: string | null
+          occurred_at?: string
+          operation_id?: string | null
+          order_id: string
+          receipt_status?: string
+          receive_idempotency_key?: string | null
+          received_at?: string | null
+          received_by?: string | null
+          return_no?: never
+          return_shipping?: number
+          return_value: number
+          source: Database["public"]["Enums"]["return_source"]
+          user_id: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          agent_id?: string
+          agent_shipping_share?: number
+          beneficiary_id?: string
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          notes?: string | null
+          occurred_at?: string
+          operation_id?: string | null
+          order_id?: string
+          receipt_status?: string
+          receive_idempotency_key?: string | null
+          received_at?: string | null
+          received_by?: string | null
+          return_no?: never
+          return_shipping?: number
+          return_value?: number
+          source?: Database["public"]["Enums"]["return_source"]
+          user_id?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_returns_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "order_returns_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_returns_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_returns_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_returns_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_returns_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_returns_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_status_history: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          id: string
+          new_return_state: string | null
+          new_settlement:
+            | Database["public"]["Enums"]["order_settlement_status"]
+            | null
+          new_status: Database["public"]["Enums"]["order_status"]
+          old_return_state: string | null
+          old_settlement:
+            | Database["public"]["Enums"]["order_settlement_status"]
+            | null
+          old_status: Database["public"]["Enums"]["order_status"] | null
+          order_id: string
+          reason: string | null
           source: string
-          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_return_state?: string | null
+          new_settlement?:
+            | Database["public"]["Enums"]["order_settlement_status"]
+            | null
+          new_status: Database["public"]["Enums"]["order_status"]
+          old_return_state?: string | null
+          old_settlement?:
+            | Database["public"]["Enums"]["order_settlement_status"]
+            | null
+          old_status?: Database["public"]["Enums"]["order_status"] | null
+          order_id: string
+          reason?: string | null
+          source?: string
+          user_id: string
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_return_state?: string | null
+          new_settlement?:
+            | Database["public"]["Enums"]["order_settlement_status"]
+            | null
+          new_status?: Database["public"]["Enums"]["order_status"]
+          old_return_state?: string | null
+          old_settlement?:
+            | Database["public"]["Enums"]["order_settlement_status"]
+            | null
+          old_status?: Database["public"]["Enums"]["order_status"] | null
+          order_id?: string
+          reason?: string | null
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_status_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          address: string | null
+          agent_id: string | null
+          beneficiary_id: string
+          closed_at: string | null
+          created_at: string
+          id: string
+          idempotency_key: string
+          import_batch_id: string | null
+          is_postponed: boolean
+          merchant_id: string | null
+          metadata: NonNullable<Json>
+          modrator_order_id: string | null
+          notes: string | null
+          occurred_at: string
+          order_no: number
+          postponed_until: string | null
+          return_state: string
+          settlement_status: Database["public"]["Enums"]["order_settlement_status"]
+          shipping_cost: number
+          status: Database["public"]["Enums"]["order_status"]
+          total_amount: number
+          updated_at: string
+          user_id: string
+          zone_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          agent_id?: string | null
+          beneficiary_id: string
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          import_batch_id?: string | null
+          is_postponed?: boolean
+          merchant_id?: string | null
+          metadata?: NonNullable<Json>
+          modrator_order_id?: string | null
+          notes?: string | null
+          occurred_at?: string
+          order_no?: never
+          postponed_until?: string | null
+          return_state?: string
+          settlement_status?: Database["public"]["Enums"]["order_settlement_status"]
+          shipping_cost?: number
+          status?: Database["public"]["Enums"]["order_status"]
+          total_amount?: number
+          updated_at?: string
+          user_id: string
+          zone_id: string
+        }
+        Update: {
+          address?: string | null
+          agent_id?: string | null
+          beneficiary_id?: string
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          import_batch_id?: string | null
+          is_postponed?: boolean
+          merchant_id?: string | null
+          metadata?: NonNullable<Json>
+          modrator_order_id?: string | null
+          notes?: string | null
+          occurred_at?: string
+          order_no?: never
+          postponed_until?: string | null
+          return_state?: string
+          settlement_status?: Database["public"]["Enums"]["order_settlement_status"]
+          shipping_cost?: number
+          status?: Database["public"]["Enums"]["order_status"]
+          total_amount?: number
+          updated_at?: string
+          user_id?: string
+          zone_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "orders_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      party_effects: {
+        Row: {
+          amount_delta: number
+          beneficiary_id: string
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["party_effect_kind"]
+          occurred_at: string
+          operation_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_delta: number
+          beneficiary_id: string
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["party_effect_kind"]
+          occurred_at?: string
+          operation_id: string
+          user_id: string
+        }
+        Update: {
+          amount_delta?: number
+          beneficiary_id?: string
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["party_effect_kind"]
+          occurred_at?: string
+          operation_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "party_effects_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_effects_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "party_effects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phases: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          project_id: string
+          sort_order: number
           status: string
+          title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          ads_found?: number
-          ads_new?: number
-          allow_alternatives?: boolean
-          allow_similar?: boolean
-          candidates_approved?: number
-          candidates_rejected?: number
-          candidates_review?: number
-          candidates_total?: number
-          control?: string
           created_at?: string
-          deadline_at?: string | null
-          description?: string
-          error?: string | null
-          finished_at?: string | null
+          description?: string | null
           id?: string
-          identity?: NonNullable<Json>
-          keys_done?: number
-          keys_failed?: number
-          keywords?: string[]
-          keywords_updated_at?: string | null
-          last_activity_at?: string
-          log?: NonNullable<Json>
-          name: string
-          note?: string | null
-          owner_id?: string
-          page_queue?: NonNullable<Json>
-          pages_done?: number
-          pages_found?: number
-          phase?: string
-          reference_product_ids?: string[]
-          rules?: NonNullable<Json>
-          source?: string
-          started_at?: string
+          key: string
+          project_id: string
+          sort_order?: number
           status?: string
+          title: string
           updated_at?: string
         }
         Update: {
-          ads_found?: number
-          ads_new?: number
-          allow_alternatives?: boolean
-          allow_similar?: boolean
-          candidates_approved?: number
-          candidates_rejected?: number
-          candidates_review?: number
-          candidates_total?: number
-          control?: string
           created_at?: string
-          deadline_at?: string | null
-          description?: string
-          error?: string | null
-          finished_at?: string | null
+          description?: string | null
           id?: string
-          identity?: NonNullable<Json>
-          keys_done?: number
-          keys_failed?: number
-          keywords?: string[]
-          keywords_updated_at?: string | null
-          last_activity_at?: string
-          log?: NonNullable<Json>
-          name?: string
-          note?: string | null
-          owner_id?: string
-          page_queue?: NonNullable<Json>
-          pages_done?: number
-          pages_found?: number
-          phase?: string
-          reference_product_ids?: string[]
-          rules?: NonNullable<Json>
-          source?: string
-          started_at?: string
+          key?: string
+          project_id?: string
+          sort_order?: number
           status?: string
+          title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "phases_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_opening_stock_history: {
+        Row: {
+          changed_at: string
+          id: string
+          new_value: number
+          old_value: number
+          product_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          id?: string
+          new_value: number
+          old_value: number
+          product_id: string
+          user_id: string
+        }
+        Update: {
+          changed_at?: string
+          id?: string
+          new_value?: number
+          old_value?: number
+          product_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_opening_stock_history_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "product_opening_stock_history_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "product_opening_stock_history_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_opening_stock_history_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_variants: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          modrator_variant_id: string | null
+          name: string
+          product_id: string
+          purchase_price: number
+          sale_price: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          modrator_variant_id?: string | null
+          name: string
+          product_id: string
+          purchase_price?: number
+          sale_price?: number | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          modrator_variant_id?: string | null
+          name?: string
+          product_id?: string
+          purchase_price?: number
+          sale_price?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       products: {
         Row: {
-          canonical_key: string
-          canonical_name: string
-          category: string | null
-          code: string
           created_at: string
-          created_from_ad_id: string | null
-          created_from_source_ad_id: string | null
           id: string
-          image_url: string | null
-          is_demo: boolean
-          orphaned_since: string | null
-          owner_id: string
-          product_type: string | null
-          profile: NonNullable<Json>
-          profile_updated_at: string | null
+          is_active: boolean
+          modrator_product_id: string | null
+          name: string
+          notes: string | null
+          opening_stock: number
+          purchase_price: number
+          sale_price: number
+          unit: string
           updated_at: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          canonical_key: string
-          canonical_name: string
-          category?: string | null
-          code: string
           created_at?: string
-          created_from_ad_id?: string | null
-          created_from_source_ad_id?: string | null
           id?: string
-          image_url?: string | null
-          is_demo?: boolean
-          orphaned_since?: string | null
-          owner_id?: string
-          product_type?: string | null
-          profile?: NonNullable<Json>
-          profile_updated_at?: string | null
+          is_active?: boolean
+          modrator_product_id?: string | null
+          name: string
+          notes?: string | null
+          opening_stock?: number
+          purchase_price?: number
+          sale_price?: number
+          unit?: string
           updated_at?: string
+          user_id: string
         }
         Update: {
-          canonical_key?: string
-          canonical_name?: string
-          category?: string | null
-          code?: string
           created_at?: string
-          created_from_ad_id?: string | null
-          created_from_source_ad_id?: string | null
           id?: string
-          image_url?: string | null
-          is_demo?: boolean
-          orphaned_since?: string | null
-          owner_id?: string
-          product_type?: string | null
-          profile?: NonNullable<Json>
-          profile_updated_at?: string | null
+          is_active?: boolean
+          modrator_product_id?: string | null
+          name?: string
+          notes?: string | null
+          opening_stock?: number
+          purchase_price?: number
+          sale_price?: number
+          unit?: string
           updated_at?: string
+          user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
-          avatar_path: string | null
-          bio: string
           created_at: string
-          dark_mode: boolean
-          full_name: string
+          email: string | null
+          full_name: string | null
           id: string
-          interface_language: string
-          job_title: string
-          phone: string
-          timezone: string
+          is_active: boolean
+          manager_id: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          avatar_path?: string | null
-          bio?: string
           created_at?: string
-          dark_mode?: boolean
-          full_name?: string
+          email?: string | null
+          full_name?: string | null
           id: string
-          interface_language?: string
-          job_title?: string
-          phone?: string
-          timezone?: string
+          is_active?: boolean
+          manager_id?: string | null
           updated_at?: string
         }
         Update: {
-          avatar_path?: string | null
-          bio?: string
           created_at?: string
-          dark_mode?: boolean
-          full_name?: string
+          email?: string | null
+          full_name?: string | null
           id?: string
-          interface_language?: string
-          job_title?: string
-          phone?: string
-          timezone?: string
+          is_active?: boolean
+          manager_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      project_source_info: {
+      project_decisions: {
         Row: {
-          db_display_name: string | null
-          default_branch: string | null
-          id: boolean
-          last_branch: string | null
-          last_commit_at: string | null
-          last_commit_message: string | null
-          last_commit_sha: string | null
-          last_event: string | null
-          last_pusher: string | null
-          last_sync_error: string | null
-          project_display_name: string | null
-          push_count: number
-          repo_full_name: string | null
-          repo_owner: string | null
-          repo_url: string | null
+          alternatives: string | null
+          created_at: string
+          decided_at: string
+          decided_by: string | null
+          decision: string
+          id: string
+          impact: string | null
+          project_id: string
+          reason: string
+          status: Database["public"]["Enums"]["decision_status"]
+          superseded_by: string | null
+          task_id: string | null
+          title: string | null
           updated_at: string
-          webhook_id: number | null
         }
         ComputedFields: never
         Insert: {
-          db_display_name?: string | null
-          default_branch?: string | null
-          id?: boolean
-          last_branch?: string | null
-          last_commit_at?: string | null
-          last_commit_message?: string | null
-          last_commit_sha?: string | null
-          last_event?: string | null
-          last_pusher?: string | null
-          last_sync_error?: string | null
-          project_display_name?: string | null
-          push_count?: number
-          repo_full_name?: string | null
-          repo_owner?: string | null
-          repo_url?: string | null
+          alternatives?: string | null
+          created_at?: string
+          decided_at?: string
+          decided_by?: string | null
+          decision: string
+          id?: string
+          impact?: string | null
+          project_id: string
+          reason: string
+          status?: Database["public"]["Enums"]["decision_status"]
+          superseded_by?: string | null
+          task_id?: string | null
+          title?: string | null
           updated_at?: string
-          webhook_id?: number | null
         }
         Update: {
-          db_display_name?: string | null
-          default_branch?: string | null
-          id?: boolean
-          last_branch?: string | null
-          last_commit_at?: string | null
-          last_commit_message?: string | null
-          last_commit_sha?: string | null
-          last_event?: string | null
-          last_pusher?: string | null
-          last_sync_error?: string | null
-          project_display_name?: string | null
-          push_count?: number
-          repo_full_name?: string | null
-          repo_owner?: string | null
-          repo_url?: string | null
+          alternatives?: string | null
+          created_at?: string
+          decided_at?: string
+          decided_by?: string | null
+          decision?: string
+          id?: string
+          impact?: string | null
+          project_id?: string
+          reason?: string
+          status?: Database["public"]["Enums"]["decision_status"]
+          superseded_by?: string | null
+          task_id?: string | null
+          title?: string | null
           updated_at?: string
-          webhook_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_decisions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_decisions_superseded_by_fkey"
+            columns: ["superseded_by"]
+            isOneToOne: false
+            referencedRelation: "project_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_decisions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_description: {
+        Row: {
+          architecture: string | null
+          core_principles: string[]
+          created_at: string
+          description: string | null
+          fixed_facts: NonNullable<Json>
+          goal: string | null
+          id: string
+          integrations: string[]
+          main_components: string[]
+          main_systems: string[]
+          problem_solved: string | null
+          project_id: string
+          purpose: string | null
+          target_users: string | null
+          technologies: string[]
+          updated_at: string
+          updated_by: string | null
+          version: number
+          vision: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          architecture?: string | null
+          core_principles?: string[]
+          created_at?: string
+          description?: string | null
+          fixed_facts?: NonNullable<Json>
+          goal?: string | null
+          id?: string
+          integrations?: string[]
+          main_components?: string[]
+          main_systems?: string[]
+          problem_solved?: string | null
+          project_id: string
+          purpose?: string | null
+          target_users?: string | null
+          technologies?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          vision?: string | null
+        }
+        Update: {
+          architecture?: string | null
+          core_principles?: string[]
+          created_at?: string
+          description?: string | null
+          fixed_facts?: NonNullable<Json>
+          goal?: string | null
+          id?: string
+          integrations?: string[]
+          main_components?: string[]
+          main_systems?: string[]
+          problem_solved?: string | null
+          project_id?: string
+          purpose?: string | null
+          target_users?: string | null
+          technologies?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          vision?: string | null
         }
         Relationships: []
       }
-      raw_ad_analyses: {
+      project_description_history: {
         Row: {
-          ad_id: string | null
-          analysis_version: string | null
-          attempts: number
-          batch_id: string | null
+          change_reason: string | null
+          changed_by: string | null
           created_at: string
           id: string
-          last_error: string | null
-          lease_expires_at: string | null
-          match_score: number | null
-          match_status: string | null
-          max_attempts: number
-          model: string | null
-          next_attempt_at: string
+          project_id: string
+          snapshot: NonNullable<Json>
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          project_id: string
+          snapshot: NonNullable<Json>
+          version: number
+        }
+        Update: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          project_id?: string
+          snapshot?: NonNullable<Json>
+          version?: number
+        }
+        Relationships: []
+      }
+      project_execution_summary: {
+        Row: {
+          created_at: string
+          current_focus: string | null
+          current_task_id: string | null
+          id: string
+          is_authoritative: boolean
+          last_important_point: string | null
+          operational_constraints: string[]
+          overall_state: string | null
+          project_id: string
+          stack: string | null
+          updated_at: string
+          what_is_project: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          current_focus?: string | null
+          current_task_id?: string | null
+          id?: string
+          is_authoritative?: boolean
+          last_important_point?: string | null
+          operational_constraints?: string[]
+          overall_state?: string | null
+          project_id: string
+          stack?: string | null
+          updated_at?: string
+          what_is_project?: string | null
+        }
+        Update: {
+          created_at?: string
+          current_focus?: string | null
+          current_task_id?: string | null
+          id?: string
+          is_authoritative?: boolean
+          last_important_point?: string | null
+          operational_constraints?: string[]
+          overall_state?: string | null
+          project_id?: string
+          stack?: string | null
+          updated_at?: string
+          what_is_project?: string | null
+        }
+        Relationships: []
+      }
+      projects: {
+        Row: {
+          active_constitution_id: string | null
+          created_at: string
+          current_task_id: string | null
+          description_id: string | null
+          id: string
+          name: string
           owner_id: string
-          processing_completed_at: string | null
-          processing_started_at: string | null
-          product_id: string | null
-          raw_ad_id: string
-          result: Json | null
-          source_ad_id: string
+          slug: string | null
           status: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          ad_id?: string | null
-          analysis_version?: string | null
-          attempts?: number
-          batch_id?: string | null
+          active_constitution_id?: string | null
           created_at?: string
+          current_task_id?: string | null
+          description_id?: string | null
           id?: string
-          last_error?: string | null
-          lease_expires_at?: string | null
-          match_score?: number | null
-          match_status?: string | null
-          max_attempts?: number
-          model?: string | null
-          next_attempt_at?: string
-          owner_id: string
-          processing_completed_at?: string | null
-          processing_started_at?: string | null
-          product_id?: string | null
-          raw_ad_id: string
-          result?: Json | null
-          source_ad_id: string
+          name: string
+          owner_id?: string
+          slug?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
-          ad_id?: string | null
-          analysis_version?: string | null
-          attempts?: number
-          batch_id?: string | null
+          active_constitution_id?: string | null
           created_at?: string
+          current_task_id?: string | null
+          description_id?: string | null
           id?: string
-          last_error?: string | null
-          lease_expires_at?: string | null
-          match_score?: number | null
-          match_status?: string | null
-          max_attempts?: number
-          model?: string | null
-          next_attempt_at?: string
-          owner_id?: string
-          processing_completed_at?: string | null
-          processing_started_at?: string | null
-          product_id?: string | null
-          raw_ad_id?: string
-          result?: Json | null
-          source_ad_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "raw_ad_analyses_ad_id_fkey"
-            columns: ["ad_id"]
-            isOneToOne: false
-            referencedRelation: "ads"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "raw_ad_analyses_ad_id_fkey"
-            columns: ["ad_id"]
-            isOneToOne: false
-            referencedRelation: "ads_with_duration"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "raw_ad_analyses_product_id_fkey"
-            columns: ["product_id"]
-            isOneToOne: false
-            referencedRelation: "products"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "raw_ad_analyses_raw_ad_id_fkey"
-            columns: ["raw_ad_id"]
-            isOneToOne: false
-            referencedRelation: "competitor_raw_ads"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      raw_ad_analysis_control: {
-        Row: {
-          owner_id: string
-          run_started_at: string | null
-          search_ids: string[]
-          state: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          owner_id: string
-          run_started_at?: string | null
-          search_ids?: string[]
-          state?: string
-          updated_at?: string
-        }
-        Update: {
-          owner_id?: string
-          run_started_at?: string | null
-          search_ids?: string[]
-          state?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      scheduler_heartbeats: {
-        Row: {
-          last_called_at: string | null
-          last_error: string | null
-          last_ok_at: string | null
-          last_status: string | null
-          name: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          last_called_at?: string | null
-          last_error?: string | null
-          last_ok_at?: string | null
-          last_status?: string | null
-          name: string
-          updated_at?: string
-        }
-        Update: {
-          last_called_at?: string | null
-          last_error?: string | null
-          last_ok_at?: string | null
-          last_status?: string | null
           name?: string
+          owner_id?: string
+          slug?: string | null
+          status?: string
           updated_at?: string
         }
         Relationships: []
       }
-      support_code_redemptions: {
+      resume_packages: {
         Row: {
-          code_id: string
+          completed: string | null
           created_at: string
-          discount_percent: number
-          id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          code_id: string
-          created_at?: string
-          discount_percent: number
-          id?: string
-          user_id: string
-        }
-        Update: {
-          code_id?: string
-          created_at?: string
-          discount_percent?: number
-          id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "support_code_redemptions_code_id_fkey"
-            columns: ["code_id"]
-            isOneToOne: false
-            referencedRelation: "support_codes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      support_codes: {
-        Row: {
-          code: string
-          created_at: string
-          created_by: string | null
-          discount_percent: number
-          expires_at: string | null
+          current_state: string | null
+          cycle_id: string | null
           id: string
           is_active: boolean
-          max_uses: number | null
-          note: string | null
-          times_used: number
+          last_checkpoint_id: string | null
+          last_known_good_state: string | null
+          next_action: string
+          position_id: string | null
+          project_id: string
+          relevant_apis: string[]
+          relevant_decisions: string[]
+          relevant_files: string[]
+          relevant_rules: string[]
+          relevant_tables: string[]
+          remaining: string | null
+          resume_reason: Database["public"]["Enums"]["resume_reason"] | null
+          task_id: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          code: string
+          completed?: string | null
           created_at?: string
-          created_by?: string | null
-          discount_percent?: number
-          expires_at?: string | null
+          current_state?: string | null
+          cycle_id?: string | null
           id?: string
           is_active?: boolean
-          max_uses?: number | null
-          note?: string | null
-          times_used?: number
+          last_checkpoint_id?: string | null
+          last_known_good_state?: string | null
+          next_action: string
+          position_id?: string | null
+          project_id: string
+          relevant_apis?: string[]
+          relevant_decisions?: string[]
+          relevant_files?: string[]
+          relevant_rules?: string[]
+          relevant_tables?: string[]
+          remaining?: string | null
+          resume_reason?: Database["public"]["Enums"]["resume_reason"] | null
+          task_id: string
           updated_at?: string
         }
         Update: {
-          code?: string
+          completed?: string | null
           created_at?: string
-          created_by?: string | null
-          discount_percent?: number
-          expires_at?: string | null
+          current_state?: string | null
+          cycle_id?: string | null
           id?: string
           is_active?: boolean
-          max_uses?: number | null
-          note?: string | null
-          times_used?: number
+          last_checkpoint_id?: string | null
+          last_known_good_state?: string | null
+          next_action?: string
+          position_id?: string | null
+          project_id?: string
+          relevant_apis?: string[]
+          relevant_decisions?: string[]
+          relevant_files?: string[]
+          relevant_rules?: string[]
+          relevant_tables?: string[]
+          remaining?: string | null
+          resume_reason?: Database["public"]["Enums"]["resume_reason"] | null
+          task_id?: string
           updated_at?: string
         }
         Relationships: []
       }
-      user_ai_accounts: {
+      shipping_rates: {
         Row: {
-          balance_egp: number
+          agent_id: string
+          amount: number
           created_at: string
-          held_egp: number
-          support_discount_percent: number
-          trial_tokens_remaining: number
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          balance_egp?: number
-          created_at?: string
-          held_egp?: number
-          support_discount_percent?: number
-          trial_tokens_remaining?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          balance_egp?: number
-          created_at?: string
-          held_egp?: number
-          support_discount_percent?: number
-          trial_tokens_remaining?: number
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      user_metric_settings: {
-        Row: {
-          created_at: string
-          enabled: boolean
           id: string
-          maximum_value: number | null
-          metric_id: string
-          minimum_value: number | null
-          owner_id: string
-          scoring_method: string
-          target_value: number | null
-          updated_at: string
-          weight: number
+          user_id: string
+          valid_from: string
+          valid_to: string | null
+          zone_id: string
         }
         ComputedFields: never
         Insert: {
+          agent_id: string
+          amount: number
           created_at?: string
-          enabled?: boolean
           id?: string
-          maximum_value?: number | null
-          metric_id: string
-          minimum_value?: number | null
-          owner_id?: string
-          scoring_method?: string
-          target_value?: number | null
-          updated_at?: string
-          weight?: number
+          user_id: string
+          valid_from?: string
+          valid_to?: string | null
+          zone_id: string
         }
         Update: {
+          agent_id?: string
+          amount?: number
           created_at?: string
-          enabled?: boolean
           id?: string
-          maximum_value?: number | null
-          metric_id?: string
-          minimum_value?: number | null
-          owner_id?: string
-          scoring_method?: string
-          target_value?: number | null
-          updated_at?: string
-          weight?: number
+          user_id?: string
+          valid_from?: string
+          valid_to?: string | null
+          zone_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "user_metric_settings_metric_id_fkey"
-            columns: ["metric_id"]
+            foreignKeyName: "shipping_rates_agent_id_fkey"
+            columns: ["agent_id"]
             isOneToOne: false
-            referencedRelation: "metrics"
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "shipping_rates_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shipping_rates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shipping_rates_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_zones"
             referencedColumns: ["id"]
           },
         ]
+      }
+      state_conflicts: {
+        Row: {
+          affected_artifact: string | null
+          created_at: string
+          description: string
+          execution_id: string | null
+          finding: string | null
+          id: string
+          inspected_scope: string | null
+          project_id: string
+          resolution: string | null
+          resolved_at: string | null
+          source_a: string | null
+          source_b: string | null
+          status: Database["public"]["Enums"]["conflict_status"]
+          task_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          affected_artifact?: string | null
+          created_at?: string
+          description: string
+          execution_id?: string | null
+          finding?: string | null
+          id?: string
+          inspected_scope?: string | null
+          project_id: string
+          resolution?: string | null
+          resolved_at?: string | null
+          source_a?: string | null
+          source_b?: string | null
+          status?: Database["public"]["Enums"]["conflict_status"]
+          task_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          affected_artifact?: string | null
+          created_at?: string
+          description?: string
+          execution_id?: string | null
+          finding?: string | null
+          id?: string
+          inspected_scope?: string | null
+          project_id?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          source_a?: string | null
+          source_b?: string | null
+          status?: Database["public"]["Enums"]["conflict_status"]
+          task_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      task_artifacts: {
+        Row: {
+          action: Database["public"]["Enums"]["artifact_action"]
+          artifact_id: string
+          created_at: string
+          cycle_id: string | null
+          id: string
+          project_id: string
+          purpose: string | null
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action?: Database["public"]["Enums"]["artifact_action"]
+          artifact_id: string
+          created_at?: string
+          cycle_id?: string | null
+          id?: string
+          project_id: string
+          purpose?: string | null
+          task_id: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["artifact_action"]
+          artifact_id?: string
+          created_at?: string
+          cycle_id?: string | null
+          id?: string
+          project_id?: string
+          purpose?: string | null
+          task_id?: string
+        }
+        Relationships: []
+      }
+      task_changes: {
+        Row: {
+          change_reason: string | null
+          changed_by: string | null
+          created_at: string
+          field_name: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          project_id: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string
+          field_name: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          project_id: string
+          task_id: string
+        }
+        Update: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string
+          field_name?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          project_id?: string
+          task_id?: string
+        }
+        Relationships: []
+      }
+      task_constitution_rules: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string
+          relevance_note: string | null
+          rule_id: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id: string
+          relevance_note?: string | null
+          rule_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string
+          relevance_note?: string | null
+          rule_id?: string
+          task_id?: string
+        }
+        Relationships: []
+      }
+      task_cycles: {
+        Row: {
+          closed_at: string | null
+          cycle_number: number
+          id: string
+          opened_at: string
+          outcome: string | null
+          project_id: string
+          reason: string | null
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          cycle_number?: number
+          id?: string
+          opened_at?: string
+          outcome?: string | null
+          project_id: string
+          reason?: string | null
+          task_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          cycle_number?: number
+          id?: string
+          opened_at?: string
+          outcome?: string | null
+          project_id?: string
+          reason?: string | null
+          task_id?: string
+        }
+        Relationships: []
+      }
+      task_dependencies: {
+        Row: {
+          created_at: string
+          dependency_type: string
+          depends_on_task_id: string
+          id: string
+          project_id: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dependency_type?: string
+          depends_on_task_id: string
+          id?: string
+          project_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          dependency_type?: string
+          depends_on_task_id?: string
+          id?: string
+          project_id?: string
+          task_id?: string
+        }
+        Relationships: []
+      }
+      task_executions: {
+        Row: {
+          created_at: string
+          cycle_id: string | null
+          ended_at: string | null
+          executor_name: string | null
+          executor_type: string
+          id: string
+          project_id: string
+          started_at: string
+          status: Database["public"]["Enums"]["execution_session_status"]
+          stop_reason: string | null
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cycle_id?: string | null
+          ended_at?: string | null
+          executor_name?: string | null
+          executor_type?: string
+          id?: string
+          project_id: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["execution_session_status"]
+          stop_reason?: string | null
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          cycle_id?: string | null
+          ended_at?: string | null
+          executor_name?: string | null
+          executor_type?: string
+          id?: string
+          project_id?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["execution_session_status"]
+          stop_reason?: string | null
+          task_id?: string
+        }
+        Relationships: []
+      }
+      task_relations: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          project_id: string
+          related_task_id: string
+          relation_type: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          project_id: string
+          related_task_id: string
+          relation_type?: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          project_id?: string
+          related_task_id?: string
+          relation_type?: string
+          task_id?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          cancelled_at: string | null
+          code: string | null
+          completed_at: string | null
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          execution_approach: string | null
+          execution_steps: NonNullable<Json>
+          goal: string | null
+          id: string
+          keywords: string[]
+          last_executor: string | null
+          last_known_good_state: string | null
+          next_action: string | null
+          notes: string | null
+          parent_task_id: string | null
+          phase_id: string | null
+          priority: number
+          project_id: string
+          reason: string | null
+          required_relations: string | null
+          required_tools: string[]
+          risks: string | null
+          scope: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          success_criteria: string | null
+          testing_method: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          code?: string | null
+          completed_at?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          execution_approach?: string | null
+          execution_steps?: NonNullable<Json>
+          goal?: string | null
+          id?: string
+          keywords?: string[]
+          last_executor?: string | null
+          last_known_good_state?: string | null
+          next_action?: string | null
+          notes?: string | null
+          parent_task_id?: string | null
+          phase_id?: string | null
+          priority?: number
+          project_id: string
+          reason?: string | null
+          required_relations?: string | null
+          required_tools?: string[]
+          risks?: string | null
+          scope?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          success_criteria?: string | null
+          testing_method?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          code?: string | null
+          completed_at?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          execution_approach?: string | null
+          execution_steps?: NonNullable<Json>
+          goal?: string | null
+          id?: string
+          keywords?: string[]
+          last_executor?: string | null
+          last_known_good_state?: string | null
+          next_action?: string | null
+          notes?: string | null
+          parent_task_id?: string | null
+          phase_id?: string | null
+          priority?: number
+          project_id?: string
+          reason?: string | null
+          required_relations?: string | null
+          required_tools?: string[]
+          risks?: string | null
+          scope?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["task_status"]
+          success_criteria?: string | null
+          testing_method?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -3835,85 +4974,164 @@ export type Database = {
         }
         Relationships: []
       }
-      wallet_ledger: {
+      user_settings: {
         Row: {
-          amount_egp: number
-          balance_after_egp: number
           created_at: string
-          created_by: string | null
-          id: string
-          kind: string
-          note: string | null
-          owner_id: string
-          ref_id: string | null
-          ref_type: string | null
+          opening_balance: number
+          updated_at: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          amount_egp: number
-          balance_after_egp: number
           created_at?: string
-          created_by?: string | null
-          id?: string
-          kind: string
-          note?: string | null
-          owner_id: string
-          ref_id?: string | null
-          ref_type?: string | null
+          opening_balance?: number
+          updated_at?: string
+          user_id: string
         }
         Update: {
-          amount_egp?: number
-          balance_after_egp?: number
           created_at?: string
-          created_by?: string | null
-          id?: string
-          kind?: string
-          note?: string | null
-          owner_id?: string
-          ref_id?: string | null
-          ref_type?: string | null
+          opening_balance?: number
+          updated_at?: string
+          user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
-      ads_with_duration: {
+      agent_balances: {
         Row: {
-          active_days: number | null
-          canonical_product_name: string | null
-          competitor_id: string | null
-          computed_on_utc: string | null
-          created_at: string | null
-          creation_date: string | null
-          duration_days: number | null
-          end_date: string | null
-          id: string | null
-          image_url: string | null
-          inactive_days: number | null
-          last_seen_at: string | null
-          owner_id: string | null
-          product_code: string | null
-          product_description: string | null
-          product_id: string | null
-          product_name: string | null
-          source_ad_id: string | null
-          source_platform: string | null
-          source_url: string | null
-          status: string | null
-          updated_at: string | null
-          video_url: string | null
+          agent_id: string | null
+          balance: number | null
+          user_id: string | null
         }
         ComputedFields: never
         Relationships: [
           {
-            foreignKeyName: "ads_competitor_id_fkey"
-            columns: ["competitor_id"]
+            foreignKeyName: "agents_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "competitors"
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_custody_by_order: {
+        Row: {
+          agent_id: string | null
+          order_id: string | null
+          product_id: string | null
+          qty: number | null
+          user_id: string | null
+          value: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "ads_product_id_fkey"
+            foreignKeyName: "inventory_effects_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_agent_custody: {
+        Row: {
+          agent_id: string | null
+          product_id: string | null
+          product_name: string | null
+          qty: number | null
+          unit: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
@@ -3921,238 +5139,581 @@ export type Database = {
           },
         ]
       }
+      inventory_effect_classified: {
+        Row: {
+          agent_id: string | null
+          category: string | null
+          id: string | null
+          location: Database["public"]["Enums"]["inv_location"] | null
+          occurred_at: string | null
+          product_id: string | null
+          quantity_delta: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_effects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_product_summary: {
+        Row: {
+          adjustment_qty: number | null
+          custody_qty: number | null
+          damaged_qty: number | null
+          in_qty: number | null
+          is_active: boolean | null
+          legacy_in_qty: number | null
+          legacy_out_qty: number | null
+          name: string | null
+          opening_stock: number | null
+          out_qty: number | null
+          product_id: string | null
+          returned_qty: number | null
+          total_qty: number | null
+          unit: string | null
+          user_id: string | null
+          warehouse_qty: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "products_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_financials: {
+        Row: {
+          agent_id: string | null
+          delivered_gross: number | null
+          legacy_effect: number | null
+          net_operations: number | null
+          net_total: number | null
+          open_net: number | null
+          order_id: string | null
+          returns_effect: number | null
+          sender_shipping: number | null
+          shipping: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "orders_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "orders_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_item_progress: {
+        Row: {
+          delivered_qty: number | null
+          order_id: string | null
+          order_item_id: string | null
+          product_id: string | null
+          quantity: number | null
+          received_qty: number | null
+          returned_custody_qty: number | null
+          returned_delivered_qty: number | null
+          total_price: number | null
+          unit_cost: number | null
+          unit_price: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          delivered_qty?: never
+          order_id?: string | null
+          order_item_id?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          received_qty?: never
+          returned_custody_qty?: never
+          returned_delivered_qty?: never
+          total_price?: number | null
+          unit_cost?: number | null
+          unit_price?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          delivered_qty?: never
+          order_id?: string | null
+          order_item_id?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          received_qty?: never
+          returned_custody_qty?: never
+          returned_delivered_qty?: never
+          total_price?: number | null
+          unit_cost?: number | null
+          unit_price?: number | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_stock_value: {
+        Row: {
+          custody_qty: number | null
+          is_negative: boolean | null
+          name: string | null
+          negative_deviation_value: number | null
+          product_id: string | null
+          purchase_price: number | null
+          stock_value: number | null
+          total_qty: number | null
+          user_id: string | null
+          warehouse_qty: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "products_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shipping_costs: {
+        Row: {
+          agent_id: string | null
+          id: string | null
+          normal_shipping: number | null
+          occurred_at: string | null
+          order_id: string | null
+          sender_shipping: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id?: string | null
+          id?: string | null
+          normal_shipping?: never
+          occurred_at?: string | null
+          order_id?: string | null
+          sender_shipping?: never
+          user_id?: string | null
+        }
+        Update: {
+          agent_id?: string | null
+          id?: string | null
+          normal_shipping?: never
+          occurred_at?: string | null
+          order_id?: string | null
+          sender_shipping?: never
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_ledger_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agent_balances"
+            referencedColumns: ["agent_id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
-      acquire_pcrawl_run: {
-        Args: { _owner_id: string; _scope: string; _trigger_type: string }
+      can_edit_dev_prompt: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      cancel_operation: {
+        Args: { p_operation_id: string; p_reason?: string; p_user_id?: string }
         Returns: string
       }
-      acquire_worker_lease: { Args: { _seconds: number }; Returns: boolean }
-      ad_set_product: {
-        Args: { _ad_id: string; _mode: string; _product_id?: string }
+      cancel_operation_cascade: {
+        Args: { p_operation_id: string; p_reason?: string; p_user_id?: string }
         Returns: string
       }
-      agent_close_developer_task: {
-        Args: {
-          _report: string
-          _summary: string
-          _task_number: number
-          _test_result: string
-        }
-        Returns: undefined
-      }
-      apply_pb_split: {
-        Args: { _owner_id: string; _parts: Json; _review_id: string }
-        Returns: Json
-      }
-      approve_payment_request: {
-        Args: { _request_id: string }
-        Returns: undefined
-      }
-      arm_competitor_collect_backstop: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      arm_internal_scan_backstop: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      call_app: { Args: { _path: string }; Returns: number }
-      call_app_at: { Args: { _base: string; _path: string }; Returns: number }
-      claim_competitor_jobs: {
-        Args: { _lease_seconds?: number; _limit: number }
+      claim_modrator_outbox_events: {
+        Args: { p_limit?: number; p_user_id?: string }
         Returns: {
-          ads_changed: number
-          ads_duplicate: number
-          ads_found: number
-          ads_new: number
           attempts: number
-          batch: number
-          competitor_id: string
-          created_at: string
-          cursor: string | null
-          debug: Json | null
-          error: string | null
-          error_type: string | null
-          finished_at: string | null
-          has_more: boolean
-          heartbeat_at: string | null
+          claim_token: string
+          event_type: string
           id: string
-          lease_expires_at: string | null
-          max_attempts: number
-          next_attempt_at: string
-          owner_id: string
-          path: string
-          run_id: string
-          started_at: string | null
+          idempotency_key: string
+          payload: Json
           status: string
-          updated_at: string
-          url: string
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "competitor_collection_jobs"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      claim_internal_scan_job: {
-        Args: { _lease_seconds?: number }
-        Returns: {
-          accepted: number
-          approved: number
-          fail_streak: number
-          failed: number
-          finished_at: string | null
-          last_error: string | null
-          lease_until: string | null
-          owner_id: string
-          processed: number
-          rejected: number
-          remaining: number
-          started_at: string
-          status: string
-          total_start: number
-          updated_at: string
-          wake_base: string | null
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "internal_scan_jobs"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      claim_legacy_records: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          claimed_ads: number
-          claimed_competitors: number
+          user_id: string
         }[]
       }
-      claim_legacy_records_for: {
-        Args: { _uid: string }
-        Returns: {
-          claimed_ads: number
-          claimed_competitors: number
-        }[]
-      }
-      claim_raw_ad_analyses: {
-        Args: { _lease_seconds?: number; _limit: number }
-        Returns: {
-          ad_id: string | null
-          analysis_version: string | null
-          attempts: number
-          batch_id: string | null
-          created_at: string
-          id: string
-          last_error: string | null
-          lease_expires_at: string | null
-          match_score: number | null
-          match_status: string | null
-          max_attempts: number
-          model: string | null
-          next_attempt_at: string
-          owner_id: string
-          processing_completed_at: string | null
-          processing_started_at: string | null
-          product_id: string | null
-          raw_ad_id: string
-          result: Json | null
-          source_ad_id: string
-          status: string
-          updated_at: string
-        }[]
-        SetofOptions: {
-          from: "*"
-          to: "raw_ad_analyses"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
-      clear_demo_data: { Args: Record<PropertyKey, never>; Returns: undefined }
-      competitor_collect_backstop: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      consume_trial_tokens: {
-        Args: { _owner_id: string; _tokens: number }
-        Returns: number
-      }
-      credit_wallet: {
+      create_money_in: {
         Args: {
-          _amount: number
-          _created_by?: string
-          _kind: string
-          _note?: string
-          _owner_id: string
-          _ref_id?: string
-          _ref_type?: string
+          p_amount: number
+          p_beneficiary_id?: string
+          p_category: string
+          p_context?: Database["public"]["Enums"]["tx_context"]
+          p_notes: string
         }
-        Returns: number
-      }
-      enqueue_raw_ad_analyses: { Args: { _limit?: number }; Returns: number }
-      get_ads_filter_options: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      get_ads_page: {
-        Args: {
-          _competitor_id?: string
-          _limit?: number
-          _offset?: number
-          _pb?: string
-          _product_key?: string
-          _rules?: Json
-          _search?: string
-          _status?: string
-        }
-        Returns: Json
-      }
-      get_competitors_page: {
-        Args: {
-          _ai_ids?: string[]
-          _include_inactive?: boolean
-          _limit?: number
-          _offset?: number
-          _pb?: string
-          _product?: string
-          _product_key?: string
-          _rules?: Json
-          _search?: string
-          _sort?: string
-        }
-        Returns: Json
-      }
-      get_dashboard_summary: { Args: Record<PropertyKey, never>; Returns: Json }
-      get_discovery_cron_token: {
-        Args: Record<PropertyKey, never>
         Returns: string
       }
-      get_pb_statements_page: {
+      create_operation: {
         Args: {
-          _kind?: string
-          _limit?: number
-          _page?: number
-          _search?: string
-          _sort?: string
+          p_beneficiary_id?: string
+          p_context?: Database["public"]["Enums"]["tx_context"]
+          p_items?: Json
+          p_notes?: string
+          p_occurred_at?: string
+          p_paid_amount?: number
+          p_parent_operation_id?: string
+          p_reference?: string
+          p_total_amount?: number
+          p_type: Database["public"]["Enums"]["operation_type"]
+          p_user_id?: string
         }
-        Returns: Json
+        Returns: string
       }
-      get_products_page: {
+      create_purchase_return: {
         Args: {
-          _ai_ids?: string[]
-          _limit?: number
-          _page?: number
-          _rules?: Json
-          _search?: string
+          p_items?: Json
+          p_notes?: string
+          p_occurred_at?: string
+          p_parent_operation_id: string
+          p_reference?: string
+          p_user_id?: string
         }
+        Returns: string
+      }
+      create_sale_return: {
+        Args: {
+          p_items?: Json
+          p_notes?: string
+          p_occurred_at?: string
+          p_parent_operation_id: string
+          p_reference?: string
+          p_shipping_commission?: number
+          p_user_id?: string
+        }
+        Returns: string
+      }
+      dafter_agent_adjustment: {
+        Args: {
+          p_agent_id: string
+          p_amount: number
+          p_idempotency_key: string
+          p_kind: Database["public"]["Enums"]["agent_adjustment_kind"]
+          p_notes?: string
+          p_order_id?: string
+          p_reason: string
+        }
+        Returns: string
+      }
+      dafter_agent_payment: {
+        Args: {
+          p_agent_id: string
+          p_amount: number
+          p_direction: Database["public"]["Enums"]["agent_payment_direction"]
+          p_idempotency_key: string
+          p_notes?: string
+          p_order_id?: string
+        }
+        Returns: string
+      }
+      dafter_closing_detail: { Args: { p_closing_id: string }; Returns: Json }
+      dafter_closing_preview: {
+        Args: { p_agent_id: string; p_order_ids: string[] }
         Returns: Json
       }
-      get_unscreened_internal_ads: {
-        Args: { _limit: number; _owner_id: string }
-        Returns: Json
+      dafter_create_closing: {
+        Args: {
+          p_agent_id: string
+          p_idempotency_key: string
+          p_notes?: string
+          p_order_ids: string[]
+          p_settled_amount: number
+        }
+        Returns: string
       }
+      dafter_create_order:
+        | {
+            Args: {
+              p_address?: string
+              p_beneficiary_id: string
+              p_customer_name?: string
+              p_customer_phone?: string
+              p_idempotency_key: string
+              p_items: Json
+              p_notes?: string
+              p_zone_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_address: string
+              p_alternate_phone: string
+              p_beneficiary_id: string
+              p_city: string
+              p_customer_name: string
+              p_customer_phone: string
+              p_idempotency_key: string
+              p_items: Json
+              p_landmark: string
+              p_merchant_id: string
+              p_notes: string
+              p_shipping_cost: number
+              p_zone_id: string
+            }
+            Returns: string
+          }
+      dafter_create_receipt: {
+        Args: {
+          p_agent_id: string
+          p_idempotency_key: string
+          p_notes?: string
+          p_order_ids: string[]
+          p_paid_amount: number
+        }
+        Returns: string
+      }
+      dafter_create_return: {
+        Args: {
+          p_agent_shipping_share?: number
+          p_idempotency_key: string
+          p_items: Json
+          p_notes?: string
+          p_order_id: string
+          p_receipt_status: string
+          p_return_shipping?: number
+          p_return_value?: number
+          p_source: Database["public"]["Enums"]["return_source"]
+        }
+        Returns: string
+      }
+      dafter_entry_active: { Args: { p_id: string }; Returns: boolean }
+      dafter_order_action: {
+        Args: {
+          p_action: string
+          p_agent_id?: string
+          p_order_id: string
+          p_postponed_until?: string
+        }
+        Returns: undefined
+      }
+      dafter_post_delivery_ledger: {
+        Args: { p_delivery_id: string }
+        Returns: string
+      }
+      dafter_post_return_effects: {
+        Args: { p_now: string; p_return_id: string }
+        Returns: undefined
+      }
+      dafter_post_return_ledger: {
+        Args: { p_now: string; p_return_id: string }
+        Returns: undefined
+      }
+      dafter_receive_return: {
+        Args: { p_idempotency_key: string; p_return_id: string }
+        Returns: string
+      }
+      dafter_recompute_settlement: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
+      dafter_record_custody_return: {
+        Args: {
+          p_agent_shipping_share?: number
+          p_delivery_items: Json
+          p_delivery_key: string
+          p_notes?: string
+          p_order_id: string
+          p_receipt_status: string
+          p_return_items: Json
+          p_return_key: string
+          p_return_shipping?: number
+          p_return_value?: number
+        }
+        Returns: string
+      }
+      dafter_record_delivery: {
+        Args: {
+          p_idempotency_key: string
+          p_items: Json
+          p_notes?: string
+          p_order_id: string
+        }
+        Returns: string
+      }
+      dafter_refresh_order: { Args: { p_order_id: string }; Returns: undefined }
+      dafter_register_import_batch: {
+        Args: {
+          p_failures?: Json
+          p_order_ids: string[]
+          p_source_name: string
+          p_total?: number
+        }
+        Returns: string
+      }
+      dafter_reverse_closing: {
+        Args: { p_closing_id: string; p_reason: string }
+        Returns: undefined
+      }
+      dafter_reverse_ledger_entry: {
+        Args: { p_entry_id: string; p_reason: string }
+        Returns: string
+      }
+      dafter_set_return_state: {
+        Args: { p_order_id: string; p_reason?: string; p_state: string }
+        Returns: undefined
+      }
+      dafter_set_sender_shipping: {
+        Args: {
+          p_amount: number
+          p_idempotency_key: string
+          p_notes?: string
+          p_order_id: string
+        }
+        Returns: string
+      }
+      dafter_set_shipping_rate: {
+        Args: { p_agent_id: string; p_amount: number; p_zone_id: string }
+        Returns: string
+      }
+      dafter_void_return: {
+        Args: { p_reason: string; p_return_id: string }
+        Returns: undefined
+      }
+      dafter_void_return_internal: {
+        Args: { p_reason: string; p_return_id: string; p_user: string }
+        Returns: undefined
+      }
+      get_oauth_vault_secrets: { Args: { p_names: string[] }; Returns: Json }
+      get_resume_message: { Args: { _project_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -4160,102 +5721,145 @@ export type Database = {
         }
         Returns: boolean
       }
-      heartbeat_competitor_job: {
-        Args: { _job_id: string; _lease_seconds?: number }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      oauth_rotate_server_refresh_token: {
+        Args: {
+          p_client_row_id: string
+          p_new_access_token_hash: string
+          p_new_refresh_token_hash: string
+          p_old_refresh_token_hash: string
+        }
+        Returns: {
+          client_row_id: string
+          scopes: string[]
+          status: string
+          token_family_id: string
+          user_id: string
+        }[]
+      }
+      owns_project: { Args: { _project_id: string }; Returns: boolean }
+      register_dafter_modrator_installation: {
+        Args: {
+          p_client_id: string
+          p_installation_id: string
+          p_user_id: string
+        }
         Returns: boolean
-      }
-      hold_ai_balance: {
-        Args: { _amount: number; _owner_id: string }
-        Returns: string
-      }
-      internal_scan_backstop: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      kashaf_ad_product_key: {
-        Args: {
-          _canonical: string
-          _product_code: string
-          _product_id: string
-          _product_name: string
-        }
-        Returns: string
-      }
-      kashaf_js_trim: { Args: { _s: string }; Returns: string }
-      kashaf_product_code: { Args: { _name: string }; Returns: string }
-      kashaf_product_key: { Args: { _name: string }; Returns: string }
-      kashaf_utf16_len: { Args: { _s: string }; Returns: number }
-      lifecycle_purge: { Args: Record<PropertyKey, never>; Returns: Json }
-      merge_pb_statements: {
-        Args: { _canonical: string; _duplicates: string[]; _owner_id: string }
-        Returns: number
-      }
-      merge_products: {
-        Args: {
-          _alias_key: string
-          _owner_id: string
-          _source: string
-          _target: string
-        }
-        Returns: Json
-      }
-      pb_item_add: {
-        Args: { _ad_id?: string; _statement_id: string; _text: string }
-        Returns: string
-      }
-      pb_item_detach: { Args: { _item_id: string }; Returns: undefined }
-      pb_item_update: {
-        Args: { _item_id: string; _text: string }
-        Returns: undefined
-      }
-      pb_merge_manual: {
-        Args: { _ids: string[]; _text: string }
-        Returns: string
-      }
-      pb_normalize_key_v1: { Args: { _s: string }; Returns: string }
-      pb_normalize_v1: { Args: { _s: string }; Returns: string }
-      pb_split_manual: {
-        Args: { _parts: Json; _source_id: string }
-        Returns: string[]
-      }
-      pb_unique_key: {
-        Args: { _kind: string; _owner: string; _text: string }
-        Returns: string
-      }
-      product_problem_link: {
-        Args: { _product_id: string; _statement_ids: string[] }
-        Returns: number
-      }
-      product_problem_unlink: {
-        Args: { _product_id: string; _statement_id: string }
-        Returns: undefined
-      }
-      redeem_support_code: {
-        Args: { _code: string; _user_id: string }
-        Returns: number
-      }
-      refresh_competitor_run: { Args: { _run_id: string }; Returns: string }
-      reject_payment_request: {
-        Args: { _note?: string; _request_id: string }
-        Returns: undefined
-      }
-      release_ai_hold: { Args: { _hold_id: string }; Returns: undefined }
-      release_stale_ai_holds: { Args: { _owner_id?: string }; Returns: number }
-      release_worker_lease: { Args: { _result: string }; Returns: undefined }
-      seed_demo_data: { Args: { _uid: string }; Returns: undefined }
-      settle_ai_hold: {
-        Args: { _actual: number; _hold_id: string; _usage_id?: string }
-        Returns: number
-      }
-      vault_get_secret: { Args: { _name: string }; Returns: string }
-      vault_has_secret: { Args: { _name: string }; Returns: boolean }
-      vault_set_secret: {
-        Args: { _name: string; _value: string }
-        Returns: undefined
       }
     }
     Enums: {
-      app_role: "user" | "admin" | "developer"
+      agent_adjustment_kind:
+        | "discount"
+        | "penalty"
+        | "adjustment"
+        | "settlement"
+      agent_kind: "individual" | "company"
+      agent_ledger_type:
+        | "receipt_value"
+        | "receipt_shipping"
+        | "return_value"
+        | "return_shipping"
+        | "payment_in"
+        | "payment_out"
+        | "discount"
+        | "penalty"
+        | "adjustment"
+        | "settlement"
+        | "delivery_net"
+        | "sender_shipping"
+      agent_payment_direction: "from_agent" | "to_agent"
+      app_role: "admin" | "admin_staff" | "user" | "user_staff"
+      artifact_action:
+        | "created"
+        | "modified"
+        | "deleted"
+        | "inspected"
+        | "verified"
+      artifact_kind:
+        | "file"
+        | "table"
+        | "api"
+        | "component"
+        | "other"
+        | "integration"
+      beneficiary_kind:
+        | "supplier"
+        | "shipping_company"
+        | "shipping_agent"
+        | "employee"
+        | "other"
+        | "customer"
+      conflict_status: "open" | "investigating" | "resolved" | "dismissed"
+      decision_status: "active" | "superseded" | "reverted"
+      dev_change_source:
+        | "TASK"
+        | "DIRECT_REQUEST"
+        | "DEVELOPER_INITIATED"
+        | "VIBE_CODING_INITIATED"
+      dev_task_status: "OPEN" | "COMPLETED_CLOSED"
+      dev_task_type: "BUG" | "DEVELOPMENT"
+      execution_session_status: "running" | "paused" | "completed" | "aborted"
+      inv_location: "warehouse" | "agent_custody"
+      inventory_direction: "in" | "out" | "adjustment"
+      movement_domain: "goods" | "money"
+      operation_audit_action: "created" | "updated" | "cancelled" | "reversed"
+      operation_status: "active" | "cancelled" | "reversal"
+      operation_type:
+        | "sale"
+        | "purchase"
+        | "sale_return"
+        | "purchase_return"
+        | "customer_payment"
+        | "supplier_payment"
+        | "expense"
+        | "other_income"
+        | "stock_adjustment"
+        | "damage"
+        | "opening_balance"
+        | "money_in"
+      order_settlement_status: "not_due" | "due" | "closed" | "held"
+      order_status:
+        | "new"
+        | "postponed"
+        | "assigned"
+        | "received"
+        | "partially_delivered"
+        | "delivered"
+        | "returned_partial"
+        | "returned_full"
+        | "cancelled"
+      party_effect_kind:
+        | "customer_receivable"
+        | "supplier_payable"
+        | "advance_receivable"
+      payment_type: "cash" | "credit" | "partial"
+      resume_reason:
+        | "NEW_TASK"
+        | "OPEN_TASK"
+        | "REOPENED_TASK"
+        | "BLOCKED_TASK"
+        | "RESUME_AFTER_SESSION_END"
+        | "RESUME_AFTER_RESOURCE_EXHAUSTION"
+      return_source: "custody" | "delivered"
+      rule_category:
+        | "red_line"
+        | "warning"
+        | "recommendation"
+        | "execution_rule"
+        | "verification_rule"
+      rule_severity_level: "critical" | "high" | "normal"
+      rule_status: "active" | "disabled" | "archived"
+      task_status:
+        | "pending"
+        | "in_progress"
+        | "completed"
+        | "reopened"
+        | "cancelled"
+        | "soft_deleted"
+        | "blocked"
+        | "verify"
+      tx_context: "personal" | "business"
+      tx_direction: "in" | "out"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4383,7 +5987,130 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["user", "admin", "developer"],
+      agent_adjustment_kind: [
+        "discount",
+        "penalty",
+        "adjustment",
+        "settlement",
+      ],
+      agent_kind: ["individual", "company"],
+      agent_ledger_type: [
+        "receipt_value",
+        "receipt_shipping",
+        "return_value",
+        "return_shipping",
+        "payment_in",
+        "payment_out",
+        "discount",
+        "penalty",
+        "adjustment",
+        "settlement",
+        "delivery_net",
+        "sender_shipping",
+      ],
+      agent_payment_direction: ["from_agent", "to_agent"],
+      app_role: ["admin", "admin_staff", "user", "user_staff"],
+      artifact_action: [
+        "created",
+        "modified",
+        "deleted",
+        "inspected",
+        "verified",
+      ],
+      artifact_kind: [
+        "file",
+        "table",
+        "api",
+        "component",
+        "other",
+        "integration",
+      ],
+      beneficiary_kind: [
+        "supplier",
+        "shipping_company",
+        "shipping_agent",
+        "employee",
+        "other",
+        "customer",
+      ],
+      conflict_status: ["open", "investigating", "resolved", "dismissed"],
+      decision_status: ["active", "superseded", "reverted"],
+      dev_change_source: [
+        "TASK",
+        "DIRECT_REQUEST",
+        "DEVELOPER_INITIATED",
+        "VIBE_CODING_INITIATED",
+      ],
+      dev_task_status: ["OPEN", "COMPLETED_CLOSED"],
+      dev_task_type: ["BUG", "DEVELOPMENT"],
+      execution_session_status: ["running", "paused", "completed", "aborted"],
+      inv_location: ["warehouse", "agent_custody"],
+      inventory_direction: ["in", "out", "adjustment"],
+      movement_domain: ["goods", "money"],
+      operation_audit_action: ["created", "updated", "cancelled", "reversed"],
+      operation_status: ["active", "cancelled", "reversal"],
+      operation_type: [
+        "sale",
+        "purchase",
+        "sale_return",
+        "purchase_return",
+        "customer_payment",
+        "supplier_payment",
+        "expense",
+        "other_income",
+        "stock_adjustment",
+        "damage",
+        "opening_balance",
+        "money_in",
+      ],
+      order_settlement_status: ["not_due", "due", "closed", "held"],
+      order_status: [
+        "new",
+        "postponed",
+        "assigned",
+        "received",
+        "partially_delivered",
+        "delivered",
+        "returned_partial",
+        "returned_full",
+        "cancelled",
+      ],
+      party_effect_kind: [
+        "customer_receivable",
+        "supplier_payable",
+        "advance_receivable",
+      ],
+      payment_type: ["cash", "credit", "partial"],
+      resume_reason: [
+        "NEW_TASK",
+        "OPEN_TASK",
+        "REOPENED_TASK",
+        "BLOCKED_TASK",
+        "RESUME_AFTER_SESSION_END",
+        "RESUME_AFTER_RESOURCE_EXHAUSTION",
+      ],
+      return_source: ["custody", "delivered"],
+      rule_category: [
+        "red_line",
+        "warning",
+        "recommendation",
+        "execution_rule",
+        "verification_rule",
+      ],
+      rule_severity_level: ["critical", "high", "normal"],
+      rule_status: ["active", "disabled", "archived"],
+      task_status: [
+        "pending",
+        "in_progress",
+        "completed",
+        "reopened",
+        "cancelled",
+        "soft_deleted",
+        "blocked",
+        "verify",
+      ],
+      tx_context: ["personal", "business"],
+      tx_direction: ["in", "out"],
     },
   },
 } as const
