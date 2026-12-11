@@ -21,3 +21,5 @@
 - Public Supabase URL/publishable key live in src/lib/public-config.ts as fallbacks (vite.config for VITE_*, src/server.ts for server env); never put secret keys there. Why: self-hosted deploys (Vercel) must work with zero dashboard setup.
 - vite.config sets nitro preset "vercel" only when VERCEL env is present; Lovable builds stay cloudflare-module. Why: one codebase deploys to both hosts.
 - Auth gate must never call signOut for a missing session (SIGNED_OUT → router.invalidate → beforeLoad loop froze the page); only for server-rejected 401/403 tokens.
+
+- Define transfer reference note fields centrally with stable persistence keys independent of Arabic labels; this keeps all four fields consistent and preserves saved notes when labels change.

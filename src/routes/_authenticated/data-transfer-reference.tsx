@@ -19,6 +19,7 @@ import {
   NON_MATCHING_ITEMS,
   OUR_ITEMS,
   READINESS_OPTIONS,
+  REFERENCE_FIELDS,
   type ReadinessStatus,
 } from "@/lib/data-transfer-reference-structure";
 import {
@@ -30,7 +31,7 @@ type ReferenceEntry = {
   section_id: string;
   item_index: number;
   item_title: string;
-  side: "ours" | "other" | "external" | "readiness";
+  side: (typeof REFERENCE_FIELDS)[number]["side"] | "readiness";
   content: string;
 };
 
@@ -58,6 +59,10 @@ export const Route = createFileRoute("/_authenticated/data-transfer-reference")(
     meta: [
       { title: "مرجعية نقل البيانات | دفتر" },
       { name: "description", content: "مرجع إداري لعناصر معمارية نقل البيانات والتكامل." },
+      { property: "og:title", content: "مرجعية نقل البيانات | دفتر" },
+      { property: "og:description", content: "حالات التطبيقين ومتطلبات التكامل وجاهزية تبادل البيانات." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DataTransferReferencePage,
@@ -230,8 +235,8 @@ function DataTransferReferencePage() {
         <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
           <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
           <span>
-            الأقسام: 4 · العناصر: {itemCount} · الخانات النصية: {itemCount * 3} · حالات التقييم:{" "}
-            {itemCount} · الإجمالي: {itemCount * 4}
+            الأقسام: 4 · العناصر: {itemCount} · الخانات النصية: {itemCount * REFERENCE_FIELDS.length} · حالات التقييم:{" "}
+            {itemCount} · الإجمالي: {itemCount * (REFERENCE_FIELDS.length + 1)}
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
@@ -261,7 +266,7 @@ function DataTransferReferencePage() {
 
       <ReferenceSection
         title="عناصر خاصة بنا"
-        description="23 عنصرًا · 3 خانات نصية وحالة تقييم لكل عنصر"
+        description="23 عنصرًا · 4 خانات نصية وحالة تقييم لكل عنصر"
         items={OUR_ITEMS}
         sectionId="ours"
         values={values}
@@ -273,7 +278,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر يعرفها التطبيق الآخر لكن لا يشترط التطابق"
-        description="18 عنصرًا · 3 خانات نصية وحالة تقييم لكل عنصر"
+        description="18 عنصرًا · 4 خانات نصية وحالة تقييم لكل عنصر"
         items={NON_MATCHING_ITEMS}
         sectionId="non-matching"
         values={values}
@@ -285,7 +290,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="عناصر التطابق الكامل"
-        description="25 عنصرًا · 3 خانات نصية وحالة تقييم لكل عنصر"
+        description="25 عنصرًا · 4 خانات نصية وحالة تقييم لكل عنصر"
         items={EXACT_MATCH_ITEMS}
         sectionId="exact-match"
         values={values}
@@ -297,7 +302,7 @@ function DataTransferReferencePage() {
       />
       <ReferenceSection
         title="كتالوج كيانات النقل وحقول كل كيان"
-        description="عنصران · 3 خانات نصية وحالة تقييم لكل عنصر"
+        description="عنصران · 4 خانات نصية وحالة تقييم لكل عنصر"
         items={ENTITY_CATALOG_ITEMS}
         sectionId="entity-catalog"
         displayStart={67}
@@ -357,24 +362,6 @@ function ReferenceSection({
               editedKeys.has(entryKey(sectionId, itemIndex, "ours")),
             ),
           };
-          const otherEntry: ReferenceEntry = {
-            ...oursEntry,
-            side: "other",
-            content: displayReferenceContent(
-              values[entryKey(sectionId, itemIndex, "other")],
-              getDefaultReferenceContent(sectionId, itemIndex, "other"),
-              editedKeys.has(entryKey(sectionId, itemIndex, "other")),
-            ),
-          };
-          const externalEntry: ReferenceEntry = {
-            ...oursEntry,
-            side: "external",
-            content: displayReferenceContent(
-              values[entryKey(sectionId, itemIndex, "external")],
-              undefined,
-              editedKeys.has(entryKey(sectionId, itemIndex, "external")),
-            ),
-          };
           const readinessEntry: ReferenceEntry = {
             ...oursEntry,
             side: "readiness",
@@ -384,8 +371,8 @@ function ReferenceSection({
           return (
             <Card key={`${sectionId}-${itemIndex}`} className="overflow-hidden p-0">
               <Collapsible defaultOpen={false}>
-                <div className="flex items-center gap-2 p-3 transition-colors hover:bg-muted/40 md:p-4">
-                  <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center justify-between gap-2 text-right">
+                <div className="flex flex-wrap items-center gap-2 p-3 transition-colors hover:bg-muted/40 md:p-4">
+                  <CollapsibleTrigger className="group flex min-w-0 basis-full md:basis-auto flex-1 items-center justify-between gap-2 text-right">
                     <span className="flex min-w-0 items-start gap-2 text-sm font-semibold leading-5 md:text-base">
                       <span
                         className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full bg-primary/10 px-2 text-xs font-bold tabular-nums text-primary"
@@ -410,7 +397,7 @@ function ReferenceSection({
                     <SelectTrigger
                       id={`${sectionId}-${itemIndex}-readiness`}
                       aria-label={`تقييم الجاهزية — العنصر ${itemIndex}: ${item}`}
-                      className="h-8 w-28 shrink-0 px-2 text-xs md:w-32"
+                      className="h-8 w-full shrink-0 px-2 text-xs md:w-48"
                     >
                       <SelectValue placeholder="غير محدد" />
                     </SelectTrigger>
@@ -426,69 +413,38 @@ function ReferenceSection({
                 </div>
                 <CollapsibleContent>
                   <CardContent className="space-y-4 border-t p-4 md:p-5">
-                    <div className="grid gap-3 md:grid-cols-3">
-                      <div className="space-y-2">
-                        <label
-                          htmlFor={`${sectionId}-${itemIndex}-ours`}
-                          className="text-xs font-semibold text-primary"
-                        >
-                          تطبيقنا
-                        </label>
-                        <Textarea
-                          id={`${sectionId}-${itemIndex}-ours`}
-                          value={oursEntry.content}
-                          disabled={!loaded}
-                          onChange={(event) =>
-                            onEdit({ ...oursEntry, content: event.target.value })
-                          }
-                          onBlur={(event) => onBlur({ ...oursEntry, content: event.target.value })}
-                          aria-label={`تطبيقنا — العنصر ${itemIndex}: ${item}`}
-                          rows={3}
-                          className="min-h-24 resize-y border-primary/20 focus-visible:ring-primary/30"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label
-                          htmlFor={`${sectionId}-${itemIndex}-other`}
-                          className="text-xs font-semibold text-teal-700 dark:text-teal-300"
-                        >
-                          تطبيق الطرف الثاني
-                        </label>
-                        <Textarea
-                          id={`${sectionId}-${itemIndex}-other`}
-                          value={otherEntry.content}
-                          disabled={!loaded}
-                          onChange={(event) =>
-                            onEdit({ ...otherEntry, content: event.target.value })
-                          }
-                          onBlur={(event) => onBlur({ ...otherEntry, content: event.target.value })}
-                          aria-label={`تطبيق الطرف الثاني — العنصر ${itemIndex}: ${item}`}
-                          rows={3}
-                          className="min-h-24 resize-y border-teal-600/20 focus-visible:ring-teal-600/30"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label
-                          htmlFor={`${sectionId}-${itemIndex}-external`}
-                          className="text-xs font-semibold text-amber-700 dark:text-amber-300"
-                        >
-                          نحتاج معلومات من الخارج
-                        </label>
-                        <Textarea
-                          id={`${sectionId}-${itemIndex}-external`}
-                          value={externalEntry.content}
-                          disabled={!loaded}
-                          onChange={(event) =>
-                            onEdit({ ...externalEntry, content: event.target.value })
-                          }
-                          onBlur={(event) =>
-                            onBlur({ ...externalEntry, content: event.target.value })
-                          }
-                          aria-label={`نحتاج معلومات من الخارج — العنصر ${itemIndex}: ${item}`}
-                          rows={3}
-                          className="min-h-24 resize-y border-amber-600/20 focus-visible:ring-amber-600/30"
-                        />
-                      </div>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {REFERENCE_FIELDS.map(({ side, label }) => {
+                        const key = entryKey(sectionId, itemIndex, side);
+                        const entry: ReferenceEntry = {
+                          ...oursEntry,
+                          side,
+                          content: displayReferenceContent(
+                            values[key],
+                            side === "ours" || side === "other"
+                              ? getDefaultReferenceContent(sectionId, itemIndex, side)
+                              : undefined,
+                            editedKeys.has(key),
+                          ),
+                        };
+                        return (
+                          <div key={side} className="min-w-0 space-y-2">
+                            <label htmlFor={`${sectionId}-${itemIndex}-${side}`} className="text-xs font-semibold text-primary">
+                              {label}
+                            </label>
+                            <Textarea
+                              id={`${sectionId}-${itemIndex}-${side}`}
+                              value={entry.content}
+                              disabled={!loaded}
+                              onChange={(event) => onEdit({ ...entry, content: event.target.value })}
+                              onBlur={(event) => onBlur({ ...entry, content: event.target.value })}
+                              aria-label={`${label} — العنصر ${itemIndex}: ${item}`}
+                              rows={3}
+                              className="min-h-24 resize-y border-primary/20 focus-visible:ring-primary/30"
+                            />
+                          </div>
+                        );
+                      })}
                     </div>
                   </CardContent>
                 </CollapsibleContent>

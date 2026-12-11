@@ -11,6 +11,7 @@ import {
   NON_MATCHING_ITEMS,
   OUR_ITEMS,
   READINESS_OPTIONS,
+  REFERENCE_FIELDS,
 } from "./data-transfer-reference-structure";
 
 describe("data transfer reference defaults", () => {
@@ -32,13 +33,20 @@ describe("data transfer reference defaults", () => {
   });
 
   it("offers the five approved readiness assessments", () => {
-    expect(READINESS_OPTIONS.map(({ label }) => label)).toEqual([
-      "جاهز للعمل",
-      "تكوين ناقص",
-      "تكوين خاطئ",
-      "غير مكون",
-      "نحتاج معلومات من الخارج",
+    expect(READINESS_OPTIONS.map(({ value }) => value)).toEqual([
+      "ready_for_test",
+      "tested_and_ready",
+      "incomplete",
+      "configuration_errors",
+      "needs_external_info",
     ]);
+  });
+
+  it("keeps four independently persisted note fields per item", () => {
+    expect(REFERENCE_FIELDS.map(({ side }) => side)).toEqual([
+      "ours", "other", "external", "other_requests",
+    ]);
+    expect(new Set(REFERENCE_FIELDS.map(({ side }) => side)).size).toBe(4);
   });
 
   it("contains exactly the 23 application-owned fields with stable keys", () => {

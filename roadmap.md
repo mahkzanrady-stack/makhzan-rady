@@ -7,3 +7,6 @@
 - [x] Add the Dafter logo across public/auth/app surfaces and match header/sidebar colors to its blue and turquoise palette
 - [x] Soften the Dafter palette after confirming the preferred color, typography, and layout direction
 - [x] Add a persistent Add to Home Screen banner with the Dafter icon, hidden only in the installed shortcut
+
+- [x] Update transfer-reference items to four saved note fields and five readiness states; migrate existing states and pass focused tests.
+- [ ] Verify transfer-reference saving through the signed-in UI: blocked because this user-managed Supabase backend cannot mint a preview session.

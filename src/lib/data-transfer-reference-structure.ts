@@ -1,13 +1,20 @@
 export type ReadinessStatus =
-  "ready" | "incomplete" | "incorrect" | "unconfigured" | "needs_external_info";
+  "ready_for_test" | "tested_and_ready" | "incomplete" | "configuration_errors" | "needs_external_info";
 
 export const READINESS_OPTIONS: { value: ReadinessStatus; label: string }[] = [
-  { value: "ready", label: "جاهز للعمل" },
-  { value: "incomplete", label: "تكوين ناقص" },
-  { value: "incorrect", label: "تكوين خاطئ" },
-  { value: "unconfigured", label: "غير مكون" },
-  { value: "needs_external_info", label: "نحتاج معلومات من الخارج" },
+  { value: "ready_for_test", label: "مكتمل وجاهز للاختبار" },
+  { value: "tested_and_ready", label: "مختبر وجاهز للعمل" },
+  { value: "incomplete", label: "ناقص" },
+  { value: "configuration_errors", label: "تكوين به اخطاء" },
+  { value: "needs_external_info", label: "نحتاج معلومات خارجية" },
 ];
+
+export const REFERENCE_FIELDS = [
+  { side: "ours", label: "حالة تطبيقنا حاليا" },
+  { side: "other", label: "حالة التطبيق الاخر" },
+  { side: "external", label: "مطلوب معلومات خارجية" },
+  { side: "other_requests", label: "ما يطلبه التطبيق الاخر منا" },
+] as const;
 
 export const OUR_ITEMS = [
   "استقلالية النظام وتشغيل الخدمات (System Autonomy)",
