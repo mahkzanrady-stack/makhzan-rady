@@ -42,11 +42,11 @@ Last update: 2026-12-11.
 | # | Task | Status |
 |---|---|---|
 | T1 | Write this plan | مكتملة |
-| T2 | Re-verify remaining unlinked delivery zones count in DB | لم تبدأ |
-| T3 | Reject stale order updates (compare occurred_at with metadata.occurred_at) + test | لم تبدأ |
-| T4 | Validate x-dafter-installation-id belongs to token user/client | لم تبدأ |
-| T5 | Inbound event log (event id, hash, result) for orders | لم تبدأ |
-| T6 | Monitoring panel in settings/integrations (outbox counts, last errors) | لم تبدأ |
+| T2 | Re-verify remaining unlinked delivery zones count in DB | مكتملة — unlinked zones = 0 (12 zones ↔ 27 governorates) |
+| T3 | Reject stale order updates (compare occurred_at with metadata.occurred_at) + test | مكتملة — stale_version rejection in apply_modrator_order_event |
+| T4 | Validate x-dafter-installation-id belongs to token user/client | مكتملة — installation ownership + OAuth client check |
+| T5 | Inbound event log (event id, hash, result) for orders | مكتملة — integration_inbox_events |
+| T6 | Monitoring panel in settings/integrations (outbox counts, last errors) | مكتملة — <IntegrationSync /> in settings/integrations |
 | T7 | Live E2E test with two non-production accounts | متوقفة بسبب عائق خارجي (needs both deployments configured) |
 
 ## 6. Required in Modrator (not executed here)
@@ -57,6 +57,9 @@ Last update: 2026-12-11.
 ## 7. Open decisions (user)
 - Direction/source of truth for products, shipping rates, agents, finance, ads, expenses.
 - Whether a dedicated customer governorate field should be added in Dafter.
+
+## 8. Contract document
+- `docs/integration-contract.md` (v1.0, 2026-12-11): binding API & Webhook specification for Modrator — ownership matrix, OAuth/installation binding, inbound order contract with validation order and response codes, catalog pull API, outbound webhook envelopes with acknowledgement semantics and retry policy, required server secrets, and the live-test checklist. Copy shared with the partner: `Dafter-Modrator-Integration-Contract.md`.
 
 ## 8. Completion criteria
 Integration is complete only after T7 passes live; until then Dafter-side code is ready but full integration depends on Modrator items in §6.

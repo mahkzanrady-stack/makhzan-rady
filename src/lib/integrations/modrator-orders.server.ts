@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sha256Hex } from "@/lib/oauth/crypto.server";
 import { verifyModratorWebhookSignature } from "./modrator-webhook.server";
 import { authenticateModratorRequest } from "./modrator-auth.server";
+import { dispatchModratorOutboxBounded } from "./modrator-dispatcher.server";
 import { modratorOrderSchema } from "./modrator-order-contract";
 
 export function escapeSqlLikePattern(value: string): string {
@@ -59,5 +60,6 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   }
   if (!result) return json({ error: "order_processing_failed" }, 503);
   const status = typeof result["http_status"] === "number" ? result["http_status"] : 200;
+  if (status < 300) await dispatchModratorOutboxBounded(auth.userId);
   return json(result, status);
 }

@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { constantTimeEqual, randomToken, sha256Hex, pkceChallenge } from "./crypto.server";
 import { optionalOAuthVaultSecret } from "./vault.server";
+import { dispatchModratorOutboxBounded } from "@/lib/integrations/modrator-dispatcher.server";
 
 type ServerClient = {
   id: string;
@@ -373,6 +374,10 @@ export async function issueToken(request: Request): Promise<Response> {
       refresh_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
     });
     if (insertError) return oauthError("server_error", 500);
+    // The connection is usable from this instant, so anything already queued
+    // for this workspace must leave now rather than wait for a page to open.
+    if (authCode.installation_id && authCode.scopes.includes("delivery_catalog:read"))
+      await dispatchModratorOutboxBounded(authCode.user_id);
     return json({
       access_token: accessToken,
       token_type: "Bearer",

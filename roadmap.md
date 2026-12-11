@@ -16,3 +16,4 @@
 - [ ] Verify transfer-reference saving through the signed-in UI: blocked because this user-managed Supabase backend cannot mint a preview session.
 - [ ] Current request: atomic stale-event rejection, installation isolation, dedicated governorate/region fields, sync/error screen, and source-of-truth decisions.
 - [ ] Shipping clarification: do not send shipping before Dafter defines it; ignore incoming shipping prices and provide a Dafter confirmation action.
+- [ ] Prepare our side so linking works the moment Modrator enables receiving (user choice 2026-12-11): verify every outbound path, secret, and acknowledgement rule end to end, and record what is still blocked on the other team.

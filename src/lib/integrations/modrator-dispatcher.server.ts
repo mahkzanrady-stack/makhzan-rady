@@ -194,3 +194,24 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
   }
   return { processed: results.length, results };
 }
+
+const DEFAULT_DISPATCH_BUDGET_MS = 1500;
+
+/**
+ * Deliver queued events without ever letting Modrator decide how long our own
+ * operation takes: a Modrator outage only costs the time budget, never a failure.
+ */
+export async function dispatchModratorOutboxBounded(
+  userId: string,
+  limit = 10,
+  budgetMs = DEFAULT_DISPATCH_BUDGET_MS,
+) {
+  try {
+    await Promise.race([
+      dispatchModratorOutbox(userId, limit),
+      new Promise((resolve) => setTimeout(resolve, budgetMs)),
+    ]);
+  } catch {
+    /* the outbox retry schedule covers what this attempt could not deliver */
+  }
+}

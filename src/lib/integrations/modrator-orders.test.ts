@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), insert: vi.fn(), auth: vi.fn(), signature: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), insert: vi.fn(), auth: vi.fn(), signature: vi.fn(), dispatch: vi.fn(), dispatchBounded: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc, from: () => ({ insert: mocks.insert }) } }));
 vi.mock("./modrator-auth.server", () => ({ authenticateModratorRequest: mocks.auth }));
 vi.mock("./modrator-webhook.server", () => ({ verifyModratorWebhookSignature: mocks.signature }));
+vi.mock("./modrator-dispatcher.server", () => ({ dispatchModratorOutbox: mocks.dispatch, dispatchModratorOutboxBounded: mocks.dispatchBounded }));
 import { escapeSqlLikePattern, receiveModratorOrder } from "./modrator-orders.server";
 const installation = "11111111-1111-4111-8111-111111111111";
 const body = { event: "order.cancelled", modrator_order_id: "order-1", occurred_at: "2026-12-11T20:00:00Z", installation_id: installation };
 function request(payload: unknown = body, id = installation) { return new Request("https://dafter.test/api/public/integrations/modrator/orders", { method: "POST", headers: { authorization: "Bearer test-token-not-a-real-token", "x-dafter-installation-id": id, "idempotency-key": "event-1" }, body: JSON.stringify(payload) }); }
-beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue({ userId: "user-a", installationId: installation, error: null }); mocks.signature.mockResolvedValue(true); mocks.rpc.mockResolvedValue({ data: { order_id: "order-1", updated: true }, error: null }); mocks.insert.mockResolvedValue({ error: null }); });
+beforeEach(() => { vi.clearAllMocks(); mocks.auth.mockResolvedValue({ userId: "user-a", installationId: installation, error: null }); mocks.signature.mockResolvedValue(true); mocks.rpc.mockResolvedValue({ data: { order_id: "order-1", updated: true }, error: null }); mocks.insert.mockResolvedValue({ error: null }); mocks.dispatch.mockResolvedValue({ processed: 0, results: [] }); mocks.dispatchBounded.mockResolvedValue(undefined); });
 describe("Modrator receiver isolation and atomic processing", () => {
   it("escapes SQL wildcard characters", () => expect(escapeSqlLikePattern("50%_\\special")).toBe("50\\%\\_\\\\special"));
   it("refuses another workspace header before any write", async () => { expect((await receiveModratorOrder(request(body, "22222222-2222-4222-8222-222222222222"))).status).toBe(403); expect(mocks.rpc).not.toHaveBeenCalled(); });
@@ -18,4 +19,19 @@ describe("Modrator receiver isolation and atomic processing", () => {
   it("rejects invalid event time before writing", async () => { expect((await receiveModratorOrder(request({ ...body, occurred_at: "invalid" }))).status).toBe(422); expect(mocks.rpc).not.toHaveBeenCalled(); });
   it("does not consume the success event key when processing fails", async () => { mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "private detail" } }); const response = await receiveModratorOrder(request()); expect(response.status).toBe(503); expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ event_key: expect.stringMatching(/^failure:/), result: { error: "order_processing_failed", retryable: true } })); expect(JSON.stringify(await response.json())).not.toContain("private detail"); });
   it("rejects signature failures without writing", async () => { mocks.signature.mockResolvedValue(false); expect((await receiveModratorOrder(request())).status).toBe(401); expect(mocks.rpc).not.toHaveBeenCalled(); });
+});
+describe("Outbound dispatch after an inbound update", () => {
+  it("dispatches the receiver's own queued events after an accepted order", async () => {
+    expect((await receiveModratorOrder(request())).status).toBe(200);
+    expect(mocks.dispatchBounded).toHaveBeenCalledWith("user-a");
+  });
+  it("never dispatches when the order is refused", async () => {
+    expect((await receiveModratorOrder(request(body, "22222222-2222-4222-8222-222222222222"))).status).toBe(403);
+    expect(mocks.dispatchBounded).not.toHaveBeenCalled();
+  });
+  it("never dispatches when processing fails", async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "private detail" } });
+    expect((await receiveModratorOrder(request())).status).toBe(503);
+    expect(mocks.dispatchBounded).not.toHaveBeenCalled();
+  });
 });
