@@ -1,5 +1,9 @@
 # Roadmap
-- [ ] Batch 1 (items 1–5): verify runtime/secrets/RLS, remove unnecessary OAuth permissions, make inbound product matching unambiguous, add focused tests, and update the five reference cards with evidence-based statuses.
+- [ ] Batch 1 (items 1–5): use event-triggered dispatch instead of Vercel Cron/CRON_SECRET, retain safe key rotation, add installation headers and unambiguous inbound handling, then update the reference with evidence.
+  - [x] Map existing delivery zones to uniquely matching governorates.
+  - [ ] Dispatch each newly inserted outbox event automatically, including events caused by inbound updates, with atomic claiming against duplicate delivery.
+  - [ ] Implement and test key rotation, installation headers, catalog fallback, and duplicate-order protection.
+  - [ ] Update reference items 1–5 with verified results and remaining live-staging checks.
 - [x] Partial returns + staged closing (per final spec): DB, return dialog, mark received, staged closing, agent page, stats/reports
 - [x] UI reorganization: stock breakdown, remove agents money section, per-agent current status, accordions (operations/orders/receipts/returns/agents), search+filter, product cards, light-blue header/sidebar
 - [x] Simplify agents into two accordions, operations into one accordion, ease agent navigation, and recolor header/sidebar

@@ -50,16 +50,6 @@ export async function getModratorDeliveryCatalog(request: Request): Promise<Resp
     updated_at: row.updated_at,
   }));
   const unassignedCount = Number(missingMappingResult.count ?? 0);
-  if (unassignedCount > 0) {
-    return json(
-      {
-        error: "governorate_mapping_incomplete",
-        unassigned_delivery_zone_count: unassignedCount,
-        governorates,
-      },
-      409,
-    );
-  }
 
   const {
     data: rows,
@@ -72,6 +62,7 @@ export async function getModratorDeliveryCatalog(request: Request): Promise<Resp
       { count: "exact" },
     )
     .eq("user_id", auth.userId)
+    .not("governorate_id", "is", null)
     .order("id", { ascending: true })
     .range(requestedOffset, requestedOffset + requestedLimit - 1);
   if (error) {
@@ -107,6 +98,7 @@ export async function getModratorDeliveryCatalog(request: Request): Promise<Resp
     governorates,
     delivery_zones: deliveryZones,
     total_delivery_zones: total,
+    unassigned_delivery_zone_count: unassignedCount,
     offset: requestedOffset,
     limit: requestedLimit,
     next_offset: nextOffset,

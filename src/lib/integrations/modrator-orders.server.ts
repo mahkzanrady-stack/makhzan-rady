@@ -327,6 +327,14 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   }
   if (!payload.customer || !payload.items || !payload.financials)
     return fail("invalid_order_payload", 422);
+  if (payload.event === "order.created" && existing) {
+    return Response.json({
+      order_id: existing.id,
+      order_no: existing.order_no,
+      updated: false,
+      duplicate: true,
+    });
+  }
   if (payload.delivery_zone_id) {
     const { data: zone } = await db
       .from("delivery_zones")

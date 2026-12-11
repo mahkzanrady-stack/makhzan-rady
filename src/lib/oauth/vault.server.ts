@@ -71,6 +71,10 @@ export async function optionalOAuthVaultSecret(name: string): Promise<string | u
   return value || undefined;
 }
 
-export function clearOAuthVaultCacheForTests() {
+export function clearOAuthVaultCache(): void {
   cachedSecrets = null;
+}
+
+export function clearOAuthVaultCacheForTests(): void {
+  clearOAuthVaultCache();
 }

@@ -64,6 +64,21 @@ async function activeInstallations(userId: string | null) {
   return installations;
 }
 
+export async function buildModratorWebhookHeaders(input: {
+  secret: string;
+  body: string;
+  idempotencyKey: string;
+  installationId?: string;
+}): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    "x-modrator-signature": `sha256=${await hmacSha256Hex(input.secret, input.body)}`,
+    "idempotency-key": input.idempotencyKey,
+  };
+  if (input.installationId) headers["x-dafter-installation-id"] = input.installationId;
+  return headers;
+}
+
 async function deliverEvent(endpoint: string, secret: string, event: any, installationId?: string) {
   const payload = isCatalogEvent(event.event_type)
     ? buildCatalogEnvelope({
@@ -82,11 +97,12 @@ async function deliverEvent(endpoint: string, secret: string, event: any, instal
   const body = JSON.stringify(payload);
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-modrator-signature": `sha256=${await hmacSha256Hex(secret, body)}`,
-      "idempotency-key": event.idempotency_key,
-    },
+    headers: await buildModratorWebhookHeaders({
+      secret,
+      body,
+      idempotencyKey: event.idempotency_key,
+      ...(installationId ? { installationId } : {}),
+    }),
     body,
   });
   const text = await response.text();
@@ -115,25 +131,14 @@ async function deliverEvent(endpoint: string, secret: string, event: any, instal
 export async function dispatchModratorOutbox(userId?: string, limit = 50) {
   const db = supabaseAdmin as any;
   const secret = await requiredOAuthVaultSecret("MODRATOR_WEBHOOK_SECRET");
-  let query = db
-    .from("integration_outbox_events")
-    .select("id,user_id,event_type,idempotency_key,payload,attempts,status")
-    .eq("provider", "modrator")
-    .in("status", ["pending", "failed"])
-    .lte("next_attempt_at", new Date().toISOString())
-    .order("created_at")
-    .limit(limit);
-  if (userId) query = query.or(`user_id.is.null,user_id.eq.${userId}`);
-  const { data: events, error } = await query;
+  const { data: events, error } = await db.rpc("claim_modrator_outbox_events", {
+    p_user_id: userId ?? null,
+    p_limit: limit,
+  });
   if (error) throw error;
   const results: Array<{ id: string; status: string; error?: string }> = [];
   for (const event of events ?? []) {
-    const attempts = Number(event.attempts ?? 0) + 1;
-    await db
-      .from("integration_outbox_events")
-      .update({ status: "processing", attempts, updated_at: new Date().toISOString() })
-      .eq("id", event.id)
-      .in("status", ["pending", "failed"]);
+    const attempts = Number(event.attempts ?? 1);
     try {
       const endpoint = safeWebhookUrl(
         await requiredOAuthVaultSecret(endpointSecretName(event.event_type)),
@@ -162,7 +167,8 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
           updated_at: new Date().toISOString(),
           last_error: null,
         })
-        .eq("id", event.id);
+        .eq("id", event.id)
+        .eq("claim_token", event.claim_token);
       results.push({ id: event.id, status: "delivered" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "dispatch_failed";
@@ -174,7 +180,8 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
           next_attempt_at: new Date(Date.now() + retryDelay(attempts)).toISOString(),
           updated_at: new Date().toISOString(),
         })
-        .eq("id", event.id);
+        .eq("id", event.id)
+        .eq("claim_token", event.claim_token);
       results.push({ id: event.id, status: "failed", error: message });
     }
   }

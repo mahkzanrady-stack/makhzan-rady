@@ -1,8 +1,17 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { decryptSecret, encryptSecret } from "./crypto.server";
-import { requiredOAuthVaultSecret } from "./vault.server";
+import { clearOAuthVaultCache, requiredOAuthVaultSecret } from "./vault.server";
 
 export async function rotateStoredOAuthEncryptionKeys() {
+  clearOAuthVaultCache();
+  try {
+    return await rotateStoredOAuthEncryptionKeysWithCurrentVault();
+  } finally {
+    clearOAuthVaultCache();
+  }
+}
+
+async function rotateStoredOAuthEncryptionKeysWithCurrentVault() {
   const activeVersion = Number.parseInt(
     await requiredOAuthVaultSecret("OAUTH_ENCRYPTION_KEY_VERSION"),
     10,
