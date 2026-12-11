@@ -37,7 +37,7 @@ export async function authenticateModratorRequest(
   if (!Array.isArray(tokenRow.scopes) || !tokenRow.scopes.includes(requiredScope))
     return { userId: null, error: "insufficient_scope" };
 
-  if (requiredScope === "delivery_catalog:read") {
+  if (requiredScope === "delivery_catalog:read" || requiredScope === "orders:write") {
     if (!tokenRow.installation_id) return { userId: null, error: "insufficient_scope" };
     const { data: installation, error: installationError } = await supabaseAdmin
       .from("dafter_modrator_installations")

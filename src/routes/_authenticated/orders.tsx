@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { ClipboardList, Plus, Trash2, Upload } from "lucide-react";
 import { OrdersImport } from "@/components/orders-import";
 import { PartyQuickAdd } from "@/components/party-quick-add";
+import { OrderShippingDialog } from "@/components/order-shipping-dialog";
 import { OrderReturnReceive } from "@/components/order-return-receive";
 import { toast } from "sonner";
 import { fmtEGP, fmtDate } from "@/lib/dafter";
@@ -53,6 +54,7 @@ function OrdersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [shippingOrder, setShippingOrder] = useState<Order | null>(null);
   const [actOrder, setActOrder] = useState<Order | null>(null);
   const [deliverOrder, setDeliverOrder] = useState<Order | null>(null);
   const [recv, setRecv] = useState<{ order: Order; mode: "full" | "partial" } | null>(null);
@@ -150,19 +152,20 @@ function OrdersPage() {
                     </select>
                 ) : undefined
               }
-              actions={<Button size="sm" variant="outline" onClick={() => setActOrder(o)}>إجراء</Button>}
+              actions={<>{o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) && <Button size="sm" variant="outline" onClick={() => setShippingOrder(o)}>تحديد الشحن</Button>}<Button size="sm" variant="outline" onClick={() => setActOrder(o)}>إجراء</Button></>}
             >
               <DetailGrid>
                 <CardField label="المستفيد">{o.beneficiaries?.name}</CardField>
-                <CardField label="المنطقة">{o.delivery_zones?.name}</CardField>
+                <CardField label="المحافظة">{o.customer_governorate ?? zones?.find((z) => z.id === o.zone_id)?.governorate?.name ?? "—"}</CardField>
+                <CardField label="المنطقة">{o.customer_region ?? o.delivery_zones?.name}</CardField>
                 <CardField label="المندوب">{o.agents?.name ?? "—"}</CardField>
                 <CardField label="التاجر">{o.merchant?.name ?? "—"}</CardField>
                 <CardField label="الهاتف البديل">{o.beneficiaries?.alternate_phone ?? "—"}</CardField>
                 <CardField label="المدينة / المركز">{o.beneficiaries?.city ?? "—"}</CardField>
                 <CardField label="العلامة المميزة">{o.beneficiaries?.landmark ?? "—"}</CardField>
                 <CardField label="Subtotal">{fmtEGP(orderSubtotal(o))}</CardField>
-                <CardField label="تكلفة الشحن">{fmtEGP(o.shipping_cost)}</CardField>
-                <CardField label="Total COD">{fmtEGP(orderCod(o))}</CardField>
+                <CardField label="تكلفة الشحن">{o.shipping_cost_confirmed === false ? "لم يُحدد في دفتر" : fmtEGP(o.shipping_cost)}</CardField>
+                <CardField label="Total COD">{o.shipping_cost_confirmed === false ? "بانتظار تحديد الشحن" : fmtEGP(orderCod(o))}</CardField>
                 {o.modrator_order_id ? <CardField label="معرف Modrator">{o.modrator_order_id}</CardField> : null}
                 <CardField label="الحالة">
                   {ORDER_STATUS[o.status]}{o.is_postponed && o.status !== "postponed" ? " · مؤجل" : ""}
@@ -175,6 +178,7 @@ function OrdersPage() {
         </AccordionList>
       )}
 
+      <OrderShippingDialog key={shippingOrder?.id ?? "shipping"} order={shippingOrder} onClose={() => setShippingOrder(null)} />
       <OrdersImport open={importOpen} onClose={() => setImportOpen(false)} />
       <CreateOrder open={createOpen} onClose={() => setCreateOpen(false)} zones={zones ?? []} />
       <OrderActions order={actOrder} onClose={() => setActOrder(null)} agents={agents ?? []} onDeliver={setDeliverOrder} onReceive={(o, m) => setRecv({ order: o, mode: m })} />
@@ -522,12 +526,14 @@ function OrderActions({ order, onClose, agents, onDeliver, onReceive }: { order:
               <CardField label="اسم العميل">{order.beneficiaries?.name ?? "—"}</CardField>
               <CardField label="التاجر">{order.merchant?.name ?? "—"}</CardField>
               <CardField label="الهاتف البديل">{order.beneficiaries?.alternate_phone ?? "—"}</CardField>
+              <CardField label="المحافظة">{order.customer_governorate ?? "—"}</CardField>
+              <CardField label="المنطقة">{order.customer_region ?? order.delivery_zones?.name ?? "—"}</CardField>
               <CardField label="المدينة / المركز">{order.beneficiaries?.city ?? "—"}</CardField>
               <CardField label="العلامة المميزة">{order.beneficiaries?.landmark ?? "—"}</CardField>
               <CardField label="العنوان">{order.address ?? "—"}</CardField>
               <CardField label="Subtotal">{fmtEGP(itemSubtotal)}</CardField>
-              <CardField label="تكلفة الشحن">{fmtEGP(order.shipping_cost)}</CardField>
-              <CardField label="Total COD">{fmtEGP(totalCod)}</CardField>
+              <CardField label="تكلفة الشحن">{order.shipping_cost_confirmed === false ? "لم يُحدد في دفتر" : fmtEGP(order.shipping_cost)}</CardField>
+              <CardField label="Total COD">{order.shipping_cost_confirmed === false ? "بانتظار تحديد الشحن" : fmtEGP(totalCod)}</CardField>
               {order.modrator_order_id ? <CardField label="معرف Modrator"><span className="inline-flex flex-wrap items-center gap-2"><StatusPill tone="muted">وارد من Modrator</StatusPill>{order.modrator_order_id}</span></CardField> : null}
             </DetailGrid>
             <MobileCards>

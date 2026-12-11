@@ -966,6 +966,7 @@ export type Database = {
           alternate_phone: string | null
           city: string | null
           created_at: string
+          governorate: string | null
           id: string
           is_active: boolean
           kind: Database["public"]["Enums"]["beneficiary_kind"]
@@ -974,6 +975,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          region: string | null
           updated_at: string
           user_id: string
         }
@@ -982,6 +984,7 @@ export type Database = {
           alternate_phone?: string | null
           city?: string | null
           created_at?: string
+          governorate?: string | null
           id?: string
           is_active?: boolean
           kind?: Database["public"]["Enums"]["beneficiary_kind"]
@@ -990,6 +993,7 @@ export type Database = {
           name: string
           notes?: string | null
           phone?: string | null
+          region?: string | null
           updated_at?: string
           user_id: string
         }
@@ -997,6 +1001,7 @@ export type Database = {
           alternate_phone?: string | null
           city?: string | null
           created_at?: string
+          governorate?: string | null
           id?: string
           is_active?: boolean
           kind?: Database["public"]["Enums"]["beneficiary_kind"]
@@ -1005,6 +1010,7 @@ export type Database = {
           name?: string
           notes?: string | null
           phone?: string | null
+          region?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2280,6 +2286,68 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      integration_inbox_events: {
+        Row: {
+          created_at: string
+          event_key: string
+          event_type: string
+          id: string
+          installation_id: string
+          order_id: string | null
+          payload_hash: string
+          result: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_key: string
+          event_type: string
+          id?: string
+          installation_id: string
+          order_id?: string | null
+          payload_hash: string
+          result?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          event_type?: string
+          id?: string
+          installation_id?: string
+          order_id?: string | null
+          payload_hash?: string
+          result?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_inbox_events_installation_id_fkey"
+            columns: ["installation_id"]
+            isOneToOne: false
+            referencedRelation: "dafter_modrator_installations"
+            referencedColumns: ["installation_id"]
+          },
+          {
+            foreignKeyName: "integration_inbox_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "integration_inbox_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       integration_outbox_events: {
         Row: {
@@ -3729,6 +3797,8 @@ export type Database = {
           beneficiary_id: string
           closed_at: string | null
           created_at: string
+          customer_governorate: string | null
+          customer_region: string | null
           id: string
           idempotency_key: string
           import_batch_id: string | null
@@ -3743,6 +3813,7 @@ export type Database = {
           return_state: string
           settlement_status: Database["public"]["Enums"]["order_settlement_status"]
           shipping_cost: number
+          shipping_cost_confirmed: boolean
           status: Database["public"]["Enums"]["order_status"]
           total_amount: number
           updated_at: string
@@ -3756,6 +3827,8 @@ export type Database = {
           beneficiary_id: string
           closed_at?: string | null
           created_at?: string
+          customer_governorate?: string | null
+          customer_region?: string | null
           id?: string
           idempotency_key: string
           import_batch_id?: string | null
@@ -3770,6 +3843,7 @@ export type Database = {
           return_state?: string
           settlement_status?: Database["public"]["Enums"]["order_settlement_status"]
           shipping_cost?: number
+          shipping_cost_confirmed?: boolean
           status?: Database["public"]["Enums"]["order_status"]
           total_amount?: number
           updated_at?: string
@@ -3782,6 +3856,8 @@ export type Database = {
           beneficiary_id?: string
           closed_at?: string | null
           created_at?: string
+          customer_governorate?: string | null
+          customer_region?: string | null
           id?: string
           idempotency_key?: string
           import_batch_id?: string | null
@@ -3796,6 +3872,7 @@ export type Database = {
           return_state?: string
           settlement_status?: Database["public"]["Enums"]["order_settlement_status"]
           shipping_cost?: number
+          shipping_cost_confirmed?: boolean
           status?: Database["public"]["Enums"]["order_status"]
           total_amount?: number
           updated_at?: string
@@ -5447,6 +5524,16 @@ export type Database = {
       }
     }
     Functions: {
+      apply_modrator_order_event: {
+        Args: {
+          p_installation_id: string
+          p_payload: Json
+          p_payload_hash: string
+          p_token_hash: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       can_edit_dev_prompt: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -5686,6 +5773,10 @@ export type Database = {
       dafter_reverse_ledger_entry: {
         Args: { p_entry_id: string; p_reason: string }
         Returns: string
+      }
+      dafter_set_order_shipping: {
+        Args: { p_amount: number; p_order_id: string; p_user_id: string }
+        Returns: undefined
       }
       dafter_set_return_state: {
         Args: { p_order_id: string; p_reason?: string; p_state: string }

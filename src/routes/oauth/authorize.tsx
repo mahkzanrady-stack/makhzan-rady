@@ -27,6 +27,12 @@ export const Route = createFileRoute("/oauth/authorize")({
   ssr: false,
   head: () => ({
     meta: [
+      { title: "تفويض اتصال التطبيقات | دفتر" },
+      { name: "description", content: "مراجعة صلاحيات اتصال التطبيقات بحساب دفتر والموافقة عليها بأمان." },
+      { property: "og:title", content: "تفويض اتصال التطبيقات | دفتر" },
+      { property: "og:description", content: "مراجعة صلاحيات الربط بحساب دفتر." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "referrer", content: "no-referrer" },
     ],

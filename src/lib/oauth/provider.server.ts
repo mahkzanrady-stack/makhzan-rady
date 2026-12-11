@@ -13,7 +13,7 @@ type ServerClient = {
 };
 
 const DEFAULT_SCOPE = "user:profile";
-const SUPPORTED_SCOPES = new Set(["user:profile", "delivery_catalog:read"]);
+const SUPPORTED_SCOPES = new Set(["user:profile", "delivery_catalog:read", "orders:write"]);
 const ACCESS_TOKEN_SECONDS = 3600;
 
 function json(data: unknown, status = 200, headers?: HeadersInit): Response {
@@ -207,7 +207,7 @@ export async function getAuthorizationDetails(input: {
   }
   const scopes = requestedScopes(input.scope ?? null, client.allowed_scopes);
   if (!scopes) throw new Error("oauth_scope_invalid");
-  const requiresCatalogScope = scopes.includes("delivery_catalog:read");
+  const requiresCatalogScope = scopes.includes("delivery_catalog:read") || scopes.includes("orders:write");
   if (requiresCatalogScope !== Boolean(input.installationId))
     throw new Error("oauth_installation_id_required");
   if (requiresCatalogScope && client.name !== "Modrator")

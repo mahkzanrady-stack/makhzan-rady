@@ -14,3 +14,5 @@
 
 - [x] Update transfer-reference items to four saved note fields and five readiness states; migrate existing states and pass focused tests.
 - [ ] Verify transfer-reference saving through the signed-in UI: blocked because this user-managed Supabase backend cannot mint a preview session.
+- [ ] Current request: atomic stale-event rejection, installation isolation, dedicated governorate/region fields, sync/error screen, and source-of-truth decisions.
+- [ ] Shipping clarification: do not send shipping before Dafter defines it; ignore incoming shipping prices and provide a Dafter confirmation action.

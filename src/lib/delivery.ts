@@ -117,10 +117,13 @@ export type Order = {
   notes: string | null;
   total_amount: number;
   shipping_cost: number;
+  shipping_cost_confirmed?: boolean;
   occurred_at: string;
   return_state?: string;
   merchant_id: string | null;
   modrator_order_id: string | null;
+  customer_governorate?: string | null;
+  customer_region?: string | null;
   beneficiaries?: {
     name: string;
     phone?: string | null;

@@ -12,9 +12,19 @@ import {
   rotateOAuthEncryptionKeysFn,
 } from "@/lib/oauth/oauth.functions";
 
+import { IntegrationSync } from "@/components/integration-sync";
+
 type Connection = Awaited<ReturnType<typeof getMyModratorConnectionFn>>;
 
 export const Route = createFileRoute("/_authenticated/settings/integrations")({
+  head: () => ({ meta: [
+    { title: "المزامنة والتطبيقات المرتبطة | دفتر" },
+    { name: "description", content: "متابعة ربط Modrator وإرسال واستقبال الطلبات وسجل المزامنة والأخطاء في دفتر." },
+    { property: "og:title", content: "المزامنة والتطبيقات المرتبطة | دفتر" },
+    { property: "og:description", content: "متابعة عمليات نقل البيانات وأخطاء المزامنة ومصادر البيانات المعتمدة." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: IntegrationsPage,
 });
 
@@ -186,6 +196,8 @@ function IntegrationsPage() {
           )}
         </CardContent>
       </Card>
+
+      <IntegrationSync />
 
       {isAdmin && (
         <Card className="border-amber-500/30">

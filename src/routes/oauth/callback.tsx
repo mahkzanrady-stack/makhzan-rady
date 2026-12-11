@@ -18,6 +18,12 @@ export const Route = createFileRoute("/oauth/callback")({
   ssr: false,
   head: () => ({
     meta: [
+      { title: "استكمال اتصال Modrator | دفتر" },
+      { name: "description", content: "استكمال تفويض اتصال Modrator بحساب دفتر." },
+      { property: "og:title", content: "استكمال اتصال Modrator | دفتر" },
+      { property: "og:description", content: "التحقق من نتيجة التفويض واستكمال الربط بأمان." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "referrer", content: "no-referrer" },
     ],

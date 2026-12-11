@@ -6,6 +6,8 @@ import {
   hmacSha256Hex,
   isCatalogAckAccepted,
 } from "./modrator-delivery-contract";
+import { applyDafterShipping } from "./order-shipping";
+
 function retryDelay(attempt: number) {
   if (attempt <= 1) return 60_000;
   if (attempt === 2) return 5 * 60_000;
@@ -86,7 +88,7 @@ async function deliverEvent(endpoint: string, secret: string, event: any, instal
         eventType: event.event_type,
         eventId: event.id,
         idempotencyKey: event.idempotency_key,
-        installationId: installationId!,
+        installationId: installationId ?? (() => { throw new Error("installation_id_required"); })(),
       })
     : {
         ...event.payload,
@@ -156,8 +158,13 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
         }
         if (deliveryErrors.length) throw new Error(deliveryErrors.join("; ").slice(0, 900));
       } else {
-        // Order events retain their pre-existing endpoint, body, and acknowledgement behavior.
-        await deliverEvent(endpoint, secret, event);
+        const { data: order, error: orderError } = await db.from("orders")
+          .select("shipping_cost,shipping_cost_confirmed,metadata")
+          .eq("id", event.aggregate_id).eq("user_id", event.user_id).maybeSingle();
+        if (orderError || !order) throw new Error("order_shipping_lookup_failed");
+        const installationId = order.metadata?.installation_id;
+        if (!installationId) throw new Error("order_installation_binding_required");
+        await deliverEvent(endpoint, secret, { ...event, payload: applyDafterShipping(event.payload, order.shipping_cost_confirmed === true, Number(order.shipping_cost)) }, installationId);
       }
       await db
         .from("integration_outbox_events")

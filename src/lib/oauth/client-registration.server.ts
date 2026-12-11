@@ -39,7 +39,7 @@ export async function createModratorProviderClient({
     client_secret_hash: await sha256Hex(clientSecret),
     name: normalizedName,
     redirect_uris: [normalizedRedirectUri],
-    allowed_scopes: ["user:profile", "delivery_catalog:read"],
+    allowed_scopes: ["user:profile", "delivery_catalog:read", "orders:write"],
     is_active: true,
   });
   if (error) throw new Error("oauth_client_registration_failed");
