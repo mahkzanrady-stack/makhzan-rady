@@ -209,7 +209,8 @@ export async function getAuthorizationDetails(input: {
   const scopes = requestedScopes(input.scope ?? null, client.allowed_scopes);
   if (!scopes) throw new Error("oauth_scope_invalid");
   const requiresCatalogScope = scopes.includes("delivery_catalog:read") || scopes.includes("orders:write");
-  if (requiresCatalogScope !== Boolean(input.installationId))
+  // Modrator may omit installation_id; one is resolved per user at approval time.
+  if (!requiresCatalogScope && input.installationId)
     throw new Error("oauth_installation_id_required");
   if (requiresCatalogScope && client.name !== "Modrator")
     throw new Error("oauth_installation_client_invalid");
@@ -261,6 +262,22 @@ export async function createAuthorizationCode(input: {
   codeChallengeMethod: string;
 }) {
   const { details, client } = await verifyAuthorizationRequest(input);
+  const needsInstallation =
+    details.scopes.includes("delivery_catalog:read") || details.scopes.includes("orders:write");
+  if (needsInstallation && !details.installationId) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: existing } = await (supabaseAdmin as any)
+      .from("dafter_modrator_installations")
+      .select("installation_id")
+      .eq("user_id", input.userId)
+      .eq("client_id", client.id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    details.installationId =
+      (existing?.installation_id as string | undefined) ?? crypto.randomUUID();
+  }
   if (details.installationId) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: registered, error: registrationError } = await (supabaseAdmin as any).rpc(
