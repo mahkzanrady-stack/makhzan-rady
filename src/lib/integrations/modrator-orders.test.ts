@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), insert: vi.fn(), auth: vi.fn(), signature: vi.fn(), dispatch: vi.fn(), dispatchBounded: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), insert: vi.fn(), auth: vi.fn(), dispatch: vi.fn(), dispatchBounded: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc, from: () => ({ insert: mocks.insert }) } }));
 vi.mock("./modrator-auth.server", () => ({ authenticateModratorRequest: mocks.auth }));
-vi.mock("./modrator-webhook.server", () => ({ verifyModratorWebhookSignature: mocks.signature }));
 vi.mock("./modrator-dispatcher.server", () => ({ dispatchModratorOutbox: mocks.dispatch, dispatchModratorOutboxBounded: mocks.dispatchBounded }));
 import { escapeSqlLikePattern, receiveModratorOrder } from "./modrator-orders.server";
 const installation = "11111111-1111-4111-8111-111111111111";
@@ -18,7 +17,9 @@ describe("Modrator receiver isolation and atomic processing", () => {
   it("acknowledges stale events without reporting an update", async () => { mocks.rpc.mockResolvedValue({ data: { updated: false, reason: "stale_version" }, error: null }); const response = await receiveModratorOrder(request()); expect(await response.json()).toEqual({ updated: false, reason: "stale_version" }); });
   it("rejects invalid event time before writing", async () => { expect((await receiveModratorOrder(request({ ...body, occurred_at: "invalid" }))).status).toBe(422); expect(mocks.rpc).not.toHaveBeenCalled(); });
   it("does not consume the success event key when processing fails", async () => { mocks.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "private detail" } }); const response = await receiveModratorOrder(request()); expect(response.status).toBe(503); expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ event_key: expect.stringMatching(/^failure:/), result: { error: "order_processing_failed", retryable: true } })); expect(JSON.stringify(await response.json())).not.toContain("private detail"); });
-  it("rejects signature failures without writing", async () => { mocks.signature.mockResolvedValue(false); expect((await receiveModratorOrder(request())).status).toBe(401); expect(mocks.rpc).not.toHaveBeenCalled(); });
+  it("accepts a valid OAuth token even when the signature does not match", async () => { mocks.signature.mockResolvedValue(false); expect((await receiveModratorOrder(request())).status).toBe(200); expect(mocks.rpc).toHaveBeenCalled(); });
+  it("accepts a valid OAuth token when no shared secret is configured", async () => { mocks.signature.mockRejectedValue(new Error("oauth_vault_secret_not_configured")); expect((await receiveModratorOrder(request())).status).toBe(200); });
+  it("rejects an invalid OAuth token without writing", async () => { mocks.auth.mockResolvedValue({ userId: null, error: "invalid_bearer_token" }); expect((await receiveModratorOrder(request())).status).toBe(401); expect(mocks.rpc).not.toHaveBeenCalled(); });
 });
 describe("Outbound dispatch after an inbound update", () => {
   it("dispatches the receiver's own queued events after an accepted order", async () => {

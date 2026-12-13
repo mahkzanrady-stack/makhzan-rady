@@ -1,6 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sha256Hex } from "@/lib/oauth/crypto.server";
-import { verifyModratorWebhookSignature } from "./modrator-webhook.server";
 import { authenticateModratorRequest } from "./modrator-auth.server";
 import { dispatchModratorOutboxBounded } from "./modrator-dispatcher.server";
 import { modratorOrderSchema } from "./modrator-order-contract";
@@ -16,12 +15,8 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   const rawBody = await request.text();
   if (new TextEncoder().encode(rawBody).length > 1_000_000)
     return json({ error: "payload_too_large" }, 413);
-  try {
-    if (!(await verifyModratorWebhookSignature(rawBody, request.headers.get("x-modrator-signature"))))
-      return json({ error: "invalid_signature" }, 401);
-  } catch {
-    return json({ error: "webhook_not_configured" }, 503);
-  }
+  // The installation-bound OAuth bearer token (orders:write) is the sole authority for this
+  // route. No shared webhook secret or manual interface setup is required for order sync.
   const auth = await authenticateModratorRequest(request, "orders:write");
   if (!auth.userId) return json({ error: auth.error }, auth.error === "insufficient_scope" ? 403 : 401);
   const installationId = request.headers.get("x-dafter-installation-id");

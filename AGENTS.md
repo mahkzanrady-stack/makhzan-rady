@@ -23,3 +23,5 @@
 - Auth gate must never call signOut for a missing session (SIGNED_OUT → router.invalidate → beforeLoad loop froze the page); only for server-rejected 401/403 tokens.
 
 - Define transfer reference note fields centrally with stable persistence keys independent of Arabic labels; this keeps all four fields consistent and preserves saved notes when labels change.
+
+- Modrator inbound orders are authorised by the installation-bound OAuth bearer token (orders:write); the x-modrator-signature HMAC is advisory only. Why: each app stores its own shared secret, and a mismatch must not block authenticated sync.
