@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), insert: vi.fn(), auth: vi.fn(), dispatch: vi.fn(), dispatchBounded: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), insert: vi.fn(), auth: vi.fn(), dispatch: vi.fn(), dispatchBounded: vi.fn(), signature: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc, from: () => ({ insert: mocks.insert }) } }));
 vi.mock("./modrator-auth.server", () => ({ authenticateModratorRequest: mocks.auth }));
 vi.mock("./modrator-dispatcher.server", () => ({ dispatchModratorOutbox: mocks.dispatch, dispatchModratorOutboxBounded: mocks.dispatchBounded }));

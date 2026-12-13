@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { requiredOAuthVaultSecret } from "@/lib/oauth/vault.server";
+import { optionalOAuthVaultSecret, requiredOAuthVaultSecret } from "@/lib/oauth/vault.server";
 import {
   buildCatalogEnvelope,
   hmacSha256Hex,
@@ -24,6 +24,19 @@ function endpointSecretName(eventType: string) {
   if (eventType === "governorate.upsert" || eventType === "delivery_zone.upsert")
     return "MODRATOR_DELIVERY_CATALOG_WEBHOOK_URL";
   throw new Error("unsupported_modrator_event_type");
+}
+const DERIVED_PATHS: Record<string, string> = {
+  MODRATOR_WEBHOOK_URL: "/api/public/integrations/dafter/webhook",
+  MODRATOR_DELIVERY_CATALOG_WEBHOOK_URL: "/api/public/integrations/dafter/delivery-catalog-webhook",
+};
+// Explicit URL secret wins; otherwise derive it from MODRATOR_APP_ORIGIN so no manual setup is needed.
+async function resolveEndpointUrl(eventType: string) {
+  const name = endpointSecretName(eventType);
+  const explicit = await optionalOAuthVaultSecret(name);
+  if (explicit) return explicit;
+  const origin =
+    (await optionalOAuthVaultSecret("MODRATOR_APP_ORIGIN")) ?? "https://modrator.vercel.app";
+  return new URL(DERIVED_PATHS[name]!, origin).toString();
 }
 function isCatalogEvent(eventType: string) {
   return eventType === "governorate.upsert" || eventType === "delivery_zone.upsert";
@@ -143,7 +156,7 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
     const attempts = Number(event.attempts ?? 1);
     try {
       const endpoint = safeWebhookUrl(
-        await requiredOAuthVaultSecret(endpointSecretName(event.event_type)),
+        await resolveEndpointUrl(event.event_type),
       );
       if (isCatalogEvent(event.event_type)) {
         const installations = await activeInstallations(event.user_id ?? null);

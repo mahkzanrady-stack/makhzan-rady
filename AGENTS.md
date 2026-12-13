@@ -25,3 +25,6 @@
 - Define transfer reference note fields centrally with stable persistence keys independent of Arabic labels; this keeps all four fields consistent and preserves saved notes when labels change.
 
 - Modrator inbound orders are authorised by the installation-bound OAuth bearer token (orders:write); the x-modrator-signature HMAC is advisory only. Why: each app stores its own shared secret, and a mismatch must not block authenticated sync.
+
+- Modrator webhook URLs: an explicit vault secret wins, otherwise derive from MODRATOR_APP_ORIGIN + fixed Modrator route paths. Why: no manual URL setup.
+- Inbound Modrator orders: missing cost_price defaults to 0 and unknown modrator_variant_id auto-creates a variant. Why: never drop an order for missing mapping.
