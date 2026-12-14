@@ -1,15 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Check, ExternalLink, Link2, LoaderCircle, RefreshCw, Shield, Unlink } from "lucide-react";
+import { Check, ExternalLink, Link2, LoaderCircle, RefreshCw, Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
 import {
   beginModratorConnectionFn,
   disconnectModratorConnectionFn,
   getMyModratorConnectionFn,
   refreshModratorConnectionFn,
-  rotateOAuthEncryptionKeysFn,
 } from "@/lib/oauth/oauth.functions";
 
 import { IntegrationSync } from "@/components/integration-sync";
@@ -17,39 +15,36 @@ import { IntegrationSync } from "@/components/integration-sync";
 type Connection = Awaited<ReturnType<typeof getMyModratorConnectionFn>>;
 
 export const Route = createFileRoute("/_authenticated/settings/integrations")({
-  head: () => ({ meta: [
-    { title: "المزامنة والتطبيقات المرتبطة | دفتر" },
-    { name: "description", content: "متابعة ربط Modrator وإرسال واستقبال الطلبات وسجل المزامنة والأخطاء في دفتر." },
-    { property: "og:title", content: "المزامنة والتطبيقات المرتبطة | دفتر" },
-    { property: "og:description", content: "متابعة عمليات نقل البيانات وأخطاء المزامنة ومصادر البيانات المعتمدة." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "المزامنة والتطبيقات المرتبطة | دفتر" },
+      {
+        name: "description",
+        content: "متابعة ربط Modrator وإرسال واستقبال الطلبات وسجل المزامنة والأخطاء في دفتر.",
+      },
+      { property: "og:title", content: "المزامنة والتطبيقات المرتبطة | دفتر" },
+      {
+        property: "og:description",
+        content: "متابعة عمليات نقل البيانات وأخطاء المزامنة ومصادر البيانات المعتمدة.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: IntegrationsPage,
 });
 
 function IntegrationsPage() {
   const [connection, setConnection] = useState<Connection>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [rotationSummary, setRotationSummary] = useState<{
-    scanned: number;
-    rotated: number;
-    skipped: number;
-    activeVersion: number;
-  } | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [current, adminResult] = await Promise.all([
-        getMyModratorConnectionFn(),
-        supabase.rpc("is_admin"),
-      ]);
+      const current = await getMyModratorConnectionFn();
       setConnection(current);
-      setIsAdmin(!adminResult.error && adminResult.data === true);
     } catch {
       setMessage("تعذر تحميل حالة التطبيقات المرتبطة.");
     } finally {
@@ -99,26 +94,6 @@ function IntegrationsPage() {
       setMessage("تم إلغاء الربط وإبطال الرموز.");
     } catch {
       setMessage("لم يكتمل الإلغاء لدى Modrator؛ احتُفظ بالرموز المشفرة لتتمكن من إعادة المحاولة.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function rotateKeys() {
-    if (
-      !window.confirm(
-        "تأكد من إضافة مفتاح OAUTH_ENCRYPTION_KEY_Vn للخادم وتعيين رقم الإصدار النشط قبل المتابعة. ستُعاد كتابة السجلات القديمة المشفرة فقط.",
-      )
-    )
-      return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      setRotationSummary(await rotateOAuthEncryptionKeysFn());
-    } catch {
-      setMessage(
-        "فشل تدوير مفاتيح OAuth. تحقق من توفر المفتاح النشط ومفاتيح الإصدارات القديمة على الخادم.",
-      );
     } finally {
       setBusy(false);
     }
@@ -198,34 +173,6 @@ function IntegrationsPage() {
       </Card>
 
       <IntegrationSync />
-
-      {isAdmin && (
-        <Card className="border-amber-500/30">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" /> إدارة تشفير اتصال Modrator
-            </CardTitle>
-            <CardDescription>
-              إعادة تشفير بيانات الاتصال القديمة بعد إعداد إصدار جديد من مفتاح OAuth على الخادم.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              بعد إضافة مفتاح إصدار جديد إلى أسرار الخادم وتغيير الإصدار النشط، أعد تشفير بيانات
-              الاتصال القديمة هنا.
-            </p>
-            <Button variant="outline" disabled={busy} onClick={() => void rotateKeys()}>
-              تدوير مفتاح تشفير الرموز
-            </Button>
-            {rotationSummary && (
-              <p role="status" className="text-xs text-muted-foreground">
-                الإصدار النشط {rotationSummary.activeVersion}: فُحص {rotationSummary.scanned}، أُعيد
-                تشفير {rotationSummary.rotated}، تخطّي {rotationSummary.skipped}.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

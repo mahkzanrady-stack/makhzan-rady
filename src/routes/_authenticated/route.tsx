@@ -17,6 +17,7 @@ import {
   UsersRound,
   Link2,
   ArrowDownUp,
+  MapPin,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -51,7 +52,8 @@ const NAV = [
   { to: "/orders", label: "الطلبات", icon: ClipboardList },
   { to: "/receipts", label: "الاستلام", icon: PackageCheck },
   { to: "/returns", label: "المرتجعات", icon: Undo2 },
-  { to: "/agents", label: "المناديب والشحن", icon: Truck },
+  { to: "/delivery-agents", label: "مناديب الشحن", icon: Truck },
+  { to: "/agents", label: "مناطق الشحن", icon: MapPin },
   { to: "/products", label: "المنتجات", icon: Boxes },
   { to: "/suppliers", label: "الموردون", icon: Users },
   { to: "/chat", label: "محادثة ذكية", icon: MessageSquare },
