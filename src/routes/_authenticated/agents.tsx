@@ -48,11 +48,14 @@ const db = supabase as any;
 function AgentsPage() {
   const { data: agents } = useAgents();
   const { data: zones } = useZones();
-  const { data: governorates } = useGovernorates();
+  const { data: governorates, isLoading: isLoadingGovernorates } = useGovernorates();
   const refresh = useRefreshAll();
   const [agentDlg, setAgentDlg] = useState<Partial<Agent> | null>(null);
   const [zoneDlg, setZoneDlg] = useState<Partial<Zone> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [governorateName, setGovernorateName] = useState("");
+  const [addingGovernorate, setAddingGovernorate] = useState(false);
+  const [busyGovernorateIds, setBusyGovernorateIds] = useState<string[]>([]);
 
   async function saveAgent() {
     const a = agentDlg;
@@ -119,6 +122,48 @@ function AgentsPage() {
     setZoneDlg(null);
     void dispatchPendingModratorEvents();
     refresh();
+  }
+  async function addGovernorate() {
+    const name = governorateName.trim();
+    if (!name) {
+      toast.error("اكتب اسم المحافظة");
+      return;
+    }
+    setAddingGovernorate(true);
+    try {
+      const { error } = await db.from("governorates").insert({ name });
+      if (error) {
+        toast.error(error.code === "23505" ? "هذه المحافظة موجودة بالفعل" : error.message);
+        return;
+      }
+      setGovernorateName("");
+      toast.success("تمت إضافة المحافظة");
+      void dispatchPendingModratorEvents();
+      refresh();
+    } catch {
+      toast.error("تعذر إضافة المحافظة");
+    } finally {
+      setAddingGovernorate(false);
+    }
+  }
+  async function toggleGovernorate(id: string, active: boolean) {
+    setBusyGovernorateIds((ids) => [...ids, id]);
+    try {
+      const { error } = await db.from("governorates").update({ is_active: active }).eq("id", id);
+      if (error) {
+        toast.error(
+          active ? "تعذر تفعيل المحافظة" : "تعذر إيقاف المحافظة؛ قد تكون مرتبطة بمناطق شحن نشطة.",
+        );
+        return;
+      }
+      toast.success(active ? "تم تفعيل المحافظة" : "تم إيقاف المحافظة");
+      void dispatchPendingModratorEvents();
+      refresh();
+    } catch {
+      toast.error("تعذر تحديث المحافظة");
+    } finally {
+      setBusyGovernorateIds((ids) => ids.filter((busyId) => busyId !== id));
+    }
   }
   const [aq, setAq] = useState("");
   const shownAgents = (agents ?? []).filter(
@@ -241,6 +286,65 @@ function AgentsPage() {
                   onClick={() => setZoneDlg(z)}
                 >
                   <Pencil className="size-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </AccordionCard>
+
+      <AccordionCard
+        icon={<MapPin className="size-4" />}
+        title="المحافظات"
+        subtitle={`${governorates?.length ?? 0} محافظة`}
+      >
+        <p className="text-sm text-muted-foreground">
+          قائمة المحافظات المرجعية التي ترتبط بها مناطق الشحن.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            value={governorateName}
+            onChange={(event) => setGovernorateName(event.target.value)}
+            placeholder="اسم محافظة جديدة"
+            aria-label="اسم محافظة جديدة"
+          />
+          <Button
+            disabled={addingGovernorate || !governorateName.trim()}
+            onClick={() => void addGovernorate()}
+          >
+            {addingGovernorate ? "جارٍ الإضافة…" : "إضافة محافظة"}
+          </Button>
+        </div>
+        {isLoadingGovernorates ? (
+          <p className="py-4 text-center text-sm text-muted-foreground">جاري تحميل المحافظات...</p>
+        ) : !governorates ? (
+          <EmptyState title="تعذر تحميل المحافظات" />
+        ) : !governorates.length ? (
+          <EmptyState title="لا توجد محافظات بعد" />
+        ) : (
+          <div className="divide-y divide-border">
+            {governorates.map((governorate) => (
+              <div
+                key={governorate.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <p className="font-bold text-secondary">{governorate.name}</p>
+                  <StatusPill tone={governorate.is_active ? "success" : "muted"}>
+                    {governorate.is_active ? "نشطة" : "موقوفة"}
+                  </StatusPill>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busyGovernorateIds.includes(governorate.id)}
+                  onClick={() => void toggleGovernorate(governorate.id, !governorate.is_active)}
+                >
+                  {busyGovernorateIds.includes(governorate.id)
+                    ? "جارٍ التحديث…"
+                    : governorate.is_active
+                      ? "إيقاف"
+                      : "إعادة التفعيل"}
                 </Button>
               </div>
             ))}

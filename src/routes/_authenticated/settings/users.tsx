@@ -5,6 +5,7 @@ import {
   AlertCircle,
   RefreshCw,
   Search,
+  X,
   ShieldCheck,
   UserCheck,
   UserRound,
@@ -12,10 +13,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ModratorOAuthClientCard } from "@/components/admin/modrator-oauth-client-card";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { dispatchPendingModratorEvents } from "@/lib/delivery";
 
 const usersQueryOptions = queryOptions({
   queryKey: ["admin-users-overview"],
@@ -118,9 +116,6 @@ function AdminUsersPage() {
         </div>
       </header>
 
-      <ModratorOAuthClientCard />
-      <GovernoratesAdminPanel />
-
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="ملخص المستخدمين">
         <StatCard label="إجمالي الحسابات" value={data.totalCount} icon={UsersRound} />
         <StatCard label="نشطة ضمن المعروض" value={activeCount} icon={UserCheck} />
@@ -144,8 +139,19 @@ function AdminUsersPage() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="ابحث بالاسم أو البريد الإلكتروني"
                 aria-label="البحث عن مستخدم بالاسم أو البريد الإلكتروني"
-                className="pr-9"
+                className="pl-9 pr-9"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="مسح البحث"
+                  title="مسح البحث"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -159,18 +165,23 @@ function AdminUsersPage() {
             <>
               <div className="space-y-3 md:hidden">
                 {filteredUsers.map((user) => (
-                  <article key={user.id} className="rounded-xl border p-4">
+                  <article key={user.id} className="rounded-xl border border-border p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="break-words font-semibold">
-                          {user.fullName || "مستخدم دفتر"}
-                        </h3>
-                        <p
-                          dir="ltr"
-                          className="mt-1 break-all text-left text-sm text-muted-foreground"
-                        >
-                          {user.email || "بريد غير متاح"}
-                        </p>
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                          {getUserInitials(user.fullName || user.email)}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="break-words font-semibold">
+                            {user.fullName || "مستخدم دفتر"}
+                          </h3>
+                          <p
+                            dir="ltr"
+                            className="mt-1 break-all text-left text-sm text-muted-foreground"
+                          >
+                            {user.email || "بريد غير متاح"}
+                          </p>
+                        </div>
                       </div>
                       <StatusBadge active={user.isActive} />
                     </div>
@@ -184,7 +195,7 @@ function AdminUsersPage() {
                 ))}
               </div>
 
-              <div className="hidden overflow-x-auto rounded-xl border md:block">
+              <div className="hidden overflow-x-auto rounded-xl border border-border md:block">
                 <table className="w-full min-w-[720px] border-collapse text-right text-sm">
                   <thead className="bg-muted/60 text-muted-foreground">
                     <tr>
@@ -207,7 +218,7 @@ function AdminUsersPage() {
                   </thead>
                   <tbody>
                     {filteredUsers.map((user) => (
-                      <tr key={user.id} className="border-t last:border-b-0">
+                      <tr key={user.id} className="border-t border-border last:border-b-0">
                         <td className="px-4 py-3 font-medium">{user.fullName || "مستخدم دفتر"}</td>
                         <td dir="ltr" className="px-4 py-3 text-left">
                           {user.email || "—"}
@@ -231,8 +242,8 @@ function AdminUsersPage() {
 
           {data.totalCount > data.users.length && (
             <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-              يعرض النظام أحدث {data.users.length} ملفًا من أصل {data.totalCount}. استخدم حدًا أعلى أو
-              صفحات إضافية لعرض بقية المستخدمين عند الحاجة.
+              يعرض النظام أحدث {data.users.length} ملفًا من أصل {data.totalCount}. استخدم حدًا أعلى
+              أو صفحات إضافية لعرض بقية المستخدمين عند الحاجة.
             </p>
           )}
           <p className="text-xs text-muted-foreground">
@@ -242,97 +253,6 @@ function AdminUsersPage() {
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-function GovernoratesAdminPanel() {
-  const query = useQuery({
-    queryKey: ["admin-governorates"],
-    queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
-        .from("governorates")
-        .select("id,name,is_active,sync_version,updated_at")
-        .order("name");
-      if (error) throw error;
-      return data as Array<{ id: string; name: string; is_active: boolean; sync_version: number }>;
-    },
-  });
-  const [name, setName] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  async function addGovernorate() {
-    const normalized = name.trim();
-    if (!normalized) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any).from("governorates").insert({ name: normalized });
-    if (error) {
-      window.alert(
-        error.code === "23505"
-          ? "هذه المحافظة موجودة بالفعل."
-          : "تعذر حفظ المحافظة؛ تحقق من صلاحية المدير.",
-      );
-      return;
-    }
-    setName("");
-    await query.refetch();
-    void dispatchPendingModratorEvents();
-  }
-
-  async function toggleGovernorate(id: string, active: boolean) {
-    setBusyId(id);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any)
-      .from("governorates")
-      .update({ is_active: active })
-      .eq("id", id);
-    setBusyId(null);
-    if (error) {
-      window.alert("تعذر تحديث المحافظة. لا يمكن إيقاف محافظة ما دامت مرتبطة بمناطق نشطة.");
-      return;
-    }
-    await query.refetch();
-    void dispatchPendingModratorEvents();
-  }
-
-  return (
-    <Card>
-      <CardContent className="space-y-4 p-4 md:p-6">
-        <div>
-          <h2 className="text-lg font-bold">المحافظات المشتركة</h2>
-          <p className="text-sm text-muted-foreground">
-            قائمة Dafter المرجعية؛ يمكن للمسؤول إضافة محافظة أو إيقافها. لا تُحذف المعرفات ولا تُربط
-            المناطق القديمة تلقائياً.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="اسم محافظة جديدة"
-          />
-          <Button onClick={() => void addGovernorate()}>إضافة محافظة</Button>
-        </div>
-        {query.data?.map((governorate) => (
-          <div
-            key={governorate.id}
-            className="flex items-center justify-between gap-3 border-t pt-3"
-          >
-            <div>
-              <p className="font-medium">{governorate.name}</p>
-              <p className="text-xs text-muted-foreground">الإصدار {governorate.sync_version}</p>
-            </div>
-            <Button
-              variant="outline"
-              disabled={busyId === governorate.id}
-              onClick={() => void toggleGovernorate(governorate.id, !governorate.is_active)}
-            >
-              {governorate.is_active ? "إيقاف" : "إعادة التفعيل"}
-            </Button>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -410,7 +330,7 @@ function RoleBadges({ roles }: { roles: string[] }) {
       {roles.map((role) => (
         <span
           key={role}
-          className={`rounded-full px-2.5 py-1 text-xs ${role === "admin" ? "bg-primary/10 font-semibold text-primary" : "bg-muted text-muted-foreground"}`}
+          className={`rounded-full px-2.5 py-1 text-xs ${role === "admin" ? "bg-indigo-100 font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200" : "bg-muted text-muted-foreground"}`}
         >
           {roleLabel(role)}
         </span>
@@ -422,7 +342,7 @@ function RoleBadges({ roles }: { roles: string[] }) {
 function StatusBadge({ active }: { active: boolean }) {
   return (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${active ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "bg-muted text-muted-foreground"}`}
+      className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${active ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}
     >
       {active ? "نشط" : "غير نشط"}
     </span>
@@ -444,4 +364,14 @@ function formatDate(value: string) {
   return Number.isNaN(date.getTime())
     ? "—"
     : date.toLocaleDateString("ar-EG", { dateStyle: "medium" });
+}
+
+function getUserInitials(value: string | null) {
+  const parts = (value ?? "").trim().split(/\s+/).filter(Boolean);
+  return (
+    parts
+      .slice(0, 2)
+      .map((part) => Array.from(part)[0])
+      .join("") || "؟"
+  );
 }

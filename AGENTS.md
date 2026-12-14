@@ -28,3 +28,4 @@
 
 - Modrator webhook URLs: an explicit vault secret wins, otherwise derive from MODRATOR_APP_ORIGIN + fixed Modrator route paths. Why: no manual URL setup.
 - Inbound Modrator orders: missing cost_price defaults to 0 and unknown modrator_variant_id auto-creates a variant. Why: never drop an order for missing mapping.
+- The Modrator outbox claim RPC must return aggregate_id and aggregate_type; order dispatch looks up the Dafter order by aggregate_id, with payload.modrator_order_id as fallback. Why: dropping the local order reference blocks every status update before delivery.

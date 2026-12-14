@@ -143,6 +143,17 @@ async function deliverEvent(endpoint: string, secret: string, event: any, instal
   if (!response.ok) throw new Error(`modrator_http_${response.status}`);
 }
 
+export function getModratorOrderReference(event: any) {
+  if (typeof event.aggregate_id === "string" && event.aggregate_id) {
+    return { column: "id" as const, value: event.aggregate_id };
+  }
+  const modratorOrderId = event.payload?.modrator_order_id;
+  if (typeof modratorOrderId === "string" && modratorOrderId) {
+    return { column: "modrator_order_id" as const, value: modratorOrderId };
+  }
+  throw new Error("order_reference_required");
+}
+
 export async function dispatchModratorOutbox(userId?: string, limit = 50) {
   const db = supabaseAdmin as any;
   const secret = await requiredOAuthVaultSecret("MODRATOR_WEBHOOK_SECRET");
@@ -171,9 +182,10 @@ export async function dispatchModratorOutbox(userId?: string, limit = 50) {
         }
         if (deliveryErrors.length) throw new Error(deliveryErrors.join("; ").slice(0, 900));
       } else {
+        const orderReference = getModratorOrderReference(event);
         const { data: order, error: orderError } = await db.from("orders")
           .select("shipping_cost,shipping_cost_confirmed,metadata")
-          .eq("id", event.aggregate_id).eq("user_id", event.user_id).maybeSingle();
+          .eq(orderReference.column, orderReference.value).eq("user_id", event.user_id).maybeSingle();
         if (orderError || !order) throw new Error("order_shipping_lookup_failed");
         const installationId = order.metadata?.installation_id;
         if (!installationId) throw new Error("order_installation_binding_required");

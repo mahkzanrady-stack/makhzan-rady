@@ -5549,6 +5549,8 @@ export type Database = {
       claim_modrator_outbox_events: {
         Args: { p_limit?: number; p_user_id?: string }
         Returns: {
+          aggregate_id: string
+          aggregate_type: string
           attempts: number
           claim_token: string
           event_type: string

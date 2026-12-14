@@ -10,6 +10,7 @@ vi.mock("@/lib/oauth/vault.server", () => ({
 import {
   buildModratorWebhookHeaders,
   dispatchModratorOutboxBounded,
+  getModratorOrderReference,
 } from "./modrator-dispatcher.server";
 
 const installation = "44444444-4444-4444-8444-444444444444";
@@ -57,6 +58,26 @@ describe("Modrator outbound webhook headers", () => {
       idempotencyKey: "event-1",
     });
     expect(other["x-modrator-signature"]).not.toBe(mine["x-modrator-signature"]);
+  });
+});
+
+describe("Modrator order references", () => {
+  it("uses the Dafter order id returned by the outbox claim", () => {
+    expect(getModratorOrderReference({ aggregate_id: "dafter-order-1" })).toEqual({
+      column: "id",
+      value: "dafter-order-1",
+    });
+  });
+
+  it("falls back to the Modrator order id for older claimed events", () => {
+    expect(getModratorOrderReference({ payload: { modrator_order_id: "modrator-order-1" } })).toEqual({
+      column: "modrator_order_id",
+      value: "modrator-order-1",
+    });
+  });
+
+  it("rejects an event that has no order reference", () => {
+    expect(() => getModratorOrderReference({ payload: {} })).toThrow("order_reference_required");
   });
 });
 
