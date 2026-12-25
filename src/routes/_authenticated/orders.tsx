@@ -42,6 +42,26 @@ function orderCod(order: Order) {
   return orderSubtotal(order) + Number(order.shipping_cost ?? 0);
 }
 
+const DISPATCH_STATUS_LABEL = {
+  send_succeeded: { label: "إرسال ناجح", tone: "success" as const },
+  send_failed: { label: "فشل الإرسال", tone: "danger" as const },
+  update_succeeded: { label: "تحديث ناجح", tone: "success" as const },
+  update_failed: { label: "فشل التحديث", tone: "danger" as const },
+};
+
+function DispatchStatusBadge({ order }: { order: Order }) {
+  const meta = order.dispatch_status ? DISPATCH_STATUS_LABEL[order.dispatch_status] : undefined;
+  if (!meta) return null;
+  return (
+    <>
+      <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
+      <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+        {order.dispatch_app ?? "Modrator"} · {order.dispatch_at ? fmtDate(order.dispatch_at) : "—"}
+      </span>
+    </>
+  );
+}
+
 function OrdersPage() {
   const { data: orders, error: ordersError } = useOrders();
   const { data: agents } = useAgents();
@@ -130,7 +150,7 @@ function OrdersPage() {
               icon={<ClipboardList className="size-4" />}
               title={`#${o.order_no} · ${o.beneficiaries?.name ?? "—"}`}
               subtitle={`${fmtDate(o.occurred_at)} · ${o.delivery_zones?.name ?? "—"}`}
-              badge={<div className="flex flex-wrap items-center gap-1">{cardChoices(o).length === 0 ? <StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill> : null}{o.modrator_order_id ? <StatusPill tone="muted">وارد من Modrator</StatusPill> : null}</div>}
+              badge={<div className="flex flex-wrap items-center gap-1">{cardChoices(o).length === 0 ? <StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill> : null}{o.modrator_order_id ? <StatusPill tone="muted">وارد من Modrator</StatusPill> : null}<DispatchStatusBadge order={o} /></div>}
               value={fmtEGP(orderCod(o))}
               control={
                 cardChoices(o).length > 0 ? (
@@ -157,7 +177,7 @@ function OrdersPage() {
               <DetailGrid>
                 <CardField label="المستفيد">{o.beneficiaries?.name}</CardField>
                 <CardField label="المحافظة">{o.customer_governorate ?? zones?.find((z) => z.id === o.zone_id)?.governorate?.name ?? "—"}</CardField>
-                <CardField label="المنطقة">{o.customer_region ?? o.delivery_zones?.name}</CardField>
+                <CardField label="المنطقة">{o.customer_region ?? o.delivery_zones?.name ?? "—"}</CardField>
                 <CardField label="المندوب">{o.agents?.name ?? "—"}</CardField>
                 <CardField label="التاجر">{o.merchant?.name ?? "—"}</CardField>
                 <CardField label="الهاتف البديل">{o.beneficiaries?.alternate_phone ?? "—"}</CardField>
@@ -172,6 +192,9 @@ function OrdersPage() {
                   {o.return_state && o.return_state !== "none" ? <span className="block text-xs text-destructive">{RETURN_STATE[o.return_state]}</span> : null}
                 </CardField>
                 <CardField label="التقفيل">{SETTLE_STATUS[o.settlement_status]}</CardField>
+                <CardField label="حالة الإرسال">
+                  {o.dispatch_status ? <DispatchStatusBadge order={o} /> : "—"}
+                </CardField>
               </DetailGrid>
             </AccordionCard>
           ))}

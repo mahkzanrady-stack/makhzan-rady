@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   upsert: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("./modrator-dispatcher.server", () => ({
   dispatchModratorOutboxBounded: mocks.dispatchBounded,
 }));
 import { escapeSqlLikePattern, receiveModratorOrder } from "./modrator-orders.server";
+
 const installation = "11111111-1111-4111-8111-111111111111";
 const body = {
   event: "order.cancelled",
@@ -23,6 +25,31 @@ const body = {
   occurred_at: "2026-12-11T20:00:00Z",
   installation_id: installation,
 };
+
+type OrderPayload = {
+  event: string;
+  modrator_order_id?: unknown;
+  occurred_at: string;
+  customer?: Record<string, unknown> | null;
+  financials?: Record<string, unknown> | null;
+  items?: Array<Record<string, unknown>> | null;
+  delivery_zone_id?: unknown;
+  merchant?: Record<string, unknown> | null;
+  notes?: unknown;
+  [key: string]: unknown;
+};
+
+function validOrderPayload(event = "order.created"): OrderPayload {
+  return {
+    event,
+    modrator_order_id: "order-1",
+    occurred_at: "2026-12-11T20:00:00Z",
+    customer: { name: "عميل", phone: "01000000000", governorate: "القاهرة" },
+    financials: { total_cod_amount: 125 },
+    items: [{ modrator_product_id: "product-1", name: "منتج" }],
+  };
+}
+
 function request(payload: unknown = body, id = installation) {
   return new Request("https://dafter.test/api/public/integrations/modrator/orders", {
     method: "POST",
@@ -34,6 +61,7 @@ function request(payload: unknown = body, id = installation) {
     body: JSON.stringify(payload),
   });
 }
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.mockResolvedValue({ userId: "user-a", installationId: installation, error: null });
@@ -43,15 +71,18 @@ beforeEach(() => {
   mocks.dispatch.mockResolvedValue({ processed: 0, results: [] });
   mocks.dispatchBounded.mockResolvedValue(undefined);
 });
+
 describe("Modrator receiver isolation and atomic processing", () => {
   it("escapes SQL wildcard characters", () =>
     expect(escapeSqlLikePattern("50%_\\special")).toBe("50\\%\\_\\\\special"));
+
   it("refuses another workspace header before any write", async () => {
     expect(
       (await receiveModratorOrder(request(body, "22222222-2222-4222-8222-222222222222"))).status,
     ).toBe(403);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
+
   it("refuses another workspace in the signed body", async () => {
     expect(
       (
@@ -62,12 +93,14 @@ describe("Modrator receiver isolation and atomic processing", () => {
     ).toBe(403);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
+
   it("requires orders permission rather than profile permission", async () => {
     mocks.auth.mockResolvedValue({ userId: null, error: "insufficient_scope" });
     expect((await receiveModratorOrder(request())).status).toBe(403);
     expect(mocks.auth).toHaveBeenCalledWith(expect.any(Request), "orders:write");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
+
   it("passes event time and trusted user to one atomic transaction", async () => {
     await receiveModratorOrder(request());
     expect(mocks.rpc).toHaveBeenCalledWith(
@@ -82,17 +115,120 @@ describe("Modrator receiver isolation and atomic processing", () => {
       }),
     );
   });
+
   it("acknowledges stale events without reporting an update", async () => {
     mocks.rpc.mockResolvedValue({ data: { updated: false, reason: "stale_version" }, error: null });
     const response = await receiveModratorOrder(request());
     expect(await response.json()).toEqual({ updated: false, reason: "stale_version" });
   });
+
   it("rejects invalid event time before writing", async () => {
     expect((await receiveModratorOrder(request({ ...body, occurred_at: "invalid" }))).status).toBe(
       422,
     );
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
+
+  const requiredFields: Array<{
+    label: string;
+    set: (payload: OrderPayload, value: unknown) => void;
+  }> = [
+    {
+      label: "financials.total_cod_amount",
+      set: (payload, value) => {
+        (payload.financials as Record<string, unknown>)["total_cod_amount"] = value;
+      },
+    },
+    {
+      label: "customer.name",
+      set: (payload, value) => {
+        (payload.customer as Record<string, unknown>)["name"] = value;
+      },
+    },
+    {
+      label: "customer.governorate",
+      set: (payload, value) => {
+        (payload.customer as Record<string, unknown>)["governorate"] = value;
+      },
+    },
+    {
+      label: "customer.phone",
+      set: (payload, value) => {
+        (payload.customer as Record<string, unknown>)["phone"] = value;
+      },
+    },
+    { label: "modrator_order_id", set: (payload, value) => (payload.modrator_order_id = value) },
+    {
+      label: "items[0].modrator_product_id",
+      set: (payload, value) => {
+        (payload.items as Array<Record<string, unknown>>)[0]!["modrator_product_id"] = value;
+      },
+    },
+    {
+      label: "items[0].name",
+      set: (payload, value) => {
+        (payload.items as Array<Record<string, unknown>>)[0]!["name"] = value;
+      },
+    },
+  ];
+
+  it.each(requiredFields)(
+    "returns 422 without calling the database when $label is absent, null, or empty",
+    async ({ set }) => {
+      for (const value of [undefined, null, ""]) {
+        const payload = validOrderPayload();
+        set(payload, value);
+        const response = await receiveModratorOrder(request(payload));
+        expect(response.status).toBe(422);
+        expect(await response.json()).toEqual({ error: "invalid_order_payload" });
+        expect(mocks.rpc).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it("accepts the seven required fields while optional fields are null or absent", async () => {
+    const payload = validOrderPayload();
+    payload.delivery_zone_id = null;
+    payload.customer = {
+      ...(payload.customer as Record<string, unknown>),
+      alternate_phone: null,
+      region: "",
+      city: null,
+      address: "",
+      landmark: null,
+    };
+    payload.merchant = null;
+    payload.items = [
+      {
+        ...(payload.items as Array<Record<string, unknown>>)[0],
+        quantity: null,
+        unit_price: "",
+        cost_price: null,
+        total_price: "",
+      },
+    ];
+    payload.financials = {
+      ...(payload.financials as Record<string, unknown>),
+      items_subtotal: null,
+      shipping_fee: "",
+    };
+    payload.notes = "";
+
+    const response = await receiveModratorOrder(request(payload));
+    expect(response.status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "apply_modrator_order_event",
+      expect.objectContaining({
+        p_payload: expect.objectContaining({
+          event: "order.created",
+          modrator_order_id: "order-1",
+          idempotency_key: "event-1",
+          customer: expect.objectContaining({ name: "عميل", phone: "01000000000" }),
+        }),
+      }),
+    );
+  });
+
   it("does not consume the success event key when processing fails", async () => {
     mocks.rpc.mockResolvedValue({
       data: null,
@@ -109,32 +245,38 @@ describe("Modrator receiver isolation and atomic processing", () => {
     );
     expect(JSON.stringify(await response.json())).not.toContain("private detail");
   });
+
   it("accepts a valid OAuth token even when the signature does not match", async () => {
     mocks.signature.mockResolvedValue(false);
     expect((await receiveModratorOrder(request())).status).toBe(200);
     expect(mocks.rpc).toHaveBeenCalled();
   });
+
   it("accepts a valid OAuth token when no shared secret is configured", async () => {
     mocks.signature.mockRejectedValue(new Error("oauth_vault_secret_not_configured"));
     expect((await receiveModratorOrder(request())).status).toBe(200);
   });
+
   it("rejects an invalid OAuth token without writing", async () => {
     mocks.auth.mockResolvedValue({ userId: null, error: "invalid_bearer_token" });
     expect((await receiveModratorOrder(request())).status).toBe(401);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 });
+
 describe("Outbound dispatch after an inbound update", () => {
   it("dispatches the receiver's own queued events after an accepted order", async () => {
     expect((await receiveModratorOrder(request())).status).toBe(200);
     expect(mocks.dispatchBounded).toHaveBeenCalledWith("user-a");
   });
+
   it("never dispatches when the order is refused", async () => {
     expect(
       (await receiveModratorOrder(request(body, "22222222-2222-4222-8222-222222222222"))).status,
     ).toBe(403);
     expect(mocks.dispatchBounded).not.toHaveBeenCalled();
   });
+
   it("never dispatches when processing fails", async () => {
     mocks.rpc.mockResolvedValue({
       data: null,

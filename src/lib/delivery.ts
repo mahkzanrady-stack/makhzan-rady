@@ -107,7 +107,7 @@ export type Order = {
   id: string;
   order_no: number;
   beneficiary_id: string;
-  zone_id: string;
+  zone_id: string | null;
   agent_id: string | null;
   status: string;
   settlement_status: string;
@@ -122,6 +122,9 @@ export type Order = {
   return_state?: string;
   merchant_id: string | null;
   modrator_order_id: string | null;
+  dispatch_status?: "send_succeeded" | "send_failed" | "update_succeeded" | "update_failed" | null;
+  dispatch_app?: string | null;
+  dispatch_at?: string | null;
   customer_governorate?: string | null;
   customer_region?: string | null;
   beneficiaries?: {
@@ -286,7 +289,8 @@ export function useRates() {
   });
 }
 /** التعريفة السارية الآن لـ (مندوب + منطقة) */
-export function currentRate(rates: Rate[] | undefined, agentId: string, zoneId: string) {
+export function currentRate(rates: Rate[] | undefined, agentId: string, zoneId: string | null) {
+  if (!zoneId) return undefined;
   const now = Date.now();
   return (rates ?? []).find(
     (r) =>

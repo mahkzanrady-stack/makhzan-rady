@@ -1,33 +1,140 @@
 import { z } from "zod";
 
+const optionalNullableString = (max: number) =>
+  z.preprocess((value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      return trimmed === "" ? undefined : trimmed;
+    }
+    return value;
+  }, z.string().max(max).optional());
+
+const optionalNullableNumber = () =>
+  z.preprocess(
+    (value) => (value === null || value === undefined || value === "" ? undefined : value),
+    z.number().finite().nonnegative().optional(),
+  );
+
+const optionalNullablePositiveNumber = () =>
+  optionalNullableNumber().refine((value) => value === undefined || value > 0, {
+    message: "must be greater than zero",
+  });
+
+const optionalNullableUuid = () =>
+  z.preprocess((value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      return trimmed === "" ? undefined : trimmed;
+    }
+    return value;
+  }, z.string().uuid().optional());
+
+const optionalNullableObject = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === null || value === "" ? undefined : value), schema.optional());
+
 const customer = z.object({
-  name: z.string().trim().min(1).max(300), phone: z.string().trim().min(1).max(80),
-  alternate_phone: z.string().trim().max(80).optional(),
-  governorate: z.string().trim().max(300).optional(), region: z.string().trim().max(300).optional(),
-  city: z.string().trim().max(300).optional(), address: z.string().trim().max(2000).optional(),
-  landmark: z.string().trim().max(1000).optional(),
+  name: optionalNullableString(300),
+  phone: optionalNullableString(80),
+  alternate_phone: optionalNullableString(80),
+  governorate: optionalNullableString(300),
+  region: optionalNullableString(300),
+  city: optionalNullableString(300),
+  address: optionalNullableString(2000),
+  landmark: optionalNullableString(1000),
 });
+
 const item = z.object({
-  modrator_product_id: z.string().min(1).max(200).optional(),
-  modrator_variant_id: z.string().min(1).max(200).optional(),
-  dafter_product_id: z.string().uuid().optional(), dafter_variant_id: z.string().uuid().optional(),
-  name: z.string().trim().min(1).max(300).optional(), quantity: z.number().finite().positive(),
-  unit_price: z.number().finite().nonnegative(), cost_price: z.number().finite().nonnegative().optional(),
-  total_price: z.number().finite().nonnegative().optional(), notes: z.string().max(2000).optional(),
-}).refine((i) => Boolean(i.modrator_product_id || i.dafter_product_id || i.name));
-export const modratorOrderSchema = z.object({
-  event: z.enum(["order.created", "order.updated", "order.status_changed", "order.cancelled"]),
-  modrator_order_id: z.string().trim().min(1).max(200),
-  occurred_at: z.string().datetime({ offset: true }),
-  installation_id: z.string().uuid().optional(), idempotency_key: z.string().trim().min(1).max(200).optional(),
-  delivery_zone_id: z.string().uuid().optional(), customer: customer.optional(),
-  merchant: z.object({ merchant_id: z.string().max(200).optional(), name: z.string().max(300).optional(), phone: z.string().max(80).optional() }).optional(),
-  items: z.array(item).min(1).max(500).optional(),
-  financials: z.object({ items_subtotal: z.number().finite().nonnegative(), shipping_fee: z.number().finite().nonnegative().default(0), total_cod_amount: z.number().finite().nonnegative().optional() }).optional(),
-  status: z.string().max(80).optional(), notes: z.string().max(5000).optional(),
-}).refine((p) => p.event === "order.cancelled" || p.event === "order.status_changed" || Boolean(p.customer && p.items && p.financials));
+  modrator_product_id: optionalNullableString(200),
+  modrator_variant_id: optionalNullableString(200),
+  dafter_product_id: optionalNullableUuid(),
+  dafter_variant_id: optionalNullableUuid(),
+  name: optionalNullableString(300),
+  variant_name: optionalNullableString(300),
+  variant_label: optionalNullableString(300),
+  quantity: optionalNullablePositiveNumber(),
+  unit_price: optionalNullableNumber(),
+  cost_price: optionalNullableNumber(),
+  total_price: optionalNullableNumber(),
+  notes: optionalNullableString(2000),
+});
+
+const merchant = z.object({
+  merchant_id: optionalNullableString(200),
+  name: optionalNullableString(300),
+  phone: optionalNullableString(80),
+});
+
+const financials = z.object({
+  items_subtotal: optionalNullableNumber(),
+  shipping_fee: optionalNullableNumber(),
+  total_cod_amount: optionalNullableNumber(),
+});
+
+const isOrderUpsert = (event: string) => event === "order.created" || event === "order.updated";
+
+export const modratorOrderSchema = z
+  .object({
+    event: z.enum(["order.created", "order.updated", "order.status_changed", "order.cancelled"]),
+    modrator_order_id: z.string().trim().min(1).max(200),
+    occurred_at: z.string().datetime({ offset: true }),
+    installation_id: optionalNullableUuid(),
+    idempotency_key: optionalNullableString(200),
+    delivery_zone_id: optionalNullableUuid(),
+    customer: optionalNullableObject(customer),
+    merchant: optionalNullableObject(merchant),
+    items: z.preprocess(
+      (value) => (value === null || value === "" ? undefined : value),
+      z.array(item).max(500).optional(),
+    ),
+    financials: optionalNullableObject(financials),
+    status: optionalNullableString(80),
+    notes: optionalNullableString(5000),
+  })
+  .superRefine((payload, context) => {
+    if (!isOrderUpsert(payload.event)) return;
+
+    const requiredStrings: Array<{ path: (string | number)[]; value: string | undefined }> = [
+      { path: ["customer", "name"], value: payload.customer?.name },
+      { path: ["customer", "phone"], value: payload.customer?.phone },
+      { path: ["customer", "governorate"], value: payload.customer?.governorate },
+      { path: ["items", 0, "modrator_product_id"], value: payload.items?.[0]?.modrator_product_id },
+      { path: ["items", 0, "name"], value: payload.items?.[0]?.name },
+    ];
+
+    for (const required of requiredStrings) {
+      if (!required.value) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: required.path,
+          message: "Required for order creation and update",
+        });
+      }
+    }
+
+    if (payload.financials?.total_cod_amount === undefined) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["financials", "total_cod_amount"],
+        message: "Required for order creation and update",
+      });
+    }
+
+    if (!payload.items || payload.items.length < 1) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["items"],
+        message: "At least one order item is required",
+      });
+    }
+  });
 
 export const INTEGRATION_SOURCES = {
-  products: "Modrator", shippingRates: "Dafter", agents: "Dafter",
-  finance: "Dafter", advertisingCosts: "Modrator", expenses: "Dafter",
+  products: "Modrator",
+  shippingRates: "Dafter",
+  agents: "Dafter",
+  finance: "Dafter",
+  advertisingCosts: "Modrator",
+  expenses: "Dafter",
 } as const;

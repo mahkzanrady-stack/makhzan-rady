@@ -2,6 +2,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
+const updates: Array<{ table: string; values: Record<string, unknown> }> = [];
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { rpc: mocks.rpc, from: mocks.from },
 }));
@@ -25,10 +26,14 @@ const installation = "44444444-4444-4444-8444-444444444444";
 const secret = "test-webhook-secret";
 const body = JSON.stringify({ event_type: "order.status_changed", status: "delivered" });
 
-function dbChain() {
+function dbChain(table: string) {
   const chain: any = {};
-  for (const method of ["select", "eq", "in", "contains", "is", "gt", "order", "limit", "update"])
+  for (const method of ["select", "eq", "in", "contains", "is", "gt", "order", "limit"])
     chain[method] = vi.fn(() => chain);
+  chain.update = vi.fn((values: Record<string, unknown>) => {
+    updates.push({ table, values });
+    return chain;
+  });
   chain.maybeSingle = vi.fn(async () => ({
     data: {
       shipping_cost: 0,
@@ -126,7 +131,8 @@ describe("Outbox error classification and delivery", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.from.mockImplementation(() => dbChain());
+    updates.length = 0;
+    mocks.from.mockImplementation((table: string) => dbChain(table));
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("", { status: 500 })),
@@ -165,6 +171,58 @@ describe("Outbox error classification and delivery", () => {
       }),
     );
   });
+
+  it("updates the order dispatch status after successful delivery", async () => {
+    mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+
+    const result = await dispatchModratorOutbox("user-a");
+    expect(result.delivered).toBe(1);
+    expect(updates).toContainEqual({
+      table: "orders",
+      values: {
+        dispatch_status: "update_succeeded",
+        dispatch_app: "Modrator",
+        dispatch_at: expect.any(String),
+      },
+    });
+    expect(updates).toContainEqual({
+      table: "integration_outbox_events",
+      values: expect.objectContaining({ status: "delivered" }),
+    });
+  });
+
+  it.each([
+    { httpStatus: 500, outboxStatus: "failed" },
+    { httpStatus: 401, outboxStatus: "dead_letter" },
+  ])(
+    "records failed order delivery ($httpStatus) without blocking the outbox transition",
+    async ({ httpStatus, outboxStatus }) => {
+      mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response("{}", { status: httpStatus })),
+      );
+
+      const result = await dispatchModratorOutbox("user-a");
+      expect(result.failed + result.deadLetter).toBe(1);
+      expect(updates).toContainEqual({
+        table: "orders",
+        values: {
+          dispatch_status: "update_failed",
+          dispatch_app: "Modrator",
+          dispatch_at: expect.any(String),
+        },
+      });
+      expect(updates).toContainEqual({
+        table: "integration_outbox_events",
+        values: expect.objectContaining({ status: outboxStatus }),
+      });
+    },
+  );
 
   it("passes redirect error and an abort signal to fetch", async () => {
     mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });

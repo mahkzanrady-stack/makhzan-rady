@@ -183,8 +183,27 @@ export function getModratorOrderReference(event: any) {
   throw new Error("order_reference_required");
 }
 
+async function updateOrderDispatchState(
+  db: any,
+  event: any,
+  reference: ReturnType<typeof getModratorOrderReference>,
+  status: "update_succeeded" | "update_failed",
+  now: string,
+) {
+  try {
+    await db
+      .from("orders")
+      .update({ dispatch_status: status, dispatch_app: "Modrator", dispatch_at: now })
+      .eq(reference.column, reference.value)
+      .eq("user_id", event.user_id);
+  } catch {
+    // Status tracking is best-effort and must not block the outbox lifecycle.
+  }
+}
+
 async function dispatchOne(db: any, secret: string, event: any) {
   const attempts = Number(event.attempts ?? 1);
+  let orderReference: ReturnType<typeof getModratorOrderReference> | null = null;
   try {
     const endpoint = safeWebhookUrl(await resolveEndpointUrl(event.event_type));
     if (isCatalogEvent(event.event_type)) {
@@ -200,7 +219,7 @@ async function dispatchOne(db: any, secret: string, event: any) {
       }
       if (deliveryErrors.length) throw new Error(deliveryErrors.join("; ").slice(0, 900));
     } else {
-      const orderReference = getModratorOrderReference(event);
+      orderReference = getModratorOrderReference(event);
       const { data: order, error: orderError } = await db
         .from("orders")
         .select("shipping_cost,shipping_cost_confirmed,metadata")
@@ -225,6 +244,8 @@ async function dispatchOne(db: any, secret: string, event: any) {
       );
     }
     const now = new Date().toISOString();
+    if (orderReference)
+      await updateOrderDispatchState(db, event, orderReference, "update_succeeded", now);
     await db
       .from("integration_outbox_events")
       .update({
@@ -240,6 +261,14 @@ async function dispatchOne(db: any, secret: string, event: any) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "dispatch_failed";
     const now = new Date().toISOString();
+    if (!isCatalogEvent(event.event_type)) {
+      try {
+        orderReference ??= getModratorOrderReference(event);
+        await updateOrderDispatchState(db, event, orderReference, "update_failed", now);
+      } catch {
+        // Keep the outbox failure/dead-letter transition independent of order lookup/update errors.
+      }
+    }
     const deadLetter = isPermanentOutboxError(message) || attempts >= MAX_OUTBOX_ATTEMPTS;
     await db
       .from("integration_outbox_events")
