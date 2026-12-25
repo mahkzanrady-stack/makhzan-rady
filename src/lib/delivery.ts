@@ -134,6 +134,10 @@ export type Order = {
     city?: string | null;
     landmark?: string | null;
   } | null;
+  order_items?: Array<{
+    quantity: number;
+    products?: { name: string } | null;
+  }> | null;
   merchant?: { name: string } | null;
   delivery_zones?: { name: string } | null;
   agents?: { name: string } | null;
@@ -223,7 +227,7 @@ export function useOrders() {
       const { data, error } = await db
         .from("orders")
         .select(
-          "*, beneficiaries!orders_beneficiary_id_fkey(name, phone, alternate_phone, city, landmark), merchant:beneficiaries!orders_merchant_id_fkey(name), delivery_zones(name), agents(name)",
+          "*, beneficiaries!orders_beneficiary_id_fkey(name, phone, alternate_phone, city, landmark), merchant:beneficiaries!orders_merchant_id_fkey(name), delivery_zones(name), agents(name), order_items(quantity, products(name))",
         )
         .order("order_no", { ascending: false })
         .limit(1000);

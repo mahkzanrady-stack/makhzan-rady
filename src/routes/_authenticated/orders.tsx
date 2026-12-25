@@ -1,14 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { MobileCards, CardItem, CardHead, CardField, CardValues, CardValue, AccordionCard, AccordionList, DetailGrid, EmptyState, ListToolbar, StatusPill } from "@/components/data-cards";
+import { MobileCards, CardItem, CardHead, CardField, CardValues, CardValue, AccordionList, DetailGrid, EmptyState, ListToolbar, StatusPill } from "@/components/data-cards";
 import { Label } from "@/components/ui/label";
-import { ClipboardList, Plus, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Copy, Plus, Trash2, Upload } from "lucide-react";
 import { OrdersImport } from "@/components/orders-import";
 import { PartyQuickAdd } from "@/components/party-quick-add";
 import { OrderShippingDialog } from "@/components/order-shipping-dialog";
@@ -16,7 +16,7 @@ import { OrderReturnReceive } from "@/components/order-return-receive";
 import { toast } from "sonner";
 import { fmtEGP, fmtDate } from "@/lib/dafter";
 import {
-  ORDER_STATUS, RETURN_STATE, SETTLE_STATUS, dafterRpc, newKey, selectCls, useAgents, useBeneficiaryList, useMerchantList, useOrders, useProductList, useProductNames, useProgress, useRefreshAll, useZones, type Order,
+  ORDER_STATUS, RETURN_STATE, SETTLE_STATUS, dafterRpc, newKey, selectCls, useAgents, useBeneficiaryList, useMerchantList, useOrders, useProductList, useProductNames, useProgress, useRefreshAll, useZones, type Order, type Zone,
 } from "@/lib/delivery";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -53,12 +53,287 @@ function DispatchStatusBadge({ order }: { order: Order }) {
   const meta = order.dispatch_status ? DISPATCH_STATUS_LABEL[order.dispatch_status] : undefined;
   if (!meta) return null;
   return (
-    <>
+    <div className="flex min-w-0 flex-col items-start gap-0.5">
       <StatusPill tone={meta.tone}>{meta.label}</StatusPill>
-      <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+      <span className="max-w-full truncate text-[10px] text-muted-foreground">
         {order.dispatch_app ?? "Modrator"} · {order.dispatch_at ? fmtDate(order.dispatch_at) : "—"}
       </span>
-    </>
+    </div>
+  );
+}
+
+function orderProductSummary(order: Order) {
+  const items = order.order_items ?? [];
+  if (!items.length) return { name: "—", qty: 0 };
+  const firstName = items[0]?.products?.name?.trim() || "—";
+  const name = items.length > 1 ? `${firstName} (+${items.length - 1})` : firstName;
+  const qty = items.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0);
+  return { name, qty };
+}
+
+function OrderDetailRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-2.5 text-sm">
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <div className="min-w-0 break-words text-left font-semibold text-secondary">{children}</div>
+    </div>
+  );
+}
+
+type OrderCardProps = {
+  order: Order;
+  zones: Zone[] | undefined;
+  onDeliver: (order: Order) => void;
+  onReceive: (order: Order, mode: "full" | "partial") => void;
+  onAssign: (order: Order) => void;
+  onBackToNew: (order: Order) => void;
+  onSetShipping: (order: Order) => void;
+  onAction: (order: Order) => void;
+};
+
+function OrderCard({
+  order: o,
+  zones,
+  onDeliver,
+  onReceive,
+  onAssign,
+  onBackToNew,
+  onSetShipping,
+  onAction,
+}: OrderCardProps) {
+  const [open, setOpen] = useState(false);
+  const product = orderProductSummary(o);
+  const choices = cardChoices(o);
+  const governorate =
+    o.customer_governorate ?? zones?.find((z) => z.id === o.zone_id)?.governorate?.name ?? "—";
+  const region = o.customer_region ?? o.delivery_zones?.name ?? "—";
+  const operationalStatus =
+    `${ORDER_STATUS[o.status] ?? o.status}${o.is_postponed && o.status !== "postponed" ? " · مؤجل" : ""}`;
+
+  async function copyOrderSummary(order: Order) {
+    const itemSummary = orderProductSummary(order);
+    const orderGovernorate =
+      order.customer_governorate ??
+      zones?.find((z) => z.id === order.zone_id)?.governorate?.name ??
+      "—";
+    const orderRegion = order.customer_region ?? order.delivery_zones?.name ?? "—";
+    const location = order.address ? `${orderRegion} — ${order.address}` : orderRegion;
+    const returnLabel =
+      order.return_state && order.return_state !== "none"
+        ? ` · ${RETURN_STATE[order.return_state] ?? order.return_state}`
+        : "";
+    const lines = [
+      `رقم الطلب: #${order.order_no}`,
+      `اسم العميل: ${order.beneficiaries?.name ?? "—"}`,
+      `الهاتف: ${order.beneficiaries?.phone ?? "—"}`,
+      `المحافظة: ${orderGovernorate}`,
+      `المنطقة / العنوان: ${location}`,
+      `المنتج: ${itemSummary.name}`,
+      `عدد القطع: ${itemSummary.qty || "—"}`,
+      `الإجمالي: ${order.shipping_cost_confirmed === false ? "بانتظار الشحن" : fmtEGP(orderCod(order))}`,
+      `الحالة: ${ORDER_STATUS[order.status] ?? order.status}${order.is_postponed && order.status !== "postponed" ? " · مؤجل" : ""}${returnLabel}`,
+    ];
+
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      toast.success("تم نسخ بيانات الطلب");
+    } catch {
+      toast.error("تعذر نسخ بيانات الطلب");
+    }
+  }
+
+  return (
+    <section
+      dir="rtl"
+      className="overflow-hidden rounded-[18px] border border-border bg-info-soft/40 shadow-card transition-shadow"
+    >
+      <div className="grid grid-cols-3 gap-3 p-4">
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">اسم العميل</div>
+          <div className="truncate text-sm font-bold text-secondary">
+            {o.beneficiaries?.name ?? "—"}
+          </div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">رقم العميل</div>
+          <div className="truncate text-sm font-bold text-secondary">
+            <span dir="ltr" className="inline-block max-w-full truncate">
+              {o.beneficiaries?.phone ?? "—"}
+            </span>
+          </div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">المحافظة</div>
+          <div className="truncate text-sm font-bold text-secondary" title={governorate}>
+            {governorate}
+          </div>
+        </div>
+
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">اسم المنتج</div>
+          <div className="truncate text-sm font-bold text-secondary" title={product.name}>
+            {product.name}
+          </div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">عدد القطع</div>
+          <div className="truncate text-sm font-bold text-secondary">{product.qty || "—"}</div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">الإجمالي</div>
+          <div className="truncate text-sm font-extrabold text-secondary">
+            {o.shipping_cost_confirmed === false ? "بانتظار الشحن" : fmtEGP(orderCod(o))}
+          </div>
+        </div>
+
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">حالة الطلب</div>
+          {choices.length > 0 ? (
+            <select
+              aria-label="تغيير حالة الطلب"
+              className="h-8 w-full min-w-0 max-w-full rounded-lg border border-border bg-card px-1 text-[10px] font-semibold text-secondary"
+              value=""
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === "deliver") onDeliver(o);
+                else if (value === "full") onReceive(o, "full");
+                else if (value === "partial") onReceive(o, "partial");
+                else if (value === "assign") onAssign(o);
+                else if (value === "new") void onBackToNew(o);
+              }}
+            >
+              <option value="">{`الحالة: ${ORDER_STATUS[o.status] ?? o.status} ▾`}</option>
+              {choices.map((choice) => (
+                <option key={choice.v} value={choice.v}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <StatusPill
+              tone={
+                o.return_state && o.return_state !== "none"
+                  ? "danger"
+                  : o.status === "delivered"
+                    ? "success"
+                    : "muted"
+              }
+            >
+              {ORDER_STATUS[o.status] ?? o.status}
+            </StatusPill>
+          )}
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">حالة الإرسال</div>
+          {o.dispatch_status ? (
+            <DispatchStatusBadge order={o} />
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          )}
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">رقم الطلب</div>
+          <div className="truncate text-sm font-extrabold text-secondary">
+            <span dir="ltr" className="inline-block max-w-full truncate font-extrabold">
+              #{o.order_no}
+            </span>
+          </div>
+          {o.modrator_order_id ? (
+            <span
+              className="inline-block max-w-full truncate rounded-full bg-muted px-2 py-0.5 text-[9px] font-semibold text-muted-foreground"
+              title="وارد من Modrator"
+            >
+              وارد من Modrator
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="px-4 pb-3">
+        <button
+          type="button"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-xs font-semibold text-secondary"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "إخفاء التفاصيل" : "عرض التفاصيل"}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+      </div>
+
+      {open ? (
+        <div className="divide-y divide-border/60 border-t border-border/60 bg-card/70 px-4">
+          <OrderDetailRow label="كود الطلب">
+            <span dir="ltr">#{o.order_no}</span>
+          </OrderDetailRow>
+          {o.modrator_order_id ? (
+            <OrderDetailRow label="معرّف Modrator">
+              <span dir="ltr">{o.modrator_order_id}</span>
+            </OrderDetailRow>
+          ) : null}
+          <OrderDetailRow label="تاريخ الطلب">{fmtDate(o.occurred_at)}</OrderDetailRow>
+          <OrderDetailRow label="المنطقة / العنوان">
+            {o.address ? `${region} — ${o.address}` : region}
+          </OrderDetailRow>
+          <OrderDetailRow label="إجمالي المنتجات">{fmtEGP(orderSubtotal(o))}</OrderDetailRow>
+          <OrderDetailRow label="تكلفة الشحن">
+            {o.shipping_cost_confirmed === false ? "لم يُحدد في دفتر" : fmtEGP(o.shipping_cost)}
+          </OrderDetailRow>
+          <OrderDetailRow label="الإجمالي الكلي">
+            {o.shipping_cost_confirmed === false ? "بانتظار تحديد الشحن" : fmtEGP(orderCod(o))}
+          </OrderDetailRow>
+          <OrderDetailRow label="الحالة التشغيلية">
+            <span>
+              {operationalStatus}
+              {o.return_state && o.return_state !== "none" ? (
+                <span className="block text-xs text-destructive">
+                  {RETURN_STATE[o.return_state] ?? o.return_state}
+                </span>
+              ) : null}
+            </span>
+          </OrderDetailRow>
+          <OrderDetailRow label="حالة التقفيل">
+            {SETTLE_STATUS[o.settlement_status] ?? o.settlement_status}
+          </OrderDetailRow>
+          <OrderDetailRow label="حالة الإرسال">
+            {o.dispatch_status ? (
+              <DispatchStatusBadge order={o} />
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )}
+          </OrderDetailRow>
+          <OrderDetailRow label="المندوب">{o.agents?.name ?? "—"}</OrderDetailRow>
+          <OrderDetailRow label="التاجر">{o.merchant?.name ?? "—"}</OrderDetailRow>
+          {o.beneficiaries?.alternate_phone ? (
+            <OrderDetailRow label="الهاتف البديل">
+              <span dir="ltr">{o.beneficiaries.alternate_phone}</span>
+            </OrderDetailRow>
+          ) : null}
+          {o.beneficiaries?.city ? (
+            <OrderDetailRow label="المدينة / المركز">{o.beneficiaries.city}</OrderDetailRow>
+          ) : null}
+          {o.beneficiaries?.landmark ? (
+            <OrderDetailRow label="العلامة المميزة">{o.beneficiaries.landmark}</OrderDetailRow>
+          ) : null}
+          {o.notes ? <OrderDetailRow label="ملاحظات">{o.notes}</OrderDetailRow> : null}
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-card/80 px-4 py-3">
+        <Button variant="outline" size="sm" onClick={() => void copyOrderSummary(o)}>
+          <Copy className="ml-1 h-4 w-4" />
+          نسخ
+        </Button>
+        {o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) ? (
+          <Button variant="outline" size="sm" onClick={() => onSetShipping(o)}>
+            تحديد الشحن
+          </Button>
+        ) : null}
+        <Button variant="outline" size="sm" onClick={() => onAction(o)}>
+          إجراء
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -145,58 +420,17 @@ function OrdersPage() {
       ) : (
         <AccordionList>
           {filtered.map((o) => (
-            <AccordionCard
+            <OrderCard
               key={o.id}
-              icon={<ClipboardList className="size-4" />}
-              title={`#${o.order_no} · ${o.beneficiaries?.name ?? "—"}`}
-              subtitle={`${fmtDate(o.occurred_at)} · ${o.delivery_zones?.name ?? "—"}`}
-              badge={<div className="flex flex-wrap items-center gap-1">{cardChoices(o).length === 0 ? <StatusPill tone={o.return_state && o.return_state !== "none" ? "danger" : o.status === "delivered" ? "success" : "muted"}>{ORDER_STATUS[o.status]}</StatusPill> : null}{o.modrator_order_id ? <StatusPill tone="muted">وارد من Modrator</StatusPill> : null}<DispatchStatusBadge order={o} /></div>}
-              value={fmtEGP(orderCod(o))}
-              control={
-                cardChoices(o).length > 0 ? (
-                    <select
-                      aria-label="تغيير حالة الطلب"
-                      className="h-9 w-full rounded-full border border-primary/40 bg-accent px-3 text-sm font-bold text-primary"
-                      value=""
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (v === "deliver") setDeliverOrder(o);
-                        else if (v === "full") setRecv({ order: o, mode: "full" });
-                        else if (v === "partial") setRecv({ order: o, mode: "partial" });
-                        else if (v === "assign") setAssignOrder(o);
-                        else if (v === "new") void backToNew(o);
-                      }}
-                    >
-                      <option value="">{`الحالة: ${ORDER_STATUS[o.status]} ▾`}</option>
-                      {cardChoices(o).map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
-                    </select>
-                ) : undefined
-              }
-              actions={<>{o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) && <Button size="sm" variant="outline" onClick={() => setShippingOrder(o)}>تحديد الشحن</Button>}<Button size="sm" variant="outline" onClick={() => setActOrder(o)}>إجراء</Button></>}
-            >
-              <DetailGrid>
-                <CardField label="المستفيد">{o.beneficiaries?.name}</CardField>
-                <CardField label="المحافظة">{o.customer_governorate ?? zones?.find((z) => z.id === o.zone_id)?.governorate?.name ?? "—"}</CardField>
-                <CardField label="المنطقة">{o.customer_region ?? o.delivery_zones?.name ?? "—"}</CardField>
-                <CardField label="المندوب">{o.agents?.name ?? "—"}</CardField>
-                <CardField label="التاجر">{o.merchant?.name ?? "—"}</CardField>
-                <CardField label="الهاتف البديل">{o.beneficiaries?.alternate_phone ?? "—"}</CardField>
-                <CardField label="المدينة / المركز">{o.beneficiaries?.city ?? "—"}</CardField>
-                <CardField label="العلامة المميزة">{o.beneficiaries?.landmark ?? "—"}</CardField>
-                <CardField label="Subtotal">{fmtEGP(orderSubtotal(o))}</CardField>
-                <CardField label="تكلفة الشحن">{o.shipping_cost_confirmed === false ? "لم يُحدد في دفتر" : fmtEGP(o.shipping_cost)}</CardField>
-                <CardField label="Total COD">{o.shipping_cost_confirmed === false ? "بانتظار تحديد الشحن" : fmtEGP(orderCod(o))}</CardField>
-                {o.modrator_order_id ? <CardField label="معرف Modrator">{o.modrator_order_id}</CardField> : null}
-                <CardField label="الحالة">
-                  {ORDER_STATUS[o.status]}{o.is_postponed && o.status !== "postponed" ? " · مؤجل" : ""}
-                  {o.return_state && o.return_state !== "none" ? <span className="block text-xs text-destructive">{RETURN_STATE[o.return_state]}</span> : null}
-                </CardField>
-                <CardField label="التقفيل">{SETTLE_STATUS[o.settlement_status]}</CardField>
-                <CardField label="حالة الإرسال">
-                  {o.dispatch_status ? <DispatchStatusBadge order={o} /> : "—"}
-                </CardField>
-              </DetailGrid>
-            </AccordionCard>
+              order={o}
+              zones={zones}
+              onDeliver={(order) => setDeliverOrder(order)}
+              onReceive={(order, mode) => setRecv({ order, mode })}
+              onAssign={(order) => setAssignOrder(order)}
+              onBackToNew={backToNew}
+              onSetShipping={(order) => setShippingOrder(order)}
+              onAction={(order) => setActOrder(order)}
+            />
           ))}
         </AccordionList>
       )}
