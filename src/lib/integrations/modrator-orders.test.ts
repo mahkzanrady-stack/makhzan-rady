@@ -186,6 +186,25 @@ describe("Modrator receiver isolation and atomic processing", () => {
     },
   );
 
+  it.each(["modrator_product_id", "name"] as const)(
+    "returns 422 without calling the database when the second item's %s is missing",
+    async (field) => {
+      for (const value of [undefined, null, ""]) {
+        const payload = validOrderPayload();
+        payload.items = [
+          { modrator_product_id: "product-1", name: "منتج 1" },
+          { modrator_product_id: "product-2", name: "منتج 2" },
+        ];
+        (payload.items[1] as Record<string, unknown>)[field] = value;
+
+        const response = await receiveModratorOrder(request(payload));
+        expect(response.status).toBe(422);
+        expect(await response.json()).toEqual({ error: "invalid_order_payload" });
+        expect(mocks.rpc).not.toHaveBeenCalled();
+      }
+    },
+  );
+
   it("accepts the seven required fields while optional fields are null or absent", async () => {
     const payload = validOrderPayload();
     payload.delivery_zone_id = null;

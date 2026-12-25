@@ -99,8 +99,6 @@ export const modratorOrderSchema = z
       { path: ["customer", "name"], value: payload.customer?.name },
       { path: ["customer", "phone"], value: payload.customer?.phone },
       { path: ["customer", "governorate"], value: payload.customer?.governorate },
-      { path: ["items", 0, "modrator_product_id"], value: payload.items?.[0]?.modrator_product_id },
-      { path: ["items", 0, "name"], value: payload.items?.[0]?.name },
     ];
 
     for (const required of requiredStrings) {
@@ -127,6 +125,24 @@ export const modratorOrderSchema = z
         path: ["items"],
         message: "At least one order item is required",
       });
+      return;
+    }
+
+    for (const [index, entry] of payload.items.entries()) {
+      if (!entry.modrator_product_id) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["items", index, "modrator_product_id"],
+          message: "Required for order creation and update",
+        });
+      }
+      if (!entry.name) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["items", index, "name"],
+          message: "Required for order creation and update",
+        });
+      }
     }
   });
 

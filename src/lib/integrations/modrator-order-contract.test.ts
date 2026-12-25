@@ -42,6 +42,45 @@ describe("Modrator order contract", () => {
   );
 
   it.each(["order.created", "order.updated"])(
+    "accepts %s when every item has its required fields",
+    (event) => {
+      const payload = minimal(event);
+      payload.items = [
+        { modrator_product_id: "product-1", name: "منتج 1" },
+        { modrator_product_id: "product-2", name: "منتج 2" },
+      ];
+
+      expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+    },
+  );
+
+  it.each(["order.created", "order.updated"])(
+    "rejects %s when the second item's required field is empty and reports its exact path",
+    (event) => {
+      for (const field of ["modrator_product_id", "name"] as const) {
+        for (const value of [undefined, null, "", "   "]) {
+          const payload = minimal(event);
+          payload.items = [
+            { modrator_product_id: "product-1", name: "منتج 1" },
+            { modrator_product_id: "product-2", name: "منتج 2" },
+          ];
+          (payload.items[1] as Record<string, unknown>)[field] = value;
+
+          const result = modratorOrderSchema.safeParse(payload);
+          expect(result.success).toBe(false);
+          if (!result.success) {
+            expect(result.error.issues.map((issue) => issue.path)).toContainEqual([
+              "items",
+              1,
+              field,
+            ]);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(["order.created", "order.updated"])(
     "accepts %s when optional fields are null or empty strings",
     (event) => {
       const payload = minimal(event);
