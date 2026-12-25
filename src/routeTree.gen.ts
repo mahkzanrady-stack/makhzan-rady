@@ -40,6 +40,7 @@ import { Route as ApiPublicOauthUserinfoRouteImport } from './routes/api/public/
 import { Route as ApiPublicIntegrationsModratorDeliveryCatalogRouteImport } from './routes/api/public/integrations/modrator/delivery-catalog'
 import { Route as ApiPublicIntegrationsModratorDispatchRouteImport } from './routes/api/public/integrations/modrator/dispatch'
 import { Route as ApiPublicIntegrationsModratorOrdersRouteImport } from './routes/api/public/integrations/modrator/orders'
+import { Route as ApiPublicIntegrationsModratorWebhookSecretRouteImport } from './routes/api/public/integrations/modrator/webhook-secret'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -206,6 +207,12 @@ const ApiPublicIntegrationsModratorOrdersRoute =
     path: '/api/public/integrations/modrator/orders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicIntegrationsModratorWebhookSecretRoute =
+  ApiPublicIntegrationsModratorWebhookSecretRouteImport.update({
+    id: '/api/public/integrations/modrator/webhook-secret',
+    path: '/api/public/integrations/modrator/webhook-secret',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
+  '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -270,6 +278,7 @@ export interface FileRoutesByTo {
   '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
+  '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -304,6 +313,7 @@ export interface FileRoutesById {
   '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
+  '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
+    | '/api/public/integrations/modrator/webhook-secret'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
+    | '/api/public/integrations/modrator/webhook-secret'
   id:
     | '__root__'
     | '/'
@@ -403,6 +415,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
+    | '/api/public/integrations/modrator/webhook-secret'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -419,6 +432,7 @@ export interface RootRouteChildren {
   ApiPublicIntegrationsModratorDeliveryCatalogRoute: typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   ApiPublicIntegrationsModratorDispatchRoute: typeof ApiPublicIntegrationsModratorDispatchRoute
   ApiPublicIntegrationsModratorOrdersRoute: typeof ApiPublicIntegrationsModratorOrdersRoute
+  ApiPublicIntegrationsModratorWebhookSecretRoute: typeof ApiPublicIntegrationsModratorWebhookSecretRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -640,6 +654,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIntegrationsModratorOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/integrations/modrator/webhook-secret': {
+      id: '/api/public/integrations/modrator/webhook-secret'
+      path: '/api/public/integrations/modrator/webhook-secret'
+      fullPath: '/api/public/integrations/modrator/webhook-secret'
+      preLoaderRoute: typeof ApiPublicIntegrationsModratorWebhookSecretRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -707,6 +728,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicIntegrationsModratorDispatchRoute,
   ApiPublicIntegrationsModratorOrdersRoute:
     ApiPublicIntegrationsModratorOrdersRoute,
+  ApiPublicIntegrationsModratorWebhookSecretRoute:
+    ApiPublicIntegrationsModratorWebhookSecretRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

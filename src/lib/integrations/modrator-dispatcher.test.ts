@@ -1,21 +1,58 @@
-import { describe, expect, it, vi } from "vitest";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
-
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc } }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { rpc: mocks.rpc, from: mocks.from },
+}));
 vi.mock("@/lib/oauth/vault.server", () => ({
   requiredOAuthVaultSecret: vi.fn(async () => "test-webhook-secret"),
+  optionalOAuthVaultSecret: vi.fn(async (name: string) =>
+    name === "MODRATOR_WEBHOOK_URL" ? "https://modrator.test/webhook" : undefined,
+  ),
 }));
 
 import {
   buildModratorWebhookHeaders,
+  dispatchModratorOutbox,
   dispatchModratorOutboxBounded,
   getModratorOrderReference,
+  isPermanentOutboxError,
+  MAX_OUTBOX_ATTEMPTS,
 } from "./modrator-dispatcher.server";
 
 const installation = "44444444-4444-4444-8444-444444444444";
 const secret = "test-webhook-secret";
 const body = JSON.stringify({ event_type: "order.status_changed", status: "delivered" });
+
+function dbChain() {
+  const chain: any = {};
+  for (const method of ["select", "eq", "in", "contains", "is", "gt", "order", "limit", "update"])
+    chain[method] = vi.fn(() => chain);
+  chain.maybeSingle = vi.fn(async () => ({
+    data: {
+      shipping_cost: 0,
+      shipping_cost_confirmed: true,
+      metadata: { installation_id: installation },
+    },
+    error: null,
+  }));
+  return chain;
+}
+
+function orderEvent(attempts = 1) {
+  return {
+    id: "event-1",
+    user_id: "user-a",
+    event_type: "order.status_changed",
+    aggregate_id: "order-1",
+    aggregate_type: "order",
+    idempotency_key: "event-1",
+    payload: { modrator_order_id: "modrator-1" },
+    attempts,
+    claim_token: "claim-1",
+  };
+}
 
 describe("Modrator outbound webhook headers", () => {
   it("signs the exact bytes and carries the idempotency key", async () => {
@@ -24,7 +61,6 @@ describe("Modrator outbound webhook headers", () => {
     expect(headers["idempotency-key"]).toBe("event-1");
     expect(headers["x-modrator-signature"]).toMatch(/^sha256=[0-9a-f]{64}$/);
   });
-
   it("binds every delivery to the installation that owns it", async () => {
     const headers = await buildModratorWebhookHeaders({
       secret,
@@ -34,12 +70,10 @@ describe("Modrator outbound webhook headers", () => {
     });
     expect(headers["x-dafter-installation-id"]).toBe(installation);
   });
-
   it("omits the installation header when the event has no binding", async () => {
     const headers = await buildModratorWebhookHeaders({ secret, body, idempotencyKey: "event-1" });
     expect("x-dafter-installation-id" in headers).toBe(false);
   });
-
   it("rejects a tampered body with a different signature", async () => {
     const signed = await buildModratorWebhookHeaders({ secret, body, idempotencyKey: "event-1" });
     const tampered = await buildModratorWebhookHeaders({
@@ -49,7 +83,6 @@ describe("Modrator outbound webhook headers", () => {
     });
     expect(tampered["x-modrator-signature"]).not.toBe(signed["x-modrator-signature"]);
   });
-
   it("rejects a signature made with another secret", async () => {
     const mine = await buildModratorWebhookHeaders({ secret, body, idempotencyKey: "event-1" });
     const other = await buildModratorWebhookHeaders({
@@ -62,22 +95,86 @@ describe("Modrator outbound webhook headers", () => {
 });
 
 describe("Modrator order references", () => {
-  it("uses the Dafter order id returned by the outbox claim", () => {
+  it("uses the Dafter order id returned by the outbox claim", () =>
     expect(getModratorOrderReference({ aggregate_id: "dafter-order-1" })).toEqual({
       column: "id",
       value: "dafter-order-1",
-    });
+    }));
+  it("falls back to the Modrator order id for older claimed events", () =>
+    expect(
+      getModratorOrderReference({ payload: { modrator_order_id: "modrator-order-1" } }),
+    ).toEqual({ column: "modrator_order_id", value: "modrator-order-1" }));
+  it("rejects an event that has no order reference", () =>
+    expect(() => getModratorOrderReference({ payload: {} })).toThrow("order_reference_required"));
+});
+
+describe("Outbox error classification and delivery", () => {
+  it.each([
+    "modrator_http_401",
+    "modrator_http_404_not_found",
+    "modrator_http_422_invalid",
+    "order_reference_required",
+    "no_active_modrator_installation",
+  ])("classifies %s as permanent", (message) => expect(isPermanentOutboxError(message)).toBe(true));
+  it.each([
+    "modrator_http_500",
+    "modrator_http_503",
+    "modrator_http_408_timeout",
+    "timeout",
+    "network_error",
+  ])("keeps %s temporary", (message) => expect(isPermanentOutboxError(message)).toBe(false));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.from.mockImplementation(() => dbChain());
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 500 })),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("moves permanent HTTP failures to dead_letter", async () => {
+    mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 401 })),
+    );
+    const result = await dispatchModratorOutbox("user-a");
+    expect(result.deadLetter).toBe(1);
+    expect(mocks.from.mock.results.at(-1)?.value.update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "dead_letter", claim_token: null }),
+    );
   });
 
-  it("falls back to the Modrator order id for older claimed events", () => {
-    expect(getModratorOrderReference({ payload: { modrator_order_id: "modrator-order-1" } })).toEqual({
-      column: "modrator_order_id",
-      value: "modrator-order-1",
-    });
+  it("moves the eighth failed attempt to dead_letter", async () => {
+    mocks.rpc.mockResolvedValue({ data: [orderEvent(MAX_OUTBOX_ATTEMPTS)], error: null });
+    const result = await dispatchModratorOutbox("user-a");
+    expect(result.deadLetter).toBe(1);
   });
 
-  it("rejects an event that has no order reference", () => {
-    expect(() => getModratorOrderReference({ payload: {} })).toThrow("order_reference_required");
+  it("keeps temporary failures retryable and clears the claim token", async () => {
+    mocks.rpc.mockResolvedValue({ data: [orderEvent(1)], error: null });
+    const result = await dispatchModratorOutbox("user-a");
+    expect(result.failed).toBe(1);
+    expect(mocks.from.mock.results.at(-1)?.value.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "failed",
+        claim_token: null,
+        next_attempt_at: expect.any(String),
+      }),
+    );
+  });
+
+  it("passes redirect error and an abort signal to fetch", async () => {
+    mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await dispatchModratorOutbox("user-a");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://modrator.test/webhook",
+      expect.objectContaining({ redirect: "error", signal: expect.any(AbortSignal) }),
+    );
   });
 });
 
@@ -86,7 +183,6 @@ describe("Bounded outbox delivery", () => {
     mocks.rpc.mockRejectedValue(new Error("database is down"));
     await expect(dispatchModratorOutboxBounded("user-a")).resolves.toBeUndefined();
   });
-
   it("returns inside its own budget when delivery hangs", async () => {
     mocks.rpc.mockReturnValue(new Promise(() => undefined));
     const started = Date.now();

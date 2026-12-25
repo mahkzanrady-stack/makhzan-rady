@@ -7,7 +7,7 @@ export type ModratorAuthResult =
 
 export async function authenticateModratorRequest(
   request: Request,
-  requiredScope: string,
+  requiredScope: string | readonly string[],
 ): Promise<ModratorAuthResult> {
   const header = request.headers.get("authorization") ?? "";
   if (!header.startsWith("Bearer ")) return { userId: null, error: "invalid_bearer_token" };
@@ -34,10 +34,18 @@ export async function authenticateModratorRequest(
     .maybeSingle();
   if (clientError || !client || !client.is_active)
     return { userId: null, error: "invalid_bearer_token" };
-  if (!Array.isArray(tokenRow.scopes) || !tokenRow.scopes.includes(requiredScope))
+
+  const allowedScopes = Array.isArray(requiredScope) ? requiredScope : [requiredScope];
+  if (
+    !Array.isArray(tokenRow.scopes) ||
+    !allowedScopes.some((scope) => tokenRow.scopes.includes(scope))
+  )
     return { userId: null, error: "insufficient_scope" };
 
-  if (requiredScope === "delivery_catalog:read" || requiredScope === "orders:write") {
+  const requiresInstallation = allowedScopes.some(
+    (scope) => scope === "delivery_catalog:read" || scope === "orders:write",
+  );
+  if (requiresInstallation) {
     if (!tokenRow.installation_id) return { userId: null, error: "insufficient_scope" };
     const { data: installation, error: installationError } = await supabaseAdmin
       .from("dafter_modrator_installations")
