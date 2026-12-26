@@ -2,7 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sha256Hex } from "@/lib/oauth/crypto.server";
 import { authenticateModratorRequest } from "./modrator-auth.server";
 import { dispatchModratorOutboxBounded } from "./modrator-dispatcher.server";
-import { modratorOrderSchema } from "./modrator-order-contract";
+import { extractModratorOrderMissingFields, modratorOrderSchema } from "./modrator-order-contract";
 
 export function escapeSqlLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
@@ -30,7 +30,15 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
     return json({ error: "invalid_json" }, 422);
   }
   const parsed = modratorOrderSchema.safeParse(input);
-  if (!parsed.success) return json({ error: "invalid_order_payload" }, 422);
+  if (!parsed.success) {
+    return json(
+      {
+        error: "validation_error",
+        missing_fields: extractModratorOrderMissingFields(parsed.error),
+      },
+      422,
+    );
+  }
   if (parsed.data.installation_id && parsed.data.installation_id !== installationId)
     return json({ error: "installation_mismatch" }, 403);
   const eventKey = request.headers.get("idempotency-key") ?? parsed.data.idempotency_key;
@@ -44,7 +52,11 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
     p_installation_id: installationId,
     p_token_hash: await sha256Hex((request.headers.get("authorization") ?? "").slice(7).trim()),
     p_payload_hash: payloadHash,
-    p_payload: { ...parsed.data, idempotency_key: eventKey },
+    p_payload: {
+      ...parsed.data,
+      occurred_at: parsed.data.occurred_at ?? new Date().toISOString(),
+      idempotency_key: eventKey,
+    },
   });
   // Only non-sensitive error codes are returned or retained; never the raw payload or credentials.
   const result = data as Record<string, unknown> | null;

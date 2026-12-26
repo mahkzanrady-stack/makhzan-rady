@@ -29,7 +29,7 @@ const body = {
 type OrderPayload = {
   event: string;
   modrator_order_id?: unknown;
-  occurred_at: string;
+  occurred_at?: string;
   customer?: Record<string, unknown> | null;
   financials?: Record<string, unknown> | null;
   items?: Array<Record<string, unknown>> | null;
@@ -131,81 +131,79 @@ describe("Modrator receiver isolation and atomic processing", () => {
 
   const requiredFields: Array<{
     label: string;
+    missing: string;
     set: (payload: OrderPayload, value: unknown) => void;
   }> = [
     {
       label: "financials.total_cod_amount",
+      missing: "financials.total_cod_amount",
       set: (payload, value) => {
         (payload.financials as Record<string, unknown>)["total_cod_amount"] = value;
       },
     },
     {
-      label: "customer.name",
-      set: (payload, value) => {
-        (payload.customer as Record<string, unknown>)["name"] = value;
-      },
+      label: "modrator_order_id",
+      missing: "modrator_order_id",
+      set: (payload, value) => (payload.modrator_order_id = value),
     },
-    {
-      label: "customer.governorate",
-      set: (payload, value) => {
-        (payload.customer as Record<string, unknown>)["governorate"] = value;
-      },
-    },
-    {
-      label: "customer.phone",
-      set: (payload, value) => {
-        (payload.customer as Record<string, unknown>)["phone"] = value;
-      },
-    },
-    { label: "modrator_order_id", set: (payload, value) => (payload.modrator_order_id = value) },
     {
       label: "items[0].modrator_product_id",
+      missing: "items[0].modrator_product_id",
       set: (payload, value) => {
         (payload.items as Array<Record<string, unknown>>)[0]!["modrator_product_id"] = value;
-      },
-    },
-    {
-      label: "items[0].name",
-      set: (payload, value) => {
-        (payload.items as Array<Record<string, unknown>>)[0]!["name"] = value;
       },
     },
   ];
 
   it.each(requiredFields)(
-    "returns 422 without calling the database when $label is absent, null, or empty",
-    async ({ set }) => {
+    "returns 422 validation_error without calling the database when $label is absent, null, or empty",
+    async ({ set, missing }) => {
       for (const value of [undefined, null, ""]) {
         const payload = validOrderPayload();
         set(payload, value);
         const response = await receiveModratorOrder(request(payload));
         expect(response.status).toBe(422);
-        expect(await response.json()).toEqual({ error: "invalid_order_payload" });
+        expect(await response.json()).toEqual({
+          error: "validation_error",
+          missing_fields: [missing],
+        });
         expect(mocks.rpc).not.toHaveBeenCalled();
       }
     },
   );
 
-  it.each(["modrator_product_id", "name"] as const)(
-    "returns 422 without calling the database when the second item's %s is missing",
-    async (field) => {
-      for (const value of [undefined, null, ""]) {
-        const payload = validOrderPayload();
-        payload.items = [
-          { modrator_product_id: "product-1", name: "منتج 1" },
-          { modrator_product_id: "product-2", name: "منتج 2" },
-        ];
-        (payload.items[1] as Record<string, unknown>)[field] = value;
+  it("returns 422 validation_error without calling the database when the second item's modrator_product_id is missing", async () => {
+    for (const value of [undefined, null, ""]) {
+      const payload = validOrderPayload();
+      payload.items = [
+        { modrator_product_id: "product-1", name: "منتج 1" },
+        { modrator_product_id: "product-2", name: "منتج 2" },
+      ];
+      (payload.items[1] as Record<string, unknown>)["modrator_product_id"] = value;
 
-        const response = await receiveModratorOrder(request(payload));
-        expect(response.status).toBe(422);
-        expect(await response.json()).toEqual({ error: "invalid_order_payload" });
-        expect(mocks.rpc).not.toHaveBeenCalled();
-      }
-    },
-  );
+      const response = await receiveModratorOrder(request(payload));
+      expect(response.status).toBe(422);
+      expect(await response.json()).toEqual({
+        error: "validation_error",
+        missing_fields: ["items[1].modrator_product_id"],
+      });
+      expect(mocks.rpc).not.toHaveBeenCalled();
+    }
+  });
 
-  it("accepts the seven required fields while optional fields are null or absent", async () => {
+  it("supplies a valid ISO occurred_at when the sender omits it", async () => {
+    const payload = validOrderPayload();
+    delete payload.occurred_at;
+    const response = await receiveModratorOrder(request(payload));
+    expect(response.status).toBe(200);
+    const rpcPayload = (mocks.rpc.mock.calls[0]?.[1] as { p_payload: Record<string, unknown> })
+      .p_payload;
+    expect(typeof rpcPayload["occurred_at"]).toBe("string");
+    expect(Number.isNaN(Date.parse(rpcPayload["occurred_at"] as string))).toBe(false);
+    expect(rpcPayload["occurred_at"]).toMatch(/Z$/);
+  });
+
+  it("accepts the three required conditions while optional fields are null or absent", async () => {
     const payload = validOrderPayload();
     payload.delivery_zone_id = null;
     payload.customer = {

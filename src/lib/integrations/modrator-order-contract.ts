@@ -34,6 +34,15 @@ const optionalNullableUuid = () =>
 const optionalNullableObject = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === null || value === "" ? undefined : value), schema.optional());
 
+const optionalOccurredAt = z.preprocess((value) => {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }
+  return value;
+}, z.string().datetime({ offset: true }).optional());
+
 const customer = z.object({
   name: optionalNullableString(300),
   phone: optionalNullableString(80),
@@ -77,8 +86,9 @@ const isOrderUpsert = (event: string) => event === "order.created" || event === 
 export const modratorOrderSchema = z
   .object({
     event: z.enum(["order.created", "order.updated", "order.status_changed", "order.cancelled"]),
+    event_type: optionalNullableString(80),
     modrator_order_id: z.string().trim().min(1).max(200),
-    occurred_at: z.string().datetime({ offset: true }),
+    occurred_at: optionalOccurredAt,
     installation_id: optionalNullableUuid(),
     idempotency_key: optionalNullableString(200),
     delivery_zone_id: optionalNullableUuid(),
@@ -94,22 +104,6 @@ export const modratorOrderSchema = z
   })
   .superRefine((payload, context) => {
     if (!isOrderUpsert(payload.event)) return;
-
-    const requiredStrings: Array<{ path: (string | number)[]; value: string | undefined }> = [
-      { path: ["customer", "name"], value: payload.customer?.name },
-      { path: ["customer", "phone"], value: payload.customer?.phone },
-      { path: ["customer", "governorate"], value: payload.customer?.governorate },
-    ];
-
-    for (const required of requiredStrings) {
-      if (!required.value) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: required.path,
-          message: "Required for order creation and update",
-        });
-      }
-    }
 
     if (payload.financials?.total_cod_amount === undefined) {
       context.addIssue({
@@ -136,15 +130,26 @@ export const modratorOrderSchema = z
           message: "Required for order creation and update",
         });
       }
-      if (!entry.name) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["items", index, "name"],
-          message: "Required for order creation and update",
-        });
-      }
     }
   });
+
+export function extractModratorOrderMissingFields(error: z.ZodError): string[] {
+  const fields: string[] = [];
+  for (const issue of error.issues) {
+    let field = "";
+    for (const segment of issue.path) {
+      if (typeof segment === "number") {
+        field += `[${segment}]`;
+      } else if (field === "") {
+        field = String(segment);
+      } else {
+        field += `.${String(segment)}`;
+      }
+    }
+    if (field !== "" && !fields.includes(field)) fields.push(field);
+  }
+  return fields;
+}
 
 export const INTEGRATION_SOURCES = {
   products: "Modrator",

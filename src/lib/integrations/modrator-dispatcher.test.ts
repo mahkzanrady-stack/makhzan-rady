@@ -224,6 +224,16 @@ describe("Outbox error classification and delivery", () => {
     },
   );
 
+  it("sends shipping_fee and shipping_cost_confirmed from the current Dafter order", async () => {
+    mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await dispatchModratorOutbox("user-a");
+    const sentBody = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as any)?.body ?? "{}"));
+    expect(sentBody.shipping_fee).toBe(0);
+    expect(sentBody.shipping_cost_confirmed).toBe(true);
+  });
+
   it("passes redirect error and an abort signal to fetch", async () => {
     mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));

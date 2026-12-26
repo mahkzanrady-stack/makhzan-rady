@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { INTEGRATION_SOURCES, modratorOrderSchema } from "./modrator-order-contract";
+import {
+  INTEGRATION_SOURCES,
+  extractModratorOrderMissingFields,
+  modratorOrderSchema,
+} from "./modrator-order-contract";
 
 type TestPayload = {
   event: string;
   modrator_order_id?: unknown;
-  occurred_at: string;
+  occurred_at?: string;
   customer?: Record<string, unknown> | null;
   financials?: Record<string, unknown> | null;
   items?: Array<Record<string, unknown>> | null;
@@ -37,12 +41,12 @@ function minimal(event: string): TestPayload {
 
 describe("Modrator order contract", () => {
   it.each(["order.created", "order.updated"])(
-    "accepts %s with only the seven required fields",
+    "accepts %s with only the three required conditions",
     (event) => expect(modratorOrderSchema.safeParse(minimal(event)).success).toBe(true),
   );
 
   it.each(["order.created", "order.updated"])(
-    "accepts %s when every item has its required fields",
+    "accepts %s when every item has its required modrator_product_id",
     (event) => {
       const payload = minimal(event);
       payload.items = [
@@ -55,26 +59,27 @@ describe("Modrator order contract", () => {
   );
 
   it.each(["order.created", "order.updated"])(
-    "rejects %s when the second item's required field is empty and reports its exact path",
+    "rejects %s when the second item's modrator_product_id is empty and reports its exact path",
     (event) => {
-      for (const field of ["modrator_product_id", "name"] as const) {
-        for (const value of [undefined, null, "", "   "]) {
-          const payload = minimal(event);
-          payload.items = [
-            { modrator_product_id: "product-1", name: "منتج 1" },
-            { modrator_product_id: "product-2", name: "منتج 2" },
-          ];
-          (payload.items[1] as Record<string, unknown>)[field] = value;
+      for (const value of [undefined, null, "", "   "]) {
+        const payload = minimal(event);
+        payload.items = [
+          { modrator_product_id: "product-1", name: "منتج 1" },
+          { modrator_product_id: "product-2", name: "منتج 2" },
+        ];
+        (payload.items[1] as Record<string, unknown>)["modrator_product_id"] = value;
 
-          const result = modratorOrderSchema.safeParse(payload);
-          expect(result.success).toBe(false);
-          if (!result.success) {
-            expect(result.error.issues.map((issue) => issue.path)).toContainEqual([
-              "items",
-              1,
-              field,
-            ]);
-          }
+        const result = modratorOrderSchema.safeParse(payload);
+        expect(result.success).toBe(false);
+        if (!result.success) {
+          expect(result.error.issues.map((issue) => issue.path)).toContainEqual([
+            "items",
+            1,
+            "modrator_product_id",
+          ]);
+          expect(extractModratorOrderMissingFields(result.error)).toContain(
+            "items[1].modrator_product_id",
+          );
         }
       }
     },
@@ -131,35 +136,11 @@ describe("Modrator order contract", () => {
         (payload.financials as Record<string, unknown>)["total_cod_amount"] = value;
       },
     },
-    {
-      label: "customer.name",
-      set: (payload, value) => {
-        (payload.customer as Record<string, unknown>)["name"] = value;
-      },
-    },
-    {
-      label: "customer.governorate",
-      set: (payload, value) => {
-        (payload.customer as Record<string, unknown>)["governorate"] = value;
-      },
-    },
-    {
-      label: "customer.phone",
-      set: (payload, value) => {
-        (payload.customer as Record<string, unknown>)["phone"] = value;
-      },
-    },
     { label: "modrator_order_id", set: (payload, value) => (payload.modrator_order_id = value) },
     {
       label: "items[0].modrator_product_id",
       set: (payload, value) => {
         (payload.items as Array<Record<string, unknown>>)[0]!["modrator_product_id"] = value;
-      },
-    },
-    {
-      label: "items[0].name",
-      set: (payload, value) => {
-        (payload.items as Array<Record<string, unknown>>)[0]!["name"] = value;
       },
     },
   ];
@@ -188,7 +169,7 @@ describe("Modrator order contract", () => {
     },
   );
 
-  it("requires a timezone-qualified event time", () => {
+  it("requires a timezone-qualified event time when one is sent, and accepts its absence", () => {
     expect(
       modratorOrderSchema.safeParse({ ...minimal("order.updated"), occurred_at: "yesterday" })
         .success,
@@ -200,6 +181,78 @@ describe("Modrator order contract", () => {
       }).success,
     ).toBe(false);
     expect(modratorOrderSchema.safeParse(minimal("order.updated")).success).toBe(true);
+    const withoutOccurredAt = minimal("order.updated");
+    delete withoutOccurredAt.occurred_at;
+    expect(modratorOrderSchema.safeParse(withoutOccurredAt).success).toBe(true);
+    expect(
+      modratorOrderSchema.safeParse({ ...minimal("order.updated"), occurred_at: null }).success,
+    ).toBe(true);
+    expect(
+      modratorOrderSchema.safeParse({ ...minimal("order.updated"), occurred_at: "" }).success,
+    ).toBe(true);
+  });
+
+  it.each(["order.created", "order.updated"])(
+    "accepts the minimal Golden Payload A for %s without customer, item names, occurred_at, shipping_fee or delivery zone",
+    (event) => {
+      const payload: TestPayload = {
+        event,
+        modrator_order_id: "order-1",
+        items: [{ modrator_product_id: "product-1" }],
+        financials: { total_cod_amount: 125 },
+      };
+      expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+    },
+  );
+
+  it("accepts event_type alongside the standard event field", () => {
+    const payload = minimal("order.created");
+    payload.event_type = "order.created";
+    expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+  });
+
+  it("rejects negative or null total_cod_amount and empty items", () => {
+    const negative = minimal("order.created");
+    (negative.financials as Record<string, unknown>)["total_cod_amount"] = -1;
+    expect(modratorOrderSchema.safeParse(negative).success).toBe(false);
+    const nullCod = minimal("order.created");
+    (nullCod.financials as Record<string, unknown>)["total_cod_amount"] = null;
+    const nullResult = modratorOrderSchema.safeParse(nullCod);
+    expect(nullResult.success).toBe(false);
+    if (!nullResult.success) {
+      expect(extractModratorOrderMissingFields(nullResult.error)).toContain(
+        "financials.total_cod_amount",
+      );
+    }
+    const emptyItems = minimal("order.created");
+    emptyItems.items = [];
+    const emptyResult = modratorOrderSchema.safeParse(emptyItems);
+    expect(emptyResult.success).toBe(false);
+    if (!emptyResult.success) {
+      expect(extractModratorOrderMissingFields(emptyResult.error)).toContain("items");
+    }
+    const missingItems = minimal("order.created");
+    delete missingItems.items;
+    expect(modratorOrderSchema.safeParse(missingItems).success).toBe(false);
+  });
+
+  it("extracts exact technical missing-field names without duplicates", () => {
+    const payload = minimal("order.created");
+    payload.modrator_order_id = "";
+    payload.items = [
+      { modrator_product_id: "product-1" },
+      { modrator_product_id: "" },
+    ];
+    delete (payload.financials as Record<string, unknown>)["total_cod_amount"];
+    const result = modratorOrderSchema.safeParse(payload);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const missing = extractModratorOrderMissingFields(result.error);
+      expect(missing).toContain("modrator_order_id");
+      expect(missing).toContain("items[1].modrator_product_id");
+      expect(missing).toContain("financials.total_cod_amount");
+      expect(new Set(missing).size).toBe(missing.length);
+    }
   });
 
   it("rejects invalid optional UUIDs and non-positive quantities", () => {
