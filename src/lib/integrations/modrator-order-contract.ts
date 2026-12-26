@@ -83,6 +83,49 @@ const financials = z.object({
 
 const isOrderUpsert = (event: string) => event === "order.created" || event === "order.updated";
 
+export const MODRATOR_ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "review",
+  "deferred",
+  "shipped",
+  "delivered",
+  "partially_delivered",
+  "partially_returned",
+  "returned",
+  "cancelled",
+  "redispatch",
+] as const;
+
+export const MODRATOR_TO_DAFTER_STATUS: Record<string, string> = {
+  pending: "new",
+  confirmed: "confirmed",
+  review: "review",
+  deferred: "postponed",
+  shipped: "assigned",
+  delivered: "delivered",
+  partially_delivered: "partially_delivered",
+  partially_returned: "returned_partial",
+  returned: "returned_full",
+  cancelled: "cancelled",
+  redispatch: "redispatch",
+};
+
+export const DAFTER_TO_MODRATOR_STATUS: Record<string, string> = {
+  new: "pending",
+  confirmed: "confirmed",
+  review: "review",
+  postponed: "deferred",
+  assigned: "shipped",
+  received: "shipped",
+  delivered: "delivered",
+  partially_delivered: "partially_delivered",
+  returned_partial: "partially_returned",
+  returned_full: "returned",
+  cancelled: "cancelled",
+  redispatch: "redispatch",
+};
+
 export const modratorOrderSchema = z
   .object({
     event: z.enum(["order.created", "order.updated", "order.status_changed", "order.cancelled"]),
@@ -99,36 +142,52 @@ export const modratorOrderSchema = z
       z.array(item).max(500).optional(),
     ),
     financials: optionalNullableObject(financials),
-    status: optionalNullableString(80),
+    status: optionalNullableString(80).refine(
+      (v) => v === undefined || (MODRATOR_ORDER_STATUSES as readonly string[]).includes(v),
+      { message: "invalid order status" },
+    ),
     notes: optionalNullableString(5000),
   })
   .superRefine((payload, context) => {
-    if (!isOrderUpsert(payload.event)) return;
+    if (payload.event === "order.created") {
+      if (payload.financials?.total_cod_amount === undefined) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["financials", "total_cod_amount"],
+          message: "Required for order creation",
+        });
+      }
 
-    if (payload.financials?.total_cod_amount === undefined) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["financials", "total_cod_amount"],
-        message: "Required for order creation and update",
-      });
-    }
+      if (!payload.items || payload.items.length < 1) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["items"],
+          message: "At least one order item is required",
+        });
+        return;
+      }
 
-    if (!payload.items || payload.items.length < 1) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["items"],
-        message: "At least one order item is required",
-      });
+      for (const [index, entry] of payload.items.entries()) {
+        if (!entry.modrator_product_id) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["items", index, "modrator_product_id"],
+            message: "Required for order creation",
+          });
+        }
+      }
       return;
     }
 
-    for (const [index, entry] of payload.items.entries()) {
-      if (!entry.modrator_product_id) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["items", index, "modrator_product_id"],
-          message: "Required for order creation and update",
-        });
+    if (payload.event === "order.updated" && payload.items) {
+      for (const [index, entry] of payload.items.entries()) {
+        if (!entry.modrator_product_id) {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["items", index, "modrator_product_id"],
+            message: "Required when items are sent",
+          });
+        }
       }
     }
   });

@@ -4,6 +4,8 @@ import { toast } from "sonner";
 
 export const ORDER_STATUS: Record<string, string> = {
   new: "جديد",
+  confirmed: "مؤكد",
+  review: "قيد المراجعة",
   postponed: "مؤجل",
   assigned: "مسند لمندوب",
   received: "تم الاستلام (بعهدة المندوب)",
@@ -12,6 +14,7 @@ export const ORDER_STATUS: Record<string, string> = {
   returned_partial: "مرتجع جزئي",
   returned_full: "مرتجع كلي",
   cancelled: "ملغي",
+  redispatch: "إعادة التشغيل",
 };
 export const SETTLE_STATUS: Record<string, string> = {
   not_due: "غير مستحق للتقفيل",

@@ -4,8 +4,33 @@ import { authenticateModratorRequest } from "./modrator-auth.server";
 import { dispatchModratorOutboxBounded } from "./modrator-dispatcher.server";
 import { extractModratorOrderMissingFields, modratorOrderSchema } from "./modrator-order-contract";
 
+type Json = string | number | boolean | null | { [key: string]: Json } | Json[];
+
 export function escapeSqlLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
+}
+/**
+ * RPC payload for apply_modrator_order_event: keys explicitly sent as null must
+ * stay present so PostgreSQL `p_payload ? 'key'` distinguishes explicit null
+ * from an absent key (partial updates never zero absent fields). Keys that
+ * were never sent stay absent. Only occurred_at/idempotency_key are filled in
+ * from trusted sources when missing.
+ */
+export function buildModratorRpcPayload(
+  rawInput: unknown,
+  fallbackOccurredAt: string,
+  eventKey: string,
+): { [key: string]: Json } {
+  const base =
+    rawInput !== null && typeof rawInput === "object" && !Array.isArray(rawInput)
+      ? (rawInput as { [key: string]: Json })
+      : {};
+  const payload: { [key: string]: Json } = { ...base };
+  if (payload["occurred_at"] === null || payload["occurred_at"] === undefined || payload["occurred_at"] === "") {
+    payload["occurred_at"] = fallbackOccurredAt;
+  }
+  payload["idempotency_key"] = eventKey;
+  return payload;
 }
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
@@ -52,11 +77,7 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
     p_installation_id: installationId,
     p_token_hash: await sha256Hex((request.headers.get("authorization") ?? "").slice(7).trim()),
     p_payload_hash: payloadHash,
-    p_payload: {
-      ...parsed.data,
-      occurred_at: parsed.data.occurred_at ?? new Date().toISOString(),
-      idempotency_key: eventKey,
-    },
+    p_payload: buildModratorRpcPayload(input, parsed.data.occurred_at ?? new Date().toISOString(), eventKey),
   });
   // Only non-sensitive error codes are returned or retained; never the raw payload or credentials.
   const result = data as Record<string, unknown> | null;

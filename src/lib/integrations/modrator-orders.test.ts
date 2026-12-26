@@ -16,7 +16,11 @@ vi.mock("./modrator-dispatcher.server", () => ({
   dispatchModratorOutbox: mocks.dispatch,
   dispatchModratorOutboxBounded: mocks.dispatchBounded,
 }));
-import { escapeSqlLikePattern, receiveModratorOrder } from "./modrator-orders.server";
+import {
+  buildModratorRpcPayload,
+  escapeSqlLikePattern,
+  receiveModratorOrder,
+} from "./modrator-orders.server";
 
 const installation = "11111111-1111-4111-8111-111111111111";
 const body = {
@@ -117,9 +121,56 @@ describe("Modrator receiver isolation and atomic processing", () => {
   });
 
   it("acknowledges stale events without reporting an update", async () => {
-    mocks.rpc.mockResolvedValue({ data: { updated: false, reason: "stale_version" }, error: null });
+    mocks.rpc.mockResolvedValue({ data: { updated: false, reason: "stale_event" }, error: null });
     const response = await receiveModratorOrder(request());
-    expect(await response.json()).toEqual({ updated: false, reason: "stale_version" });
+    expect(await response.json()).toEqual({ updated: false, reason: "stale_event" });
+  });
+
+  it("passes explicit null keys to the RPC without adding absent keys", () => {
+    const payload = buildModratorRpcPayload(
+      {
+        event: "order.updated",
+        modrator_order_id: "order-1",
+        status: "redispatch",
+        notes: null,
+        financials: { shipping_fee: null, shipping_cost_confirmed: false },
+      },
+      "2026-12-11T20:00:00.000Z",
+      "event-1",
+    );
+    expect("notes" in payload).toBe(true);
+    expect(payload["notes"]).toBeNull();
+    expect("items" in payload).toBe(false);
+    expect("customer" in payload).toBe(false);
+    expect("address" in payload).toBe(false);
+    expect(payload["occurred_at"]).toBe("2026-12-11T20:00:00.000Z");
+    expect(payload["idempotency_key"]).toBe("event-1");
+    const financials = payload["financials"] as Record<string, unknown>;
+    expect("shipping_fee" in financials).toBe(true);
+    expect(financials["shipping_fee"]).toBeNull();
+  });
+
+  it("forwards explicit nulls from the raw body and never invents absent keys", async () => {
+    const response = await receiveModratorOrder(
+      request({
+        event: "order.updated",
+        modrator_order_id: "order-1",
+        status: "redispatch",
+        notes: null,
+        financials: { shipping_fee: null, shipping_cost_confirmed: false },
+      }),
+    );
+    expect(response.status).toBe(200);
+    const rpcPayload = (mocks.rpc.mock.calls[0]?.[1] as { p_payload: Record<string, unknown> })
+      .p_payload;
+    expect("notes" in rpcPayload).toBe(true);
+    expect(rpcPayload["notes"]).toBeNull();
+    expect("items" in rpcPayload).toBe(false);
+    expect("customer" in rpcPayload).toBe(false);
+    const financials = rpcPayload["financials"] as Record<string, unknown>;
+    expect("shipping_fee" in financials).toBe(true);
+    expect(financials["shipping_fee"]).toBeNull();
+    expect(financials["shipping_cost_confirmed"]).toBe(false);
   });
 
   it("rejects invalid event time before writing", async () => {

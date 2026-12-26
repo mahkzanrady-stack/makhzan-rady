@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  DAFTER_TO_MODRATOR_STATUS,
   INTEGRATION_SOURCES,
+  MODRATOR_ORDER_STATUSES,
+  MODRATOR_TO_DAFTER_STATUS,
   extractModratorOrderMissingFields,
   modratorOrderSchema,
 } from "./modrator-order-contract";
@@ -40,23 +43,28 @@ function minimal(event: string): TestPayload {
 }
 
 describe("Modrator order contract", () => {
-  it.each(["order.created", "order.updated"])(
-    "accepts %s with only the three required conditions",
-    (event) => expect(modratorOrderSchema.safeParse(minimal(event)).success).toBe(true),
+  it("accepts order.created with only the three required conditions", () =>
+    expect(modratorOrderSchema.safeParse(minimal("order.created")).success).toBe(true));
+
+  it.each(["order.updated", "order.status_changed", "order.cancelled"])(
+    "accepts %s with modrator_order_id only (partial update)",
+    (event) => {
+      expect(
+        modratorOrderSchema.safeParse({ event, modrator_order_id: "order-1" }).success,
+      ).toBe(true);
+    },
   );
 
-  it.each(["order.created", "order.updated"])(
-    "accepts %s when every item has its required modrator_product_id",
+  it("accepts order.created when every item has its required modrator_product_id",
     (event) => {
-      const payload = minimal(event);
+      const payload = minimal("order.created");
       payload.items = [
         { modrator_product_id: "product-1", name: "منتج 1" },
         { modrator_product_id: "product-2", name: "منتج 2" },
       ];
 
       expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
-    },
-  );
+    });
 
   it.each(["order.created", "order.updated"])(
     "rejects %s when the second item's modrator_product_id is empty and reports its exact path",
@@ -85,7 +93,7 @@ describe("Modrator order contract", () => {
     },
   );
 
-  it.each(["order.created", "order.updated"])(
+  it.each(["order.created"])(
     "accepts %s when optional fields are null or empty strings",
     (event) => {
       const payload = minimal(event);
@@ -192,23 +200,83 @@ describe("Modrator order contract", () => {
     ).toBe(true);
   });
 
-  it.each(["order.created", "order.updated"])(
-    "accepts the minimal Golden Payload A for %s without customer, item names, occurred_at, shipping_fee or delivery zone",
+  it("accepts the minimal Golden Payload A for order.created without customer, item names, occurred_at, shipping_fee or delivery zone",
     (event) => {
       const payload: TestPayload = {
-        event,
+        event: "order.created",
         modrator_order_id: "order-1",
         items: [{ modrator_product_id: "product-1" }],
         financials: { total_cod_amount: 125 },
       };
       expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
-    },
-  );
+    });
 
   it("accepts event_type alongside the standard event field", () => {
     const payload = minimal("order.created");
-    payload.event_type = "order.created";
+    payload["event_type"] = "order.created";
     expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+  });
+
+  it("accepts all 11 Modrator statuses and rejects unlisted ones", () => {
+    expect(MODRATOR_ORDER_STATUSES).toEqual([
+      "pending",
+      "confirmed",
+      "review",
+      "deferred",
+      "shipped",
+      "delivered",
+      "partially_delivered",
+      "partially_returned",
+      "returned",
+      "cancelled",
+      "redispatch",
+    ]);
+    for (const status of MODRATOR_ORDER_STATUSES) {
+      const payload = minimal("order.status_changed");
+      payload.status = status;
+      expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+    }
+    for (const status of ["in_delivery", "new", "unknown_status"]) {
+      const payload = minimal("order.status_changed");
+      payload.status = status;
+      expect(modratorOrderSchema.safeParse(payload).success).toBe(false);
+    }
+    const absent = minimal("order.status_changed");
+    delete absent.status;
+    expect(modratorOrderSchema.safeParse(absent).success).toBe(true);
+    const explicitNull = minimal("order.status_changed");
+    explicitNull.status = null;
+    expect(modratorOrderSchema.safeParse(explicitNull).success).toBe(true);
+  });
+
+  it("maps all 11 statuses 1:1 in both directions", () => {
+    expect(MODRATOR_TO_DAFTER_STATUS).toEqual({
+      pending: "new",
+      confirmed: "confirmed",
+      review: "review",
+      deferred: "postponed",
+      shipped: "assigned",
+      delivered: "delivered",
+      partially_delivered: "partially_delivered",
+      partially_returned: "returned_partial",
+      returned: "returned_full",
+      cancelled: "cancelled",
+      redispatch: "redispatch",
+    });
+    expect(DAFTER_TO_MODRATOR_STATUS).toEqual({
+      new: "pending",
+      confirmed: "confirmed",
+      review: "review",
+      postponed: "deferred",
+      assigned: "shipped",
+      received: "shipped",
+      delivered: "delivered",
+      partially_delivered: "partially_delivered",
+      returned_partial: "partially_returned",
+      returned_full: "returned",
+      cancelled: "cancelled",
+      redispatch: "redispatch",
+    });
   });
 
   it("rejects negative or null total_cod_amount and empty items", () => {

@@ -45,6 +45,11 @@ function dbChain(table: string) {
   return chain;
 }
 
+function sentBodyOf(fetchMock: any): Record<string, any> {
+  const body: unknown = fetchMock.mock.calls[0]?.[1]?.body;
+  return JSON.parse(String(body ?? "{}"));
+}
+
 function orderEvent(attempts = 1) {
   return {
     id: "event-1",
@@ -229,10 +234,60 @@ describe("Outbox error classification and delivery", () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     await dispatchModratorOutbox("user-a");
-    const sentBody = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as any)?.body ?? "{}"));
-    expect(sentBody.shipping_fee).toBe(0);
-    expect(sentBody.shipping_cost_confirmed).toBe(true);
+    const sentBody = sentBodyOf(fetchMock);
+    expect(sentBody["shipping_fee"]).toBe(0);
+    expect(sentBody["shipping_cost_confirmed"]).toBe(true);
   });
+
+  it.each(["order.updated", "order.status_changed"])(
+    "sends %s payloads carrying all 11 statuses and shipping fields",
+    async (eventType) => {
+      const statuses = [
+        "pending",
+        "confirmed",
+        "review",
+        "deferred",
+        "shipped",
+        "delivered",
+        "partially_delivered",
+        "partially_returned",
+        "returned",
+        "cancelled",
+        "redispatch",
+      ];
+      for (const status of statuses) {
+        vi.clearAllMocks();
+        updates.length = 0;
+        mocks.from.mockImplementation((table: string) => dbChain(table));
+        mocks.rpc.mockResolvedValue({
+          data: [
+            {
+              ...orderEvent(),
+              event_type: eventType,
+              payload: {
+                modrator_order_id: "modrator-1",
+                status,
+                shipping_fee: 25,
+                shipping_cost_confirmed: true,
+                financials: { shipping_fee: 25, shipping_cost_confirmed: true },
+              },
+            },
+          ],
+          error: null,
+        });
+        const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+        vi.stubGlobal("fetch", fetchMock);
+        await dispatchModratorOutbox("user-a");
+        const sentBody = sentBodyOf(fetchMock);
+        expect(sentBody["status"]).toBe(status);
+        expect(sentBody["event_type"]).toBe(eventType);
+        expect(sentBody["shipping_fee"]).toBe(0);
+        expect(sentBody["shipping_cost_confirmed"]).toBe(true);
+        expect(sentBody["financials"]["shipping_fee"]).toBe(0);
+        expect(sentBody["financials"]["shipping_cost_confirmed"]).toBe(true);
+      }
+    },
+  );
 
   it("passes redirect error and an abort signal to fetch", async () => {
     mocks.rpc.mockResolvedValue({ data: [orderEvent()], error: null });
