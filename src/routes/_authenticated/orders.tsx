@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileCards, CardItem, CardHead, CardField, CardValues, CardValue, AccordionList, DetailGrid, EmptyState, ListToolbar, StatusPill } from "@/components/data-cards";
 import { Label } from "@/components/ui/label";
-import { ChevronDown, Plus, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Copy, Plus, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrdersImport } from "@/components/orders-import";
 import { PartyQuickAdd } from "@/components/party-quick-add";
@@ -149,15 +149,13 @@ function DispatchStatusBadge({
 
 function OrderDetailCell({
   label,
-  full = false,
   children,
 }: {
   label: string;
-  full?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={cn("min-w-0", full && "col-span-2")}>
+    <div className="min-w-0">
       <span className="mb-0.5 block truncate text-[11px] text-muted-foreground">{label}</span>
       <div className="min-w-0 break-words text-sm font-semibold text-foreground">{children}</div>
     </div>
@@ -208,6 +206,38 @@ function OrderCard({
       ? RETURN_STATE[o.return_state] ?? o.return_state
       : null;
 
+  async function copyOrderSummary(order: Order) {
+    const itemSummary = orderProductSummary(order);
+    const orderGovernorate =
+      order.customer_governorate ??
+      zones?.find((z) => z.id === order.zone_id)?.governorate?.name ??
+      "—";
+    const orderRegion = order.customer_region ?? order.delivery_zones?.name ?? "—";
+    const address = order.address ? `${orderRegion} — ${order.address}` : orderRegion;
+    const returnState =
+      order.return_state && order.return_state !== "none"
+        ? ` · ${RETURN_STATE[order.return_state] ?? order.return_state}`
+        : "";
+    const lines = [
+      `رقم الطلب: #${order.order_no}`,
+      `اسم العميل: ${order.beneficiaries?.name ?? "—"}`,
+      `الهاتف: ${order.beneficiaries?.phone ?? "—"}`,
+      `المحافظة: ${orderGovernorate}`,
+      `المنطقة / العنوان: ${address}`,
+      `المنتج: ${itemSummary.name}`,
+      `عدد القطع: ${itemSummary.qty || "—"}`,
+      `الإجمالي: ${order.shipping_cost_confirmed === false ? "بانتظار الشحن" : fmtEGP(orderCod(order))}`,
+      `الحالة: ${ORDER_STATUS[order.status] ?? order.status}${order.is_postponed && order.status !== "postponed" ? " · مؤجل" : ""}${returnState}`,
+    ];
+
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      toast.success("تم نسخ بيانات الطلب");
+    } catch {
+      toast.error("تعذر نسخ بيانات الطلب");
+    }
+  }
+
   return (
     <article
       dir="rtl"
@@ -216,6 +246,13 @@ function OrderCard({
         open && "shadow-card",
       )}
     >
+      <div dir="ltr" className="flex justify-start px-4 pt-4">
+        <Button variant="outline" size="sm" onClick={() => void copyOrderSummary(o)}>
+          <Copy className="ml-1 h-4 w-4" />
+          نسخ الطلب بالكامل
+        </Button>
+      </div>
+
       <div className="grid grid-cols-3 gap-3 p-4">
         <div className="min-w-0 overflow-hidden text-right">
           <div className="truncate text-[11px] font-medium text-muted-foreground">اسم العميل</div>
@@ -343,130 +380,140 @@ function OrderCard({
 
       {open ? (
         <div className="space-y-4 border-t border-border/60 p-4">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <OrderDetailCell label="كود الطلب">
-              <CopyValue value={o.order_no} label="كود الطلب" dir="ltr">
-                #{o.order_no}
-              </CopyValue>
-            </OrderDetailCell>
-            <OrderDetailCell label="تاريخ الطلب">{fmtDate(o.occurred_at)}</OrderDetailCell>
-            <OrderDetailCell label="المستفيد">
-              <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
-            </OrderDetailCell>
-            <OrderDetailCell label="رقم الهاتف">
-              <CopyValue
-                value={o.beneficiaries?.phone}
-                label="رقم الهاتف"
-                dir="ltr"
-                className="block truncate"
-              />
-            </OrderDetailCell>
-            <OrderDetailCell label="المحافظة">
-              <CopyValue value={governorate} label="المحافظة" />
-            </OrderDetailCell>
-            {o.beneficiaries?.alternate_phone ? (
-              <OrderDetailCell label="الهاتف البديل">
+          <div
+            dir="rtl"
+            className="grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] gap-4"
+          >
+            <div dir="rtl" className="min-w-0 space-y-3">
+              <OrderDetailCell label="كود الطلب">
+                <CopyValue value={o.order_no} label="كود الطلب" dir="ltr">
+                  #{o.order_no}
+                </CopyValue>
+              </OrderDetailCell>
+              <OrderDetailCell label="تاريخ الطلب">{fmtDate(o.occurred_at)}</OrderDetailCell>
+              <OrderDetailCell label="المستفيد">
+                <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
+              </OrderDetailCell>
+              <OrderDetailCell label="رقم الهاتف">
                 <CopyValue
-                  value={o.beneficiaries.alternate_phone}
-                  label="الهاتف البديل"
+                  value={o.beneficiaries?.phone}
+                  label="رقم الهاتف"
                   dir="ltr"
+                  className="block truncate"
                 />
               </OrderDetailCell>
-            ) : null}
-            <OrderDetailCell label="المنطقة / العنوان" full>
-              <CopyValue value={location} label="العنوان" />
-            </OrderDetailCell>
-            <OrderDetailCell label="إجمالي المنتجات">
-              <CopyValue value={orderSubtotal(o)} label="إجمالي المنتجات">
-                {fmtEGP(orderSubtotal(o))}
-              </CopyValue>
-            </OrderDetailCell>
-            <OrderDetailCell label="تكلفة الشحن">
-              {o.shipping_cost_confirmed === false ? (
-                "لم يُحدد في دفتر"
-              ) : (
-                <CopyValue value={o.shipping_cost} label="تكلفة الشحن">
-                  {fmtEGP(o.shipping_cost)}
+              {o.beneficiaries?.alternate_phone ? (
+                <OrderDetailCell label="الهاتف البديل">
+                  <CopyValue
+                    value={o.beneficiaries.alternate_phone}
+                    label="الهاتف البديل"
+                    dir="ltr"
+                  />
+                </OrderDetailCell>
+              ) : null}
+              <OrderDetailCell label="المحافظة">
+                <CopyValue value={governorate} label="المحافظة" />
+              </OrderDetailCell>
+              <OrderDetailCell label="المنطقة / العنوان">
+                <CopyValue value={location} label="العنوان" />
+              </OrderDetailCell>
+              {o.beneficiaries?.city ? (
+                <OrderDetailCell label="المدينة / المركز">
+                  <CopyValue value={o.beneficiaries.city} label="المدينة / المركز" />
+                </OrderDetailCell>
+              ) : null}
+              {o.beneficiaries?.landmark ? (
+                <OrderDetailCell label="العلامة المميزة">
+                  <CopyValue value={o.beneficiaries.landmark} label="العلامة المميزة" />
+                </OrderDetailCell>
+              ) : null}
+              {o.notes ? (
+                <OrderDetailCell label="ملاحظات">
+                  <CopyValue value={o.notes} label="الملاحظات" />
+                </OrderDetailCell>
+              ) : null}
+              {o.order_items && o.order_items.length > 0 ? (
+                <OrderDetailCell label="بنود المنتجات">
+                  <ul className="space-y-1 text-sm font-semibold text-foreground">
+                    {o.order_items.map((item, index) => (
+                      <li key={index}>
+                        <CopyValue value={item.products?.name?.trim()} label="اسم المنتج">
+                          {item.products?.name?.trim() || "—"}
+                        </CopyValue>
+                        {" × "}
+                        {item.quantity}
+                      </li>
+                    ))}
+                  </ul>
+                </OrderDetailCell>
+              ) : null}
+            </div>
+
+            <div dir="ltr" className="min-w-0 space-y-3">
+              <OrderDetailCell label="إجمالي المنتجات">
+                <CopyValue value={orderSubtotal(o)} label="إجمالي المنتجات">
+                  {fmtEGP(orderSubtotal(o))}
                 </CopyValue>
-              )}
-            </OrderDetailCell>
-            <OrderDetailCell label="الإجمالي الكلي">
-              {o.shipping_cost_confirmed === false ? (
-                "بانتظار تحديد الشحن"
-              ) : (
-                <CopyValue value={orderCod(o)} label="الإجمالي الكلي">
-                  {fmtEGP(orderCod(o))}
-                </CopyValue>
-              )}
-            </OrderDetailCell>
-            <OrderDetailCell label="الحالة التشغيلية">
-              <span>
-                {operationalStatus}
-                {returnLabel ? <span className="block text-destructive">{returnLabel}</span> : null}
-              </span>
-            </OrderDetailCell>
-            <OrderDetailCell label="حالة التقفيل">
-              {SETTLE_STATUS[o.settlement_status] ?? o.settlement_status}
-            </OrderDetailCell>
-            <OrderDetailCell label="حالة الإرسال">
-              {o.dispatch_status ? <DispatchStatusBadge order={o} /> : "—"}
-            </OrderDetailCell>
-            {o.modrator_order_id ? (
-              <OrderDetailCell label="معرّف Modrator">
-                <CopyValue value={o.modrator_order_id} label="معرّف Modrator" dir="ltr" />
               </OrderDetailCell>
-            ) : null}
-            <OrderDetailCell label="المندوب">
-              <CopyValue value={o.agents?.name} label="اسم المندوب" />
-            </OrderDetailCell>
-            <OrderDetailCell label="التاجر">
-              <CopyValue value={o.merchant?.name} label="اسم التاجر" />
-            </OrderDetailCell>
-            {o.beneficiaries?.city ? (
-              <OrderDetailCell label="المدينة / المركز">
-                <CopyValue value={o.beneficiaries.city} label="المدينة / المركز" />
+              <OrderDetailCell label="تكلفة الشحن">
+                {o.shipping_cost_confirmed === false ? (
+                  "لم يُحدد في دفتر"
+                ) : (
+                  <CopyValue value={o.shipping_cost} label="تكلفة الشحن">
+                    {fmtEGP(o.shipping_cost)}
+                  </CopyValue>
+                )}
               </OrderDetailCell>
-            ) : null}
-            {o.beneficiaries?.landmark ? (
-              <OrderDetailCell label="العلامة المميزة">
-                <CopyValue value={o.beneficiaries.landmark} label="العلامة المميزة" />
+              <OrderDetailCell label="الإجمالي الكلي">
+                {o.shipping_cost_confirmed === false ? (
+                  "بانتظار تحديد الشحن"
+                ) : (
+                  <CopyValue value={orderCod(o)} label="الإجمالي الكلي">
+                    {fmtEGP(orderCod(o))}
+                  </CopyValue>
+                )}
               </OrderDetailCell>
-            ) : null}
-            {o.notes ? (
-              <OrderDetailCell label="ملاحظات" full>
-                <CopyValue value={o.notes} label="الملاحظات" />
+              <OrderDetailCell label="الحالة التشغيلية">
+                <span>
+                  {operationalStatus}
+                  {returnLabel ? <span className="block text-destructive">{returnLabel}</span> : null}
+                </span>
               </OrderDetailCell>
-            ) : null}
-            {o.order_items && o.order_items.length > 0 ? (
-              <OrderDetailCell label="بنود المنتجات" full>
-                <ul className="space-y-1 text-sm font-semibold text-foreground">
-                  {o.order_items.map((item, index) => (
-                    <li key={index}>
-                      <CopyValue value={item.products?.name?.trim()} label="اسم المنتج">
-                        {item.products?.name?.trim() || "—"}
-                      </CopyValue>
-                      {" × "}
-                      {item.quantity}
-                    </li>
-                  ))}
-                </ul>
+              <OrderDetailCell label="حالة التقفيل">
+                {SETTLE_STATUS[o.settlement_status] ?? o.settlement_status}
               </OrderDetailCell>
-            ) : null}
+              <OrderDetailCell label="حالة الإرسال">
+                {o.dispatch_status ? <DispatchStatusBadge order={o} /> : "—"}
+              </OrderDetailCell>
+              {o.modrator_order_id ? (
+                <OrderDetailCell label="معرّف Modrator">
+                  <CopyValue value={o.modrator_order_id} label="معرّف Modrator" dir="ltr" />
+                </OrderDetailCell>
+              ) : null}
+              <OrderDetailCell label="المندوب">
+                <CopyValue value={o.agents?.name} label="اسم المندوب" />
+              </OrderDetailCell>
+              <OrderDetailCell label="التاجر">
+                <CopyValue value={o.merchant?.name} label="اسم التاجر" />
+              </OrderDetailCell>
+            </div>
           </div>
 
+          <div className="flex justify-end border-t border-border/60 pt-3">
+            <Button size="sm" variant="outline" onClick={() => onAction(o)}>
+              إجراء
+            </Button>
+          </div>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-card px-4 py-3">
-        {o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) ? (
+      {o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-card px-4 py-3">
           <Button variant="outline" size="sm" onClick={() => onSetShipping(o)}>
             تحديد الشحن
           </Button>
-        ) : null}
-        <Button variant="outline" size="sm" onClick={() => onAction(o)}>
-          إجراء
-        </Button>
-      </div>
+        </div>
+      ) : null}
     </article>
   );
 }
