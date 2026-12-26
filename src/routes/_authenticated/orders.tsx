@@ -133,16 +133,16 @@ function DispatchStatusBadge({
   }
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0" title={metaText}>
       <span
         className={cn(
-          "block truncate text-sm font-semibold",
-          failed ? "text-destructive" : "text-info",
+          "block truncate text-[16px] font-extrabold leading-snug",
+          failed ? "text-[#D64545]" : "text-[#1A9CB0]",
         )}
       >
         {meta.label}
       </span>
-      <span className="block truncate text-[10px] text-muted-foreground">{metaText}</span>
+      <span className="block truncate text-[11px] text-[#8A9AA3]">{metaText}</span>
     </div>
   );
 }
@@ -169,6 +169,23 @@ function orderProductSummary(order: Order) {
   const name = items.length > 1 ? `${firstName} (+${items.length - 1})` : firstName;
   const qty = items.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0);
   return { name, qty };
+}
+
+function FaceField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 overflow-hidden text-right">
+      <div className="truncate text-[13px] text-[#7C8B94]">{label}</div>
+      <div className="truncate text-[17px] font-extrabold leading-snug text-[#14586E]">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 type OrderCardProps = {
@@ -238,138 +255,133 @@ function OrderCard({
     }
   }
 
+  const faceTotal =
+    o.shipping_cost_confirmed === false
+      ? null
+      : `${new Intl.NumberFormat("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }).format(orderCod(o))} EGP`;
+
   return (
     <article
       dir="rtl"
       className={cn(
-        "overflow-hidden rounded-3xl border border-border bg-card transition-shadow",
+        "overflow-hidden rounded-[28px] border border-[#E3EDF2] bg-white shadow-[0_2px_14px_rgba(20,80,100,0.07)] transition-shadow",
         open && "shadow-card",
       )}
     >
-      <div dir="ltr" className="flex justify-start px-4 pt-4">
-        <Button variant="outline" size="sm" onClick={() => void copyOrderSummary(o)}>
-          <Copy className="ml-1 h-4 w-4" />
-          نسخ الطلب بالكامل
-        </Button>
+      <div className="flex items-center justify-between gap-3 px-5 pt-4">
+        <span
+          dir="ltr"
+          className="inline-flex h-10 items-center rounded-full border border-[#D8E4EB] bg-[#EEF3F6] px-4 text-[15px] font-extrabold text-[#17708A]"
+        >
+          <CopyValue value={o.order_no} label="رقم الطلب" dir="ltr">
+            #{o.order_no}
+          </CopyValue>
+        </span>
+        <button
+          type="button"
+          aria-label="نسخ الطلب بالكامل"
+          title="نسخ الطلب بالكامل"
+          onClick={() => void copyOrderSummary(o)}
+          className="flex h-10 shrink-0 items-center gap-2 rounded-2xl border border-[#DCE8EE] bg-white px-4 text-[15px] font-semibold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.10)] transition-colors active:opacity-70"
+        >
+          <span>نسخ</span>
+          <Copy className="h-[18px] w-[18px]" />
+        </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 p-4">
-        <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">اسم العميل</div>
-          <div className="truncate text-sm font-bold text-secondary">
-            <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
-          </div>
-        </div>
-        <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">رقم العميل</div>
-          <div className="truncate text-sm font-bold text-secondary">
-            <CopyValue
-              value={o.beneficiaries?.phone}
-              label="رقم العميل"
-              dir="ltr"
-              className="inline-block max-w-full truncate"
-            />
-          </div>
-        </div>
-        <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">المحافظة</div>
-          <div className="truncate text-sm font-bold text-secondary" title={governorate}>
+      <div className="grid grid-cols-3 gap-x-3 gap-y-5 px-5 pb-5 pt-5">
+        <FaceField label="اسم العميل">
+          <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
+        </FaceField>
+        <FaceField label="رقم العميل">
+          <CopyValue
+            value={o.beneficiaries?.phone}
+            label="رقم العميل"
+            dir="ltr"
+            className="inline-block max-w-full truncate"
+          />
+        </FaceField>
+        <FaceField label="المحافظة">
+          <span title={governorate}>
             <CopyValue value={governorate} label="المحافظة" />
-          </div>
-        </div>
+          </span>
+        </FaceField>
+
+        <FaceField label="اسم المنتج">
+          <span title={product.name}>
+            <CopyValue value={product.name} label="اسم المنتج" />
+          </span>
+        </FaceField>
+        <FaceField label="عدد القطع">
+          <CopyValue value={product.qty || "—"} label="عدد القطع" />
+        </FaceField>
+        <FaceField label="الإجمالي">
+          {faceTotal === null ? (
+            <span className="block break-words text-[15px] leading-tight">بانتظار الشحن</span>
+          ) : (
+            <CopyValue value={orderCod(o)} label="الإجمالي" dir="ltr">
+              {faceTotal}
+            </CopyValue>
+          )}
+        </FaceField>
 
         <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">اسم المنتج</div>
-          <div className="truncate text-sm font-bold text-secondary" title={product.name}>
-            <CopyValue value={product.name} label="اسم المنتج" />
-          </div>
+          <div className="truncate text-[13px] text-[#7C8B94]">حالة الطلب</div>
+          {choices.length > 0 ? (
+            <div className="relative mt-0.5">
+              <select
+                aria-label="تغيير حالة الطلب"
+                className="h-11 w-full min-w-0 max-w-full appearance-none rounded-full border border-[#D8E4EB] bg-white pl-9 pr-4 text-right text-[15px] font-bold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.08)] focus:outline-none focus:ring-1 focus:ring-[#17708A]/40"
+                value=""
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "deliver") onDeliver(o);
+                  else if (value === "full") onReceive(o, "full");
+                  else if (value === "partial") onReceive(o, "partial");
+                  else if (value === "assign") onAssign(o);
+                  else if (value === "new") void onBackToNew(o);
+                }}
+              >
+                <option value="">{ORDER_STATUS[o.status] ?? o.status}</option>
+                {choices.map((choice) => (
+                  <option key={choice.v} value={choice.v}>
+                    {choice.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#14586E]" />
+            </div>
+          ) : (
+            <div className="mt-0.5 flex h-11 items-center rounded-full border border-[#D8E4EB] bg-white px-4 text-[15px] font-bold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.08)]">
+              <span className="truncate">{ORDER_STATUS[o.status] ?? o.status}</span>
+            </div>
+          )}
         </div>
         <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">عدد القطع</div>
-          <div className="truncate text-sm font-bold text-secondary">
-            <CopyValue value={product.qty || "—"} label="عدد القطع" />
-          </div>
-        </div>
-        <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">الإجمالي</div>
-          <div className="truncate text-sm font-extrabold text-secondary">
-            {o.shipping_cost_confirmed === false ? (
-              "بانتظار الشحن"
+          <div className="truncate text-[13px] font-semibold text-[#1A9CB0]">حالة الإرسال</div>
+          <div className="mt-0.5">
+            {o.dispatch_status ? (
+              <DispatchStatusBadge order={o} />
             ) : (
-              <CopyValue value={orderCod(o)} label="الإجمالي">
-                {fmtEGP(orderCod(o))}
-              </CopyValue>
+              <span className="text-sm text-[#8A9AA3]">—</span>
             )}
           </div>
         </div>
-
         <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">حالة الطلب</div>
-          {choices.length > 0 ? (
-            <select
-              aria-label="تغيير حالة الطلب"
-              className="h-8 w-full min-w-0 max-w-full rounded-lg border border-border bg-card px-1 text-[10px] font-semibold text-secondary"
-              value=""
-              onChange={(event) => {
-                const value = event.target.value;
-                if (value === "deliver") onDeliver(o);
-                else if (value === "full") onReceive(o, "full");
-                else if (value === "partial") onReceive(o, "partial");
-                else if (value === "assign") onAssign(o);
-                else if (value === "new") void onBackToNew(o);
-              }}
-            >
-              <option value="">{`الحالة: ${ORDER_STATUS[o.status] ?? o.status} ▾`}</option>
-              {choices.map((choice) => (
-                <option key={choice.v} value={choice.v}>
-                  {choice.label}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <StatusPill
-              tone={
-                o.return_state && o.return_state !== "none"
-                  ? "danger"
-                  : o.status === "delivered"
-                    ? "success"
-                    : "muted"
-              }
-            >
-              {ORDER_STATUS[o.status] ?? o.status}
-            </StatusPill>
-          )}
-        </div>
-        <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">حالة الإرسال</div>
-          {o.dispatch_status ? (
-            <DispatchStatusBadge order={o} />
-          ) : (
-            <span className="text-xs text-muted-foreground">—</span>
-          )}
-        </div>
-        <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[11px] font-medium text-muted-foreground">رقم الطلب</div>
-          <div className="truncate text-sm font-extrabold text-secondary">
-            <CopyValue value={o.order_no} label="رقم الطلب" dir="ltr">
-              #{o.order_no}
-            </CopyValue>
+          <div className="truncate text-[13px] text-[#7C8B94]">تاريخ الطلب</div>
+          <div
+            className="truncate text-[17px] font-extrabold leading-snug text-[#14586E]"
+            title={fmtDate(o.occurred_at)}
+          >
+            {fmtDate(o.occurred_at)}
           </div>
-          {o.modrator_order_id ? (
-            <span
-              className="inline-block max-w-full truncate rounded-full bg-muted px-2 py-0.5 text-[9px] font-semibold text-muted-foreground"
-              title="وارد من Modrator"
-            >
-              وارد من Modrator
-            </span>
-          ) : null}
         </div>
       </div>
 
-      <div className="px-4 pb-3">
+      <div className="px-5 pb-5">
         <button
           type="button"
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-xs font-semibold text-secondary"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#DCE8EE] bg-white text-[16px] font-semibold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.06)] transition-colors active:opacity-70"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
@@ -379,7 +391,7 @@ function OrderCard({
       </div>
 
       {open ? (
-        <div className="space-y-4 border-t border-border/60 p-4">
+        <div className="space-y-4 border-t border-[#E3EDF2] p-5">
           <div
             dir="rtl"
             className="grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] gap-4"
@@ -508,7 +520,7 @@ function OrderCard({
       ) : null}
 
       {o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#E3EDF2] bg-white px-5 py-3">
           <Button variant="outline" size="sm" onClick={() => onSetShipping(o)}>
             تحديد الشحن
           </Button>
@@ -599,7 +611,7 @@ function OrdersPage() {
       ) : !filtered.length ? (
         <EmptyState title={orders.length ? "لا توجد طلبات مطابقة" : "لا توجد طلبات بعد"} hint={orders.length ? "جرّب تعديل البحث أو مسح الفلاتر." : "اضغط «طلب جديد» أو «استيراد» للبدء."} />
       ) : (
-        <AccordionList className="gap-2">
+        <AccordionList className="gap-5">
           {filtered.map((o) => (
             <OrderCard
               key={o.id}
