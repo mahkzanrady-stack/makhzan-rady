@@ -45,6 +45,8 @@ DECLARE
   v_governorate text;
   v_region text;
   v_missing_fields text[] := ARRAY[]::text[];
+  v_entry_value jsonb;
+  v_entry_ord bigint;
 BEGIN
   IF v_key IS NULL OR length(v_key) NOT BETWEEN 1 AND 200
      OR NULLIF(btrim(v_remote), '') IS NULL OR length(v_remote) > 200
@@ -172,13 +174,13 @@ BEGIN
        OR jsonb_array_length(p_payload->'items') = 0 THEN
       v_missing_fields := v_missing_fields || 'items';
     ELSE
-      FOR entry IN
-        SELECT elem AS value, ord
+      FOR v_entry_value, v_entry_ord IN
+        SELECT elem, ord
         FROM jsonb_array_elements(p_payload->'items') WITH ORDINALITY AS t(elem, ord)
       LOOP
-        IF NULLIF(btrim(entry.value->>'modrator_product_id'), '') IS NULL THEN
+        IF NULLIF(btrim(v_entry_value->>'modrator_product_id'), '') IS NULL THEN
           v_missing_fields := v_missing_fields
-            || ('items[' || (entry.ord - 1)::text || '].modrator_product_id');
+            || ('items[' || (v_entry_ord - 1)::text || '].modrator_product_id');
         END IF;
       END LOOP;
     END IF;
