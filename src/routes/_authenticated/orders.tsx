@@ -12,7 +12,6 @@ import { ChevronDown, Copy, Plus, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrdersImport } from "@/components/orders-import";
 import { PartyQuickAdd } from "@/components/party-quick-add";
-import { OrderShippingDialog } from "@/components/order-shipping-dialog";
 import { OrderReturnReceive } from "@/components/order-return-receive";
 import { toast } from "sonner";
 import { fmtEGP, fmtDate } from "@/lib/dafter";
@@ -136,13 +135,13 @@ function DispatchStatusBadge({
     <div className="min-w-0" title={metaText}>
       <span
         className={cn(
-          "block truncate text-[16px] font-extrabold leading-snug",
+          "block truncate text-[13.5px] font-extrabold leading-snug",
           failed ? "text-[#D64545]" : "text-[#1A9CB0]",
         )}
       >
         {meta.label}
       </span>
-      <span className="block truncate text-[11px] text-[#8A9AA3]">{metaText}</span>
+      <span className="block truncate text-[10px] text-[#8A9AA3]">{metaText}</span>
     </div>
   );
 }
@@ -180,8 +179,8 @@ function FaceField({
 }) {
   return (
     <div className="min-w-0 overflow-hidden text-right">
-      <div className="truncate text-[13px] text-[#7C8B94]">{label}</div>
-      <div className="truncate text-[17px] font-extrabold leading-snug text-[#14586E]">
+      <div className="truncate text-[11.5px] text-[#7C8B94]">{label}</div>
+      <div className="truncate text-[14px] font-extrabold leading-snug text-[#14586E]">
         {children}
       </div>
     </div>
@@ -195,7 +194,6 @@ type OrderCardProps = {
   onReceive: (order: Order, mode: "full" | "partial") => void;
   onAssign: (order: Order) => void;
   onBackToNew: (order: Order) => void;
-  onSetShipping: (order: Order) => void;
   onAction: (order: Order) => void;
 };
 
@@ -206,7 +204,6 @@ function OrderCard({
   onReceive,
   onAssign,
   onBackToNew,
-  onSetShipping,
   onAction,
 }: OrderCardProps) {
   const [open, setOpen] = useState(false);
@@ -268,10 +265,10 @@ function OrderCard({
         open && "shadow-card",
       )}
     >
-      <div className="flex items-center justify-between gap-3 px-5 pt-4">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3.5">
         <span
           dir="ltr"
-          className="inline-flex h-10 items-center rounded-full border border-[#D8E4EB] bg-[#EEF3F6] px-4 text-[15px] font-extrabold text-[#17708A]"
+          className="inline-flex h-9 items-center rounded-full border border-[#D8E4EB] bg-[#EEF3F6] px-3.5 text-[13px] font-extrabold text-[#17708A]"
         >
           <CopyValue value={o.order_no} label="رقم الطلب" dir="ltr">
             #{o.order_no}
@@ -282,14 +279,14 @@ function OrderCard({
           aria-label="نسخ الطلب بالكامل"
           title="نسخ الطلب بالكامل"
           onClick={() => void copyOrderSummary(o)}
-          className="flex h-10 shrink-0 items-center gap-2 rounded-2xl border border-[#DCE8EE] bg-white px-4 text-[15px] font-semibold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.10)] transition-colors active:opacity-70"
+          className="flex h-9 shrink-0 items-center gap-1.5 rounded-2xl border border-[#DCE8EE] bg-white px-3.5 text-[13px] font-semibold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.10)] transition-colors active:opacity-70"
         >
           <span>نسخ</span>
-          <Copy className="h-[18px] w-[18px]" />
+          <Copy className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-x-3 gap-y-5 px-5 pb-5 pt-5">
+      <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 px-4 pb-4 pt-4">
         <FaceField label="اسم العميل">
           <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
         </FaceField>
@@ -317,7 +314,7 @@ function OrderCard({
         </FaceField>
         <FaceField label="الإجمالي">
           {faceTotal === null ? (
-            <span className="block break-words text-[15px] leading-tight">بانتظار الشحن</span>
+            <span className="block break-words text-[13px] leading-tight">بانتظار الشحن</span>
           ) : (
             <CopyValue value={orderCod(o)} label="الإجمالي" dir="ltr">
               {faceTotal}
@@ -326,12 +323,12 @@ function OrderCard({
         </FaceField>
 
         <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[13px] text-[#7C8B94]">حالة الطلب</div>
+          <div className="truncate text-[11.5px] text-[#7C8B94]">حالة الطلب</div>
           {choices.length > 0 ? (
             <div className="relative mt-0.5">
               <select
                 aria-label="تغيير حالة الطلب"
-                className="h-11 w-full min-w-0 max-w-full appearance-none rounded-full border border-[#D8E4EB] bg-white pl-9 pr-4 text-right text-[15px] font-bold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.08)] focus:outline-none focus:ring-1 focus:ring-[#17708A]/40"
+                className="h-9 w-full min-w-0 max-w-full appearance-none rounded-full border border-[#D8E4EB] bg-white pl-8 pr-3 text-right text-[13px] font-bold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.08)] focus:outline-none focus:ring-1 focus:ring-[#17708A]/40"
                 value=""
                 onChange={(event) => {
                   const value = event.target.value;
@@ -349,16 +346,16 @@ function OrderCard({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#14586E]" />
+              <ChevronDown className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#14586E]" />
             </div>
           ) : (
-            <div className="mt-0.5 flex h-11 items-center rounded-full border border-[#D8E4EB] bg-white px-4 text-[15px] font-bold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.08)]">
+            <div className="mt-0.5 flex h-9 items-center rounded-full border border-[#D8E4EB] bg-white px-3 text-[13px] font-bold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.08)]">
               <span className="truncate">{ORDER_STATUS[o.status] ?? o.status}</span>
             </div>
           )}
         </div>
         <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[13px] font-semibold text-[#1A9CB0]">حالة الإرسال</div>
+          <div className="truncate text-[11.5px] font-semibold text-[#1A9CB0]">حالة الإرسال</div>
           <div className="mt-0.5">
             {o.dispatch_status ? (
               <DispatchStatusBadge order={o} />
@@ -368,9 +365,9 @@ function OrderCard({
           </div>
         </div>
         <div className="min-w-0 overflow-hidden text-right">
-          <div className="truncate text-[13px] text-[#7C8B94]">تاريخ الطلب</div>
+          <div className="truncate text-[11.5px] text-[#7C8B94]">تاريخ الطلب</div>
           <div
-            className="truncate text-[17px] font-extrabold leading-snug text-[#14586E]"
+            className="truncate text-[14px] font-extrabold leading-snug text-[#14586E]"
             title={fmtDate(o.occurred_at)}
           >
             {fmtDate(o.occurred_at)}
@@ -378,10 +375,10 @@ function OrderCard({
         </div>
       </div>
 
-      <div className="px-5 pb-5">
+      <div className="px-4 pb-4">
         <button
           type="button"
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#DCE8EE] bg-white text-[16px] font-semibold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.06)] transition-colors active:opacity-70"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#DCE8EE] bg-white text-[14px] font-semibold text-[#14586E] shadow-[0_1px_4px_rgba(20,80,100,0.06)] transition-colors active:opacity-70"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
@@ -519,13 +516,6 @@ function OrderCard({
         </div>
       ) : null}
 
-      {o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#E3EDF2] bg-white px-5 py-3">
-          <Button variant="outline" size="sm" onClick={() => onSetShipping(o)}>
-            تحديد الشحن
-          </Button>
-        </div>
-      ) : null}
     </article>
   );
 }
@@ -542,7 +532,6 @@ function OrdersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [shippingOrder, setShippingOrder] = useState<Order | null>(null);
   const [actOrder, setActOrder] = useState<Order | null>(null);
   const [deliverOrder, setDeliverOrder] = useState<Order | null>(null);
   const [recv, setRecv] = useState<{ order: Order; mode: "full" | "partial" } | null>(null);
@@ -621,14 +610,12 @@ function OrdersPage() {
               onReceive={(order, mode) => setRecv({ order, mode })}
               onAssign={(order) => setAssignOrder(order)}
               onBackToNew={backToNew}
-              onSetShipping={(order) => setShippingOrder(order)}
               onAction={(order) => setActOrder(order)}
             />
           ))}
         </AccordionList>
       )}
 
-      <OrderShippingDialog key={shippingOrder?.id ?? "shipping"} order={shippingOrder} onClose={() => setShippingOrder(null)} />
       <OrdersImport open={importOpen} onClose={() => setImportOpen(false)} />
       <CreateOrder open={createOpen} onClose={() => setCreateOpen(false)} zones={zones ?? []} />
       <OrderActions order={actOrder} onClose={() => setActOrder(null)} agents={agents ?? []} onDeliver={setDeliverOrder} onReceive={(o, m) => setRecv({ order: o, mode: m })} />
