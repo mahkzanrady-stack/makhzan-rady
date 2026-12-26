@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileCards, CardItem, CardHead, CardField, CardValues, CardValue, AccordionList, DetailGrid, EmptyState, ListToolbar, StatusPill } from "@/components/data-cards";
 import { Label } from "@/components/ui/label";
-import { ChevronDown, ClipboardList, Plus, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Plus, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrdersImport } from "@/components/orders-import";
 import { PartyQuickAdd } from "@/components/party-quick-add";
@@ -164,6 +164,15 @@ function OrderDetailCell({
   );
 }
 
+function orderProductSummary(order: Order) {
+  const items = order.order_items ?? [];
+  if (!items.length) return { name: "—", qty: 0 };
+  const firstName = items[0]?.products?.name?.trim() || "—";
+  const name = items.length > 1 ? `${firstName} (+${items.length - 1})` : firstName;
+  const qty = items.reduce((sum, item) => sum + Number(item.quantity ?? 0), 0);
+  return { name, qty };
+}
+
 type OrderCardProps = {
   order: Order;
   zones: Zone[] | undefined;
@@ -186,6 +195,7 @@ function OrderCard({
   onAction,
 }: OrderCardProps) {
   const [open, setOpen] = useState(false);
+  const product = orderProductSummary(o);
   const choices = cardChoices(o);
   const governorate =
     o.customer_governorate ?? zones?.find((z) => z.id === o.zone_id)?.governorate?.name ?? "—";
@@ -206,60 +216,62 @@ function OrderCard({
         open && "shadow-card",
       )}
     >
-      <div className="space-y-3 p-4">
-        <div
-          role="button"
-          tabIndex={0}
-          aria-expanded={open}
-          className="flex min-w-0 cursor-pointer items-center gap-3 text-right"
-          onClick={() => setOpen((value) => !value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              setOpen((value) => !value);
-            }
-          }}
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-muted/60 text-muted-foreground">
-            <ClipboardList className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold text-foreground">
-              <CopyValue value={o.order_no} label="رقم الطلب" dir="ltr">
-                #{o.order_no}
+      <div className="grid grid-cols-3 gap-3 p-4">
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">اسم العميل</div>
+          <div className="truncate text-sm font-bold text-secondary">
+            <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
+          </div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">رقم العميل</div>
+          <div className="truncate text-sm font-bold text-secondary">
+            <CopyValue
+              value={o.beneficiaries?.phone}
+              label="رقم العميل"
+              dir="ltr"
+              className="inline-block max-w-full truncate"
+            />
+          </div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">المحافظة</div>
+          <div className="truncate text-sm font-bold text-secondary" title={governorate}>
+            <CopyValue value={governorate} label="المحافظة" />
+          </div>
+        </div>
+
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">اسم المنتج</div>
+          <div className="truncate text-sm font-bold text-secondary" title={product.name}>
+            <CopyValue value={product.name} label="اسم المنتج" />
+          </div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">عدد القطع</div>
+          <div className="truncate text-sm font-bold text-secondary">
+            <CopyValue value={product.qty || "—"} label="عدد القطع" />
+          </div>
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">الإجمالي</div>
+          <div className="truncate text-sm font-extrabold text-secondary">
+            {o.shipping_cost_confirmed === false ? (
+              "بانتظار الشحن"
+            ) : (
+              <CopyValue value={orderCod(o)} label="الإجمالي">
+                {fmtEGP(orderCod(o))}
               </CopyValue>
-              {" · "}
-              <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
-            </span>
-            <span className="block truncate text-sm text-muted-foreground">
-              {fmtDate(o.occurred_at)} · {governorate !== "—" ? governorate : region}
-            </span>
-          </span>
-          <span
-            className={cn(
-              "grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-transform duration-300",
-              open && "rotate-180",
             )}
-          >
-            <ChevronDown className="size-3.5" />
-          </span>
+          </div>
         </div>
 
-        <div className="text-lg font-bold text-secondary">
-          {o.shipping_cost_confirmed === false ? (
-            "بانتظار الشحن"
-          ) : (
-            <CopyValue value={orderCod(o)} label="الإجمالي">
-              {fmtEGP(orderCod(o))}
-            </CopyValue>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-border/80 bg-muted/30 px-3 py-1.5 text-xs font-bold">
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">حالة الطلب</div>
           {choices.length > 0 ? (
             <select
               aria-label="تغيير حالة الطلب"
-              className="min-w-0 max-w-full flex-1 bg-transparent text-xs font-bold text-foreground outline-none"
+              className="h-8 w-full min-w-0 max-w-full rounded-lg border border-border bg-card px-1 text-[10px] font-semibold text-secondary"
               value=""
               onChange={(event) => {
                 const value = event.target.value;
@@ -270,7 +282,7 @@ function OrderCard({
                 else if (value === "new") void onBackToNew(o);
               }}
             >
-              <option value="">الحالة: {ORDER_STATUS[o.status] ?? o.status} ▾</option>
+              <option value="">{`الحالة: ${ORDER_STATUS[o.status] ?? o.status} ▾`}</option>
               {choices.map((choice) => (
                 <option key={choice.v} value={choice.v}>
                   {choice.label}
@@ -278,16 +290,55 @@ function OrderCard({
               ))}
             </select>
           ) : (
-            <span className="min-w-0 flex-1">الحالة: {ORDER_STATUS[o.status] ?? o.status}</span>
+            <StatusPill
+              tone={
+                o.return_state && o.return_state !== "none"
+                  ? "danger"
+                  : o.status === "delivered"
+                    ? "success"
+                    : "muted"
+              }
+            >
+              {ORDER_STATUS[o.status] ?? o.status}
+            </StatusPill>
           )}
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 text-[10px] text-muted-foreground">
-            {o.modrator_order_id ? <span>وارد من Modrator</span> : null}
-            {o.is_postponed && o.status !== "postponed" ? <span>مؤجل</span> : null}
-            {returnLabel ? <span className="text-destructive">{returnLabel}</span> : null}
-          </div>
         </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">حالة الإرسال</div>
+          {o.dispatch_status ? (
+            <DispatchStatusBadge order={o} />
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          )}
+        </div>
+        <div className="min-w-0 overflow-hidden text-right">
+          <div className="truncate text-[11px] font-medium text-muted-foreground">رقم الطلب</div>
+          <div className="truncate text-sm font-extrabold text-secondary">
+            <CopyValue value={o.order_no} label="رقم الطلب" dir="ltr">
+              #{o.order_no}
+            </CopyValue>
+          </div>
+          {o.modrator_order_id ? (
+            <span
+              className="inline-block max-w-full truncate rounded-full bg-muted px-2 py-0.5 text-[9px] font-semibold text-muted-foreground"
+              title="وارد من Modrator"
+            >
+              وارد من Modrator
+            </span>
+          ) : null}
+        </div>
+      </div>
 
-        {o.dispatch_status ? <DispatchStatusBadge order={o} compact /> : null}
+      <div className="px-4 pb-3">
+        <button
+          type="button"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card text-xs font-semibold text-secondary"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "إخفاء التفاصيل" : "عرض التفاصيل"}
+          <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+        </button>
       </div>
 
       {open ? (
@@ -403,18 +454,19 @@ function OrderCard({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
-            {o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) ? (
-              <Button size="sm" variant="outline" onClick={() => onSetShipping(o)}>
-                تحديد الشحن
-              </Button>
-            ) : null}
-            <Button size="sm" variant="outline" onClick={() => onAction(o)}>
-              إجراء
-            </Button>
-          </div>
         </div>
       ) : null}
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-card px-4 py-3">
+        {o.shipping_cost_confirmed === false && ["new", "postponed"].includes(o.status) ? (
+          <Button variant="outline" size="sm" onClick={() => onSetShipping(o)}>
+            تحديد الشحن
+          </Button>
+        ) : null}
+        <Button variant="outline" size="sm" onClick={() => onAction(o)}>
+          إجراء
+        </Button>
+      </div>
     </article>
   );
 }
