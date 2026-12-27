@@ -25,6 +25,7 @@ import {
 import { getIntegrationHubStatusesFn } from "@/lib/integrations/hub.functions";
 import { INTEGRATION_APPS_REGISTRY } from "@/lib/integrations/app-registry";
 
+import { IntegrationSync } from "@/components/integration-sync";
 import { PartyQuickAdd } from "@/components/party-quick-add";
 import { HubAdditionsCard } from "@/components/integrations/hub-additions-card";
 import { HubExtractionCard } from "@/components/integrations/hub-extraction-card";
@@ -36,12 +37,12 @@ type HubStatuses = Awaited<ReturnType<typeof getIntegrationHubStatusesFn>>;
 export const Route = createFileRoute("/_authenticated/settings/integrations")({
   head: () => ({
     meta: [
-      { title: "ربط التطبيقات | دفتر" },
+      { title: "المزامنة والتطبيقات المرتبطة | دفتر" },
       {
         name: "description",
-        content: "ربط التطبيقات الخارجية ومتابعة الاستخراج والإضافات وسجل العمليات في دفتر.",
+        content: "متابعة ربط Modrator وإرسال واستقبال الطلبات وسجل المزامنة والأخطاء في دفتر.",
       },
-      { property: "og:title", content: "ربط التطبيقات | دفتر" },
+      { property: "og:title", content: "المزامنة والتطبيقات المرتبطة | دفتر" },
       {
         property: "og:description",
         content: "متابعة عمليات نقل البيانات وأخطاء المزامنة ومصادر البيانات المعتمدة.",
@@ -71,7 +72,7 @@ function IntegrationsPage() {
       const current = await getMyModratorConnectionFn();
       setConnection(current);
     } catch {
-      setMessage("تعذر تحميل حالة ربط التطبيقات.");
+      setMessage("تعذر تحميل حالة التطبيقات المرتبطة.");
     } finally {
       setLoading(false);
     }
@@ -151,9 +152,9 @@ function IntegrationsPage() {
   return (
     <div dir="rtl" className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-8">
       <header>
-        <h1 className="text-2xl font-bold">ربط التطبيقات</h1>
+        <h1 className="text-2xl font-bold">التطبيقات المرتبطة</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          الاستخراج والإضافات ومتابعة حالة الربط مع كل تطبيق.
+          إدارة اتصال Dafter بالتطبيقات الخارجية والتحكم في صلاحيات مشاركة البيانات.
         </p>
       </header>
 
@@ -195,7 +196,14 @@ function IntegrationsPage() {
             <CardHeader className="cursor-pointer">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg">{selectedApp.name}</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <Link2 className="h-5 w-5 text-primary" /> {selectedApp.name}
+                  </CardTitle>
+                  <CardDescription>
+                    {selectedApp.slug === "modrator"
+                      ? "اتصال OAuth 2.0 باستخدام Authorization Code وPKCE S256. لا تُعرض الرموز في المتصفح أو تُخزّن كنص صريح."
+                      : "ربط كسبني يتم من داخل تطبيق كسبني، وبعدها تظهر حالة التثبيت هنا مباشرة."}
+                  </CardDescription>
                 </div>
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 transition-transform ${mainCardOpen ? "rotate-180" : ""}`}
@@ -239,7 +247,7 @@ function IntegrationsPage() {
                           تاريخ الربط: {new Date(connection.connectedAt).toLocaleString("ar")}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
                         <Check className="h-3.5 w-3.5" /> نشط
                       </span>
                     </div>
@@ -258,7 +266,7 @@ function IntegrationsPage() {
                       لا يوجد اتصال نشط. عند الربط، سيُطلب نطاق الملف الشخصي فقط.
                     </p>
                     <Button disabled={busy} onClick={() => void connect()}>
-                      <ExternalLink className="h-4 w-4" /> ربط مع Modrator
+                      <ExternalLink className="h-4 w-4" /> ربط حساب Modrator
                     </Button>
                   </div>
                 )
@@ -285,7 +293,10 @@ function IntegrationsPage() {
             <CardHeader className="cursor-pointer">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg">إنشاء عميل للتطبيق</CardTitle>
+                  <CardTitle>إنشاء عميل للتطبيق</CardTitle>
+                  <CardDescription>
+                    أضف عميلًا أو جهة جديدة تُستخدم عند إعداد ربط هذا التطبيق.
+                  </CardDescription>
                 </div>
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 transition-transform ${clientCardOpen ? "rotate-180" : ""}`}
@@ -318,6 +329,7 @@ function IntegrationsPage() {
       <HubAdditionsCard appSlug={selectedApp.slug} />
       <HubOperationsLogCard appSlug={selectedApp.slug} />
 
+      <IntegrationSync />
     </div>
   );
 }

@@ -16,11 +16,10 @@ describe("INTEGRATION_APPS_REGISTRY", () => {
 
     const kassebni = getIntegrationAppConfig("kassebni");
     expect(kassebni?.generatedSecrets).toEqual(
-      expect.arrayContaining(["KASSEBNI_WEBHOOK_SECRET"]),
+      expect.arrayContaining(["KASSEBNI_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"]),
     );
     expect(kassebni?.externalFields.map((f) => f.name)).toEqual(
       expect.arrayContaining([
-        "SYSTEM_DISPATCH_SECRET",
         "KASSEBNI_APP_ORIGIN",
         "KASSEBNI_WEBHOOK_URL",
         "KASSEBNI_DELIVERY_CATALOG_WEBHOOK_URL",
@@ -29,11 +28,10 @@ describe("INTEGRATION_APPS_REGISTRY", () => {
 
     const modrator = getIntegrationAppConfig("modrator");
     expect(modrator?.generatedSecrets).toEqual(
-      expect.arrayContaining(["MODRATOR_WEBHOOK_SECRET"]),
+      expect.arrayContaining(["MODRATOR_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"]),
     );
     expect(modrator?.externalFields.map((f) => f.name)).toEqual(
       expect.arrayContaining([
-        "SYSTEM_DISPATCH_SECRET",
         "MODRATOR_APP_ORIGIN",
         "MODRATOR_CLIENT_ID",
         "MODRATOR_CLIENT_SECRET",
@@ -83,9 +81,9 @@ describe("secret name guards", () => {
 
   it("separates generated and external secrets per app", () => {
     expect(isGeneratedSecretName("kassebni", "KASSEBNI_WEBHOOK_SECRET")).toBe(true);
-    expect(isGeneratedSecretName("kassebni", "SYSTEM_DISPATCH_SECRET")).toBe(false);
-    expect(isExternalSecretName("kassebni", "SYSTEM_DISPATCH_SECRET")).toBe(true);
-    expect(isExternalSecretName("modrator", "SYSTEM_DISPATCH_SECRET")).toBe(true);
+    expect(isGeneratedSecretName("kassebni", "SYSTEM_DISPATCH_SECRET")).toBe(true);
+    expect(isExternalSecretName("kassebni", "SYSTEM_DISPATCH_SECRET")).toBe(false);
+    expect(isGeneratedSecretName("modrator", "SYSTEM_DISPATCH_SECRET")).toBe(true);
     expect(isGeneratedSecretName("kassebni", "KASSEBNI_APP_ORIGIN")).toBe(false);
     expect(isGeneratedSecretName("modrator", "MODRATOR_WEBHOOK_SECRET")).toBe(true);
     expect(isGeneratedSecretName("modrator", "MODRATOR_CLIENT_SECRET")).toBe(false);
@@ -159,22 +157,82 @@ describe("classifyOutboxStatus", () => {
 });
 
 describe("settings output shape (no secret values)", () => {
-  it("exposes only status metadata per secret, never values", async () => {
-    // The settings builder in hub.server.ts maps every secret to
-    // { name, kind, configured, source, updated_at }. Guard that contract
-    // here by asserting the registry only declares names/kinds, and that
-    // no registry entry carries a secret value field.
-    for (const app of INTEGRATION_APPS_REGISTRY) {
-      const serialized = JSON.stringify(app);
-      expect(serialized).not.toContain("configured");
-      expect(serialized).not.toMatch(/secret_value|p_secret/i);
-      for (const name of app.generatedSecrets) {
-        expect(isAllowedSecretName(name)).toBe(true);
-      }
-      for (const field of app.externalFields) {
-        expect(isAllowedSecretName(field.name)).toBe(true);
-        expect(["url", "text", "password"]).toContain(field.type);
-      }
+  it("getHubAppSettings never returns stored secret values", async () => {
+    // Real call through hub.server with mocked supabaseAdmin + vault readers.
+    // Planted secret values must not appear anywhere in the returned object.
+    const planted = [
+      "PLANTED-KASSEBNI-WEBHOOK-SECRET-VALUE",
+      "PLANTED-DISPATCH-SECRET-VALUE",
+      "PLANTED-KASSEBNI-CLIENT-SECRET-VALUE",
+    ];
+
+    const { vi } = await import("vitest");
+    vi.resetModules();
+
+    vi.doMock("@/integrations/supabase/client.server", () => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: async () => ({ data: null, error: null }),
+        rpc: async (fn: string) => {
+          if (fn === "integration_vault_list_secret_names") {
+            return {
+              data: [
+                { name: "KASSEBNI_WEBHOOK_SECRET", updated_at: "2026-12-27T00:00:00Z" },
+                { name: "SYSTEM_DISPATCH_SECRET", updated_at: "2026-12-27T00:00:00Z" },
+              ],
+              error: null,
+            };
+          }
+          return { data: null, error: null };
+        },
+      };
+      const from = () => ({
+        select: () => chain,
+        eq: () => chain,
+        order: () => chain,
+        limit: async () => ({ data: [], error: null }),
+      });
+      return {
+        supabaseAdmin: {
+          from,
+          rpc: chain.rpc,
+        },
+      };
+    });
+
+    vi.doMock("@/lib/oauth/vault.server", () => ({
+      clearOAuthVaultCache: () => undefined,
+      optionalOAuthVaultSecret: async () => undefined,
+      readOAuthVaultSecrets: async () => ({
+        KASSEBNI_WEBHOOK_SECRET: planted[0],
+        SYSTEM_DISPATCH_SECRET: planted[1],
+        KASSEBNI_CLIENT_SECRET: planted[2],
+        KASSEBNI_APP_ORIGIN: "https://kassebni.example.com",
+      }),
+    }));
+
+    const { getHubAppSettings } = await import("./hub.server");
+    const result = await getHubAppSettings("kassebni", "https://dafter.example.com");
+
+    const serialized = JSON.stringify(result);
+    for (const secretValue of planted) {
+      expect(serialized).not.toContain(secretValue);
     }
+    expect(result.ok).toBe(true);
+    expect(result.app.slug).toBe("kassebni");
+    for (const secret of result.secrets) {
+      expect(Object.keys(secret).sort()).toEqual(
+        ["configured", "kind", "name", "source", "updated_at"].sort(),
+      );
+      expect(secret).not.toHaveProperty("value");
+    }
+    expect(result.secrets.find((s) => s.name === "SYSTEM_DISPATCH_SECRET")?.kind).toBe("generated");
+    vi.doUnmock("@/integrations/supabase/client.server");
+    vi.doUnmock("@/lib/oauth/vault.server");
+    vi.resetModules();
   });
 });
+

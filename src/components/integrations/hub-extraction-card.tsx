@@ -3,7 +3,7 @@ import { Check, ChevronDown, Copy, EyeOff, KeyRound, RefreshCw } from "lucide-re
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -35,6 +35,11 @@ export function HubExtractionCard({ appSlug }: { appSlug: string }) {
     setFreshValue(null);
     setSettings(null);
   }, [appSlug]);
+
+  useEffect(() => {
+    if (open && !settings) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, appSlug]);
 
   async function load() {
     setLoading(true);
@@ -84,7 +89,10 @@ export function HubExtractionCard({ appSlug }: { appSlug: string }) {
           <CardHeader className="cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">بطاقة الاستخراج — {app.name}</CardTitle>
+                <CardTitle>الاستخراج</CardTitle>
+                <CardDescription>
+                  الروابط التلقائية والرموز المولّدة داخليًا لهذا التطبيق.
+                </CardDescription>
               </div>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
