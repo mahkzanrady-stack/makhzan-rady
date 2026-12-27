@@ -53,9 +53,9 @@ export async function handleInventoryAdded(input: {
   idempotencyKey: string;
 }): Promise<{ status: number; payload: Record<string, unknown> }> {
   const { auth, body } = input;
-  const traderExternalId = str(body.trader_external_id) ?? str(body.trader_id);
-  const locationCode = str(body.location_code);
-  const qty = num(body.quantity ?? body.delta_qty ?? body.qty);
+  const traderExternalId = str(body["trader_external_id"]) ?? str(body["trader_id"]);
+  const locationCode = str(body["location_code"]);
+  const qty = num(body["quantity"] ?? body["delta_qty"] ?? body["qty"]);
 
   if (!traderExternalId || !locationCode || qty === null) {
     return { status: 400, payload: { error: "invalid_inventory_added" } };
@@ -69,8 +69,8 @@ export async function handleInventoryAdded(input: {
 
   const product = await resolveProductByIds({
     userId: auth.userId,
-    modratorProductId: str(body.modrator_product_id),
-    dafterProductId: str(body.dafter_product_id) ?? str(body.product_id),
+    modratorProductId: str(body["modrator_product_id"]),
+    dafterProductId: str(body["dafter_product_id"]) ?? str(body["product_id"]),
   });
   if (!product) {
     return { status: 422, payload: { error: "product_mapping_not_found" } };
@@ -93,7 +93,7 @@ export async function handleInventoryAdded(input: {
   // A supplied variant must exist for this user AND belong to the resolved
   // product; an unknown/mismatched variant is rejected, never silently
   // downgraded to null.
-  const variantId = str(body.dafter_variant_id) ?? str(body.modrator_variant_id) ?? null;
+  const variantId = str(body["dafter_variant_id"]) ?? str(body["modrator_variant_id"]) ?? null;
   let resolvedVariantId: string | null = null;
   if (variantId) {
     let variantQuery = supabaseAdmin
@@ -101,7 +101,7 @@ export async function handleInventoryAdded(input: {
       .select("id, product_id")
       .eq("user_id", auth.userId)
       .eq("product_id", product.id);
-    variantQuery = str(body.dafter_variant_id)
+    variantQuery = str(body["dafter_variant_id"])
       ? variantQuery.eq("id", variantId)
       : variantQuery.eq("modrator_variant_id", variantId);
     const { data: variantData } = await variantQuery.maybeSingle();
@@ -113,7 +113,7 @@ export async function handleInventoryAdded(input: {
 
   // `reference_order_id`, when supplied, must belong to the authenticated
   // user; another workspace's order is rejected instead of recorded.
-  const referenceOrderId = str(body.reference_order_id);
+  const referenceOrderId = str(body["reference_order_id"]);
   if (referenceOrderId) {
     const { data: refOrder } = await supabaseAdmin
       .from("orders")
@@ -126,8 +126,8 @@ export async function handleInventoryAdded(input: {
     }
   }
 
-  const unitCost = num(body.unit_cost) ?? 0;
-  const occurredAt = str(body.occurred_at) ?? new Date().toISOString();
+  const unitCost = num(body["unit_cost"]) ?? 0;
+  const occurredAt = str(body["occurred_at"]) ?? new Date().toISOString();
 
   const { data: ledgerData, error: ledgerError } = await (supabaseAdmin as any)
     .from("merchant_inventory_ledger")

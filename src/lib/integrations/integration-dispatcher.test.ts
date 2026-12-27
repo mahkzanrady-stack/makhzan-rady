@@ -96,10 +96,10 @@ describe("generic dispatcher: app separation", () => {
       vi.fn(async () => new Response("boom", { status: 500 })),
     );
     await dispatchIntegrationOutboxEvents({ appSlug: "kassebni" });
-    const failed = updates.find((u) => u.values.status === "failed");
+    const failed = updates.find((u) => u.values["status"] === "failed");
     expect(failed).toBeTruthy();
-    expect(String(failed?.values.last_error)).toContain("http_500");
-    const next = new Date(String(failed?.values.next_attempt_at)).getTime();
+    expect(String(failed?.values["last_error"])).toContain("http_500");
+    const next = new Date(String(failed?.values["next_attempt_at"])).getTime();
     expect(next - Date.now()).toBeGreaterThan(30_000);
     expect(next - Date.now()).toBeLessThanOrEqual(65_000);
   });
@@ -111,7 +111,7 @@ describe("generic dispatcher: app separation", () => {
     );
     const result = await dispatchIntegrationOutboxEvents({ appSlug: "kassebni" });
     expect(result.deadLetter).toBe(1);
-    expect(updates.some((u) => u.values.status === "dead_letter")).toBe(true);
+    expect(updates.some((u) => u.values["status"] === "dead_letter")).toBe(true);
   });
 
   it("sends exhausted attempts (8) to dead_letter even on transient errors", async () => {
@@ -133,7 +133,7 @@ describe("generic dispatcher: app separation", () => {
     vi.stubGlobal("fetch", fetchMock);
     const result = await dispatchIntegrationOutboxEvents({ appSlug: "kassebni" });
     expect(result.delivered).toBe(1);
-    expect(updates.some((u) => u.values.status === "delivered")).toBe(true);
+    expect(updates.some((u) => u.values["status"] === "delivered")).toBe(true);
     const [, init] = fetchMock.mock.calls[0] as any[];
     expect(init.headers["x-dafter-signature"]).toMatch(/^sha256=[0-9a-f]{64}$/);
     expect(init.headers["x-integration-app"]).toBe("kassebni");

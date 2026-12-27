@@ -38,7 +38,7 @@ export async function authenticateIntegrationRequest(
 
   const authHeader = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
-  if (!match) {
+  if (!match?.[1]) {
     return { error: "invalid_bearer_token", status: 401 };
   }
 

@@ -11,7 +11,7 @@ import {
 async function resolveBearerUserId(request: Request): Promise<string | null> {
   const authHeader = request.headers.get("authorization") ?? "";
   const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
-  if (!match) return null;
+  if (!match?.[1]) return null;
   const tokenHash = await sha256Hex(match[1].trim());
   const { data } = await (supabaseAdmin as any)
     .from("oauth_server_tokens")

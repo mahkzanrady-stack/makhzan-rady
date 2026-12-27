@@ -17,8 +17,8 @@ export async function handleTraderUpserted(input: {
   body: Record<string, unknown>;
 }): Promise<{ status: number; payload: Record<string, unknown> }> {
   const { auth, body } = input;
-  const traderExternalId = str(body.trader_external_id) ?? str(body.trader_id);
-  const name = str(body.name);
+  const traderExternalId = str(body["trader_external_id"]) ?? str(body["trader_id"]);
+  const name = str(body["name"]);
   if (!traderExternalId || !name) {
     return { status: 400, payload: { error: "invalid_trader_upserted" } };
   }
@@ -29,11 +29,11 @@ export async function handleTraderUpserted(input: {
     installation_id: auth.installationId,
     environment: auth.environment,
     trader_external_id: traderExternalId,
-    code: str(body.code),
+    code: str(body["code"]),
     name,
-    phone: str(body.phone),
-    email: str(body.email),
-    status: str(body.status) ?? "active",
+    phone: str(body["phone"]),
+    email: str(body["email"]),
+    status: str(body["status"]) ?? "active",
     updated_at: new Date().toISOString(),
   };
 
@@ -56,9 +56,9 @@ export async function handleOrderTraderAssigned(input: {
   body: Record<string, unknown>;
 }): Promise<{ status: number; payload: Record<string, unknown> }> {
   const { auth, body } = input;
-  const traderExternalId = str(body.trader_external_id) ?? str(body.trader_id);
-  const dafterOrderId = str(body.dafter_order_id);
-  const modratorOrderId = str(body.modrator_order_id);
+  const traderExternalId = str(body["trader_external_id"]) ?? str(body["trader_id"]);
+  const dafterOrderId = str(body["dafter_order_id"]);
+  const modratorOrderId = str(body["modrator_order_id"]);
 
   if (!traderExternalId || (!dafterOrderId && !modratorOrderId)) {
     return { status: 400, payload: { error: "invalid_order_trader_assigned" } };
@@ -66,15 +66,15 @@ export async function handleOrderTraderAssigned(input: {
 
   // Explicit scope checks: payload-provided user/installation/environment
   // must match the authenticated installation.
-  const bodyUserId = str(body.user_id);
+  const bodyUserId = str(body["user_id"]);
   if (bodyUserId && bodyUserId !== auth.userId) {
     return { status: 403, payload: { error: "user_mismatch" } };
   }
-  const bodyInstallationId = str(body.installation_id);
+  const bodyInstallationId = str(body["installation_id"]);
   if (bodyInstallationId && bodyInstallationId !== auth.installationId) {
     return { status: 403, payload: { error: "installation_mismatch" } };
   }
-  const bodyEnvironment = str(body.environment);
+  const bodyEnvironment = str(body["environment"]);
   if (bodyEnvironment && bodyEnvironment !== auth.environment) {
     return { status: 422, payload: { error: "environment_mismatch" } };
   }

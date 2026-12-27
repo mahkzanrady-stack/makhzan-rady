@@ -198,17 +198,17 @@ export async function listV1Orders(input: {
       .eq("user_id", input.userId)
       .in("order_id", orderIds);
     for (const item of (itemsData ?? []) as Array<Record<string, unknown>>) {
-      const orderId = String(item.order_id);
-      const product = (item.products ?? null) as { modrator_product_id: string | null } | null;
-      const variant = (item.product_variants ?? null) as { modrator_variant_id: string | null } | null;
+      const orderId = String(item["order_id"]);
+      const product = (item["products"] ?? null) as { modrator_product_id: string | null } | null;
+      const variant = (item["product_variants"] ?? null) as { modrator_variant_id: string | null } | null;
       const list = itemsByOrder.get(orderId) ?? [];
       list.push({
         modrator_product_id: product?.modrator_product_id ?? null,
         modrator_variant_id: variant?.modrator_variant_id ?? null,
-        dafter_product_id: String(item.product_id),
-        dafter_variant_id: item.variant_id ? String(item.variant_id) : null,
-        quantity: Number(item.quantity ?? 0),
-        unit_price: item.unit_price != null ? Number(item.unit_price) : null,
+        dafter_product_id: String(item["product_id"]),
+        dafter_variant_id: item["variant_id"] ? String(item["variant_id"]) : null,
+        quantity: Number(item["quantity"] ?? 0),
+        unit_price: item["unit_price"] != null ? Number(item["unit_price"]) : null,
       });
       itemsByOrder.set(orderId, list);
     }
@@ -219,14 +219,14 @@ export async function listV1Orders(input: {
       .eq("user_id", input.userId)
       .in("order_id", orderIds);
     for (const cost of (costsData ?? []) as Array<Record<string, unknown>>) {
-      costsByOrder.set(String(cost.order_id), {
-        expected_total: Number(cost.expected_total ?? 0),
-        actual_total: Number(cost.actual_total ?? 0),
-        total_operating_cost: Number(cost.actual_total ?? 0),
-        is_confirmed: Boolean(cost.is_confirmed),
-        currency: String(cost.currency ?? "EGP"),
-        breakdown: (cost.breakdown ?? {}) as Record<string, number>,
-        version: Number(cost.version ?? 1),
+      costsByOrder.set(String(cost["order_id"]), {
+        expected_total: Number(cost["expected_total"] ?? 0),
+        actual_total: Number(cost["actual_total"] ?? 0),
+        total_operating_cost: Number(cost["actual_total"] ?? 0),
+        is_confirmed: Boolean(cost["is_confirmed"]),
+        currency: String(cost["currency"] ?? "EGP"),
+        breakdown: (cost["breakdown"] ?? {}) as Record<string, number>,
+        version: Number(cost["version"] ?? 1),
       });
     }
   }

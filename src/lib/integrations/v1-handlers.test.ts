@@ -228,9 +228,9 @@ describe("handleInventoryAdded (real handler)", () => {
       idempotencyKey: "inv-key-1",
     });
     expect(r.status).toBe(200);
-    expect(r.payload.remaining_qty).toBe(42);
+    expect(r.payload["remaining_qty"]).toBe(42);
     const ledger = inserts.find((i) => i.table === "merchant_inventory_ledger");
-    expect(ledger?.row.variant_id).toBe("var-1");
+    expect(ledger?.row["variant_id"]).toBe("var-1");
   });
 
   it("rejects an unknown variant instead of silently downgrading to null", async () => {
@@ -241,7 +241,7 @@ describe("handleInventoryAdded (real handler)", () => {
       idempotencyKey: "inv-key-2",
     });
     expect(r.status).toBe(422);
-    expect(r.payload.error).toBe("variant_mapping_not_found");
+    expect(r.payload["error"]).toBe("variant_mapping_not_found");
     expect(inserts.some((i) => i.table === "merchant_inventory_ledger")).toBe(false);
   });
 
@@ -259,7 +259,7 @@ describe("handleInventoryAdded (real handler)", () => {
       idempotencyKey: "inv-key-3",
     });
     expect(r.status).toBe(422);
-    expect(r.payload.error).toBe("variant_mapping_not_found");
+    expect(r.payload["error"]).toBe("variant_mapping_not_found");
   });
 
   it("rejects reference_order_id owned by another user", async () => {
@@ -270,7 +270,7 @@ describe("handleInventoryAdded (real handler)", () => {
       idempotencyKey: "inv-key-4",
     });
     expect(r.status).toBe(422);
-    expect(r.payload.error).toBe("order_mapping_not_found");
+    expect(r.payload["error"]).toBe("order_mapping_not_found");
     expect(inserts.some((i) => i.table === "merchant_inventory_ledger")).toBe(false);
   });
 
@@ -283,7 +283,7 @@ describe("handleInventoryAdded (real handler)", () => {
     });
     expect(r.status).toBe(200);
     const ledger = inserts.find((i) => i.table === "merchant_inventory_ledger");
-    expect(ledger?.row.reference_order_id).toBe("order-1");
+    expect(ledger?.row["reference_order_id"]).toBe("order-1");
   });
 
   it("matches products by ID only and returns 422 product_mapping_not_found otherwise", async () => {
@@ -294,7 +294,7 @@ describe("handleInventoryAdded (real handler)", () => {
       idempotencyKey: "inv-key-6",
     });
     expect(r.status).toBe(422);
-    expect(r.payload.error).toBe("product_mapping_not_found");
+    expect(r.payload["error"]).toBe("product_mapping_not_found");
   });
 });
 
@@ -316,7 +316,7 @@ describe("handleCommissionEvent (real handler)", () => {
       eventType: "commission.accrued",
     });
     expect(r.status).toBe(422);
-    expect(r.payload.error).toBe("order_mapping_not_found");
+    expect(r.payload["error"]).toBe("order_mapping_not_found");
     expect(upserts.length).toBe(0);
   });
 
@@ -328,7 +328,7 @@ describe("handleCommissionEvent (real handler)", () => {
       eventType: "commission.accrued",
     });
     expect(r.status).toBe(200);
-    expect(upserts[0]?.row.order_id).toBe("order-1");
+    expect(upserts[0]?.row["order_id"]).toBe("order-1");
   });
 
   it("rejects reversed -> accrued with 409 invalid_commission_transition", async () => {
@@ -352,7 +352,7 @@ describe("handleCommissionEvent (real handler)", () => {
       eventType: "commission.accrued",
     });
     expect(r.status).toBe(409);
-    expect(r.payload.error).toBe("invalid_commission_transition");
+    expect(r.payload["error"]).toBe("invalid_commission_transition");
   });
 });
 
@@ -385,7 +385,7 @@ describe("handleTraderBalanceUpdated (real handler)", () => {
       body: { trader_external_id: "trader-9", as_of: "2026-12-27T09:00:00.000Z", available: 10 },
     });
     expect(r.status).toBe(409);
-    expect(r.payload.error).toBe("stale_event");
+    expect(r.payload["error"]).toBe("stale_event");
   });
 
   it("accepts a fresh as_of and upserts the mirror row", async () => {
@@ -419,7 +419,7 @@ describe("handleOrderTraderAssigned (real handler)", () => {
       body: { trader_external_id: "t1", dafter_order_id: "order-1", user_id: "user-OTHER" },
     });
     expect(r.status).toBe(403);
-    expect(r.payload.error).toBe("user_mismatch");
+    expect(r.payload["error"]).toBe("user_mismatch");
   });
 
   it("rejects a foreign environment in the payload with 422", async () => {
@@ -429,7 +429,7 @@ describe("handleOrderTraderAssigned (real handler)", () => {
       body: { trader_external_id: "t1", dafter_order_id: "order-1", environment: "trial" },
     });
     expect(r.status).toBe(422);
-    expect(r.payload.error).toBe("environment_mismatch");
+    expect(r.payload["error"]).toBe("environment_mismatch");
   });
 });
 
@@ -441,7 +441,7 @@ describe("handleTraderUpserted (real handler)", () => {
       body: { trader_external_id: "trader-9", name: "Trader Nine" },
     });
     expect(r.status).toBe(200);
-    expect(upserts[0]?.row.trader_external_id).toBe("trader-9");
+    expect(upserts[0]?.row["trader_external_id"]).toBe("trader-9");
   });
 });
 

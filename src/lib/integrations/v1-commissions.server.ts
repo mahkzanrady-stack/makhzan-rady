@@ -26,9 +26,9 @@ export async function handleCommissionEvent(input: {
   eventType: string;
 }): Promise<{ status: number; payload: Record<string, unknown> }> {
   const { auth, body, eventType } = input;
-  const externalFeeId = str(body.external_fee_id) ?? str(body.fee_id);
-  const amount = num(body.amount);
-  const occurredAt = str(body.occurred_at) ?? new Date().toISOString();
+  const externalFeeId = str(body["external_fee_id"]) ?? str(body["fee_id"]);
+  const amount = num(body["amount"]);
+  const occurredAt = str(body["occurred_at"]) ?? new Date().toISOString();
 
   if (!externalFeeId || amount === null || amount < 0) {
     return { status: 400, payload: { error: "invalid_commission_event" } };
@@ -53,7 +53,7 @@ export async function handleCommissionEvent(input: {
   }
 
   let merchantId: string | null = null;
-  const traderExternalId = str(body.trader_external_id) ?? str(body.trader_id);
+  const traderExternalId = str(body["trader_external_id"]) ?? str(body["trader_id"]);
   if (traderExternalId) {
     const { data: merchantData } = await (supabaseAdmin as any)
       .from("integration_merchants")
@@ -70,7 +70,7 @@ export async function handleCommissionEvent(input: {
   // An explicit `dafter_order_id` must belong to the authenticated user;
   // another workspace's order is rejected instead of written as-is.
   let orderId: string | null = null;
-  const explicitOrderId = str(body.dafter_order_id);
+  const explicitOrderId = str(body["dafter_order_id"]);
   if (explicitOrderId) {
     const { data: ownedOrder } = await supabaseAdmin
       .from("orders")
@@ -82,12 +82,12 @@ export async function handleCommissionEvent(input: {
       return { status: 422, payload: { error: "order_mapping_not_found" } };
     }
     orderId = (ownedOrder as { id: string }).id;
-  } else if (str(body.modrator_order_id)) {
+  } else if (str(body["modrator_order_id"])) {
     const { data: orderData } = await supabaseAdmin
       .from("orders")
       .select("id")
       .eq("user_id", auth.userId)
-      .eq("modrator_order_id", str(body.modrator_order_id) as string)
+      .eq("modrator_order_id", str(body["modrator_order_id"]) as string)
       .maybeSingle();
     if (orderData) orderId = (orderData as { id: string }).id;
   }
@@ -102,11 +102,11 @@ export async function handleCommissionEvent(input: {
     order_id: orderId,
     amount,
     status: targetStatus,
-    currency: str(body.currency) ?? "EGP",
+    currency: str(body["currency"]) ?? "EGP",
     occurred_at: new Date(occurredAt).toISOString(),
     reversed_at:
       targetStatus === "reversed"
-        ? new Date(str(body.reversed_at) ?? occurredAt).toISOString()
+        ? new Date(str(body["reversed_at"]) ?? occurredAt).toISOString()
         : null,
     updated_at: new Date().toISOString(),
   };
