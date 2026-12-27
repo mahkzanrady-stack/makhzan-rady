@@ -57,7 +57,7 @@ const NAV = [
   { to: "/products", label: "المنتجات", icon: Boxes },
   { to: "/suppliers", label: "الموردون", icon: Users },
   { to: "/chat", label: "محادثة ذكية", icon: MessageSquare },
-  { to: "/settings/integrations", label: "التطبيقات المرتبطة", icon: Link2 },
+  { to: "/settings/integrations", label: "ربط التطبيقات", icon: Link2 },
 ] as const;
 
 function AuthenticatedLayout() {

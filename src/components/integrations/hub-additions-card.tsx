@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Eye, EyeOff, Save } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, KeyRound, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  generateIntegrationHubSecretFn,
   getIntegrationHubSettingsFn,
   saveIntegrationHubExternalSecretsFn,
 } from "@/lib/integrations/hub.functions";
@@ -48,6 +49,25 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
     }
   }
 
+  const [generatingDispatch, setGeneratingDispatch] = useState(false);
+
+  async function generateDispatchSecret() {
+    if (!window.confirm("سيتم توليد رمز إرسال عشوائي جديد وحفظه. هل تريد المتابعة؟")) return;
+    setGeneratingDispatch(true);
+    try {
+      const result = await generateIntegrationHubSecretFn({
+        data: { appSlug, name: "SYSTEM_DISPATCH_SECRET" },
+      });
+      toast.success("تم توليد رمز الإرسال وحفظه");
+      setValues((prev) => ({ ...prev, SYSTEM_DISPATCH_SECRET: result.value }));
+      await load();
+    } catch {
+      toast.error("تعذر توليد رمز الإرسال");
+    } finally {
+      setGeneratingDispatch(false);
+    }
+  }
+
   async function save() {
     const nonEmpty = Object.fromEntries(
       Object.entries(values).filter(([, v]) => v.trim() !== ""),
@@ -80,10 +100,7 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
           <CardHeader className="cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>الإضافات</CardTitle>
-                <CardDescription>
-                  قيم تُدخل يدويًا من التطبيق الخارجي وتُحفظ بأمان على الخادم.
-                </CardDescription>
+                <CardTitle className="text-lg">بطاقة الإضافات — {app.name}</CardTitle>
               </div>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
@@ -123,6 +140,17 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
                         setValues((prev) => ({ ...prev, [field.name]: e.target.value }))
                       }
                     />
+                    {field.name === "SYSTEM_DISPATCH_SECRET" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={generatingDispatch}
+                        onClick={() => void generateDispatchSecret()}
+                      >
+                        <KeyRound className="h-3.5 w-3.5" /> توليد عشوائي
+                      </Button>
+                    )}
                     {isPassword && (
                       <Button
                         type="button"
@@ -140,6 +168,11 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
                       </Button>
                     )}
                   </div>
+                  {field.name === "SYSTEM_DISPATCH_SECRET" && (
+                    <p className="text-xs text-muted-foreground">
+                      اكتب الرمز يدويًا هنا، أو اضغط «توليد عشوائي» ثم احفظ. نفس الرمز يُرسَل من التطبيق الآخر.
+                    </p>
+                  )}
                 </div>
               );
             })}

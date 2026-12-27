@@ -48,8 +48,13 @@ export const INTEGRATION_APPS_REGISTRY: IntegrationAppConfig[] = [
     slug: "kassebni",
     name: "كسبني (Kassebni)",
     role: "provider",
-    generatedSecrets: ["KASSEBNI_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"],
+    generatedSecrets: ["KASSEBNI_WEBHOOK_SECRET"],
     externalFields: [
+      {
+        name: "SYSTEM_DISPATCH_SECRET",
+        type: "password",
+        label: "رمز الإرسال المشترك (يُكتب يدويًا ويُرسَل من التطبيق الآخر)",
+      },
       { name: "KASSEBNI_APP_ORIGIN", type: "url", label: "أصل تطبيق كسبني" },
       { name: "KASSEBNI_WEBHOOK_URL", type: "url", label: "رابط Webhook كسبني" },
       {
@@ -75,8 +80,13 @@ export const INTEGRATION_APPS_REGISTRY: IntegrationAppConfig[] = [
     slug: "modrator",
     name: "مودريتور (Modrator)",
     role: "dual",
-    generatedSecrets: ["MODRATOR_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"],
+    generatedSecrets: ["MODRATOR_WEBHOOK_SECRET"],
     externalFields: [
+      {
+        name: "SYSTEM_DISPATCH_SECRET",
+        type: "password",
+        label: "رمز الإرسال المشترك (يُكتب يدويًا ويُرسَل من التطبيق الآخر)",
+      },
       { name: "MODRATOR_APP_ORIGIN", type: "url", label: "أصل تطبيق Modrator" },
       { name: "MODRATOR_CLIENT_ID", type: "text", label: "معرّف العميل (Client ID)" },
       { name: "MODRATOR_CLIENT_SECRET", type: "password", label: "سر العميل (Client Secret)" },

@@ -3,13 +3,14 @@ import { ChevronDown, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { getIntegrationHubOperationsFn } from "@/lib/integrations/hub.functions";
+import { getIntegrationAppConfig } from "@/lib/integrations/app-registry";
 
 type Operation = Awaited<ReturnType<typeof getIntegrationHubOperationsFn>>[number];
 type DirectionFilter = "all" | "receive" | "send";
@@ -56,8 +57,9 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
           <CardHeader className="cursor-pointer">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>سجل العمليات</CardTitle>
-                <CardDescription>آخر عمليات الاستقبال والإرسال مع هذا التطبيق.</CardDescription>
+                <CardTitle className="text-lg">
+                  سجل العمليات — {getIntegrationAppConfig(appSlug)?.name ?? appSlug}
+                </CardTitle>
               </div>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}

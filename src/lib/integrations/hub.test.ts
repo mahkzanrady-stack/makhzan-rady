@@ -16,10 +16,11 @@ describe("INTEGRATION_APPS_REGISTRY", () => {
 
     const kassebni = getIntegrationAppConfig("kassebni");
     expect(kassebni?.generatedSecrets).toEqual(
-      expect.arrayContaining(["KASSEBNI_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"]),
+      expect.arrayContaining(["KASSEBNI_WEBHOOK_SECRET"]),
     );
     expect(kassebni?.externalFields.map((f) => f.name)).toEqual(
       expect.arrayContaining([
+        "SYSTEM_DISPATCH_SECRET",
         "KASSEBNI_APP_ORIGIN",
         "KASSEBNI_WEBHOOK_URL",
         "KASSEBNI_DELIVERY_CATALOG_WEBHOOK_URL",
@@ -28,10 +29,11 @@ describe("INTEGRATION_APPS_REGISTRY", () => {
 
     const modrator = getIntegrationAppConfig("modrator");
     expect(modrator?.generatedSecrets).toEqual(
-      expect.arrayContaining(["MODRATOR_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"]),
+      expect.arrayContaining(["MODRATOR_WEBHOOK_SECRET"]),
     );
     expect(modrator?.externalFields.map((f) => f.name)).toEqual(
       expect.arrayContaining([
+        "SYSTEM_DISPATCH_SECRET",
         "MODRATOR_APP_ORIGIN",
         "MODRATOR_CLIENT_ID",
         "MODRATOR_CLIENT_SECRET",
@@ -81,6 +83,9 @@ describe("secret name guards", () => {
 
   it("separates generated and external secrets per app", () => {
     expect(isGeneratedSecretName("kassebni", "KASSEBNI_WEBHOOK_SECRET")).toBe(true);
+    expect(isGeneratedSecretName("kassebni", "SYSTEM_DISPATCH_SECRET")).toBe(false);
+    expect(isExternalSecretName("kassebni", "SYSTEM_DISPATCH_SECRET")).toBe(true);
+    expect(isExternalSecretName("modrator", "SYSTEM_DISPATCH_SECRET")).toBe(true);
     expect(isGeneratedSecretName("kassebni", "KASSEBNI_APP_ORIGIN")).toBe(false);
     expect(isGeneratedSecretName("modrator", "MODRATOR_WEBHOOK_SECRET")).toBe(true);
     expect(isGeneratedSecretName("modrator", "MODRATOR_CLIENT_SECRET")).toBe(false);

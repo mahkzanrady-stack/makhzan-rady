@@ -185,7 +185,11 @@ function toSecretStatus(
 }
 
 export async function generateHubSecret(appSlug: string, name: string) {
-  if (!isGeneratedSecretName(appSlug, name)) {
+  const isManualDispatchSecret = name === "SYSTEM_DISPATCH_SECRET";
+  if (!isGeneratedSecretName(appSlug, name) && !isManualDispatchSecret) {
+    throw new Error("integration_secret_not_generated_for_app");
+  }
+  if (isManualDispatchSecret && !getIntegrationAppConfig(appSlug)) {
     throw new Error("integration_secret_not_generated_for_app");
   }
   const bytes = new Uint8Array(32);
