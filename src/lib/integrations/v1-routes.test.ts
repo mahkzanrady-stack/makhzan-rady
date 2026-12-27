@@ -476,7 +476,7 @@ describe("v1 routes (real handlers): events", () => {
     );
     expect(res.status).toBe(200);
     const row = upserts.find((u) => u.table === "integration_commissions")?.row;
-    expect(row?.order_id).toBe("order-1");
+    expect(row?.["order_id"]).toBe("order-1");
   });
 
   it("commissions/events rejects a foreign dafter_order_id with 422", async () => {

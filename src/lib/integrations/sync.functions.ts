@@ -194,6 +194,7 @@ export const getPartnerIntegrationsSyncFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = context.supabase as any;
+    const PARTNER_STATUSES = ["pending", "processing", "delivered", "failed", "dead_letter"] as const;
     const countByStatus = (status: string) =>
       db
         .from("integration_outbox_events")
@@ -201,6 +202,25 @@ export const getPartnerIntegrationsSyncFn = createServerFn({ method: "GET" })
         .eq("user_id", context.userId)
         .neq("app_slug", "modrator")
         .eq("status", status);
+    const installationsQuery = () =>
+      db
+        .from("integration_installations")
+        .select(
+          "installation_id, environment, status, scopes, created_at, updated_at, integration_apps(slug, name, is_active)",
+        )
+        .eq("user_id", context.userId)
+        .order("updated_at", { ascending: false })
+        .limit(50);
+    const recentQuery = () =>
+      db
+        .from("integration_outbox_events")
+        .select(
+          "id,app_slug,event_type,status,attempts,last_error,delivered_at,updated_at,next_attempt_at,installation_id,environment",
+        )
+        .eq("user_id", context.userId)
+        .neq("app_slug", "modrator")
+        .order("updated_at", { ascending: false })
+        .limit(50);
     const [pending, processing, delivered, failed, deadLetter, installations, recent] =
       await Promise.all([
         countByStatus("pending"),
@@ -208,23 +228,8 @@ export const getPartnerIntegrationsSyncFn = createServerFn({ method: "GET" })
         countByStatus("delivered"),
         countByStatus("failed"),
         countByStatus("dead_letter"),
-        db
-          .from("integration_installations")
-          .select(
-            "installation_id, environment, status, scopes, created_at, updated_at, integration_apps(slug, name, is_active)",
-          )
-          .eq("user_id", context.userId)
-          .order("updated_at", { ascending: false })
-          .limit(50),
-        db
-          .from("integration_outbox_events")
-          .select(
-            "id,app_slug,event_type,status,attempts,last_error,delivered_at,updated_at,next_attempt_at,installation_id,environment",
-          )
-          .eq("user_id", context.userId)
-          .neq("app_slug", "modrator")
-          .order("updated_at", { ascending: false })
-          .limit(50),
+        installationsQuery(),
+        recentQuery(),
       ]);
     if (
       [pending, processing, delivered, failed, deadLetter, installations, recent].some(
@@ -233,32 +238,45 @@ export const getPartnerIntegrationsSyncFn = createServerFn({ method: "GET" })
     )
       throw new Error("partner_sync_status_unavailable");
 
+    const partnerInstallations = ((installations.data ?? []) as any[]).filter(
+      (r) => r?.integration_apps?.slug && r.integration_apps.slug !== "modrator",
+    );
+    // Exact per-app counters (NOT derived from the latest-50 recent rows):
+    // one exact head-count per installed app × status, so older failed /
+    // dead-letter events beyond the recent window still surface the retry UI.
+    const partnerSlugs = [...new Set(partnerInstallations.map((r) => String(r.integration_apps.slug)))];
     const countsByApp: Record<
       string,
       { pending: number; processing: number; delivered: number; failed: number; deadLetter: number }
     > = {};
-    const bump = (appSlug: string, status: string) => {
-      const bucket = (countsByApp[appSlug] ??= {
-        pending: 0,
-        processing: 0,
-        delivered: 0,
-        failed: 0,
-        deadLetter: 0,
+    for (const slug of partnerSlugs) {
+      countsByApp[slug] = { pending: 0, processing: 0, delivered: 0, failed: 0, deadLetter: 0 };
+    }
+    if (partnerSlugs.length > 0) {
+      const countQueries = partnerSlugs.flatMap((slug) =>
+        PARTNER_STATUSES.map((status) => ({
+          slug,
+          status,
+          promise: db
+            .from("integration_outbox_events")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", context.userId)
+            .eq("app_slug", slug)
+            .eq("status", status),
+        })),
+      );
+      const countResults = await Promise.all(countQueries.map((q) => q.promise));
+      if (countResults.some((r) => r.error)) throw new Error("partner_sync_status_unavailable");
+      countQueries.forEach((q, i) => {
+        const bucket = countsByApp[q.slug];
+        if (!bucket) return;
+        const count = countResults[i]?.count ?? 0;
+        if (q.status === "pending") bucket.pending = count;
+        else if (q.status === "processing") bucket.processing = count;
+        else if (q.status === "delivered") bucket.delivered = count;
+        else if (q.status === "failed") bucket.failed = count;
+        else if (q.status === "dead_letter") bucket.deadLetter = count;
       });
-      if (status === "pending") bucket.pending += 1;
-      else if (status === "processing") bucket.processing += 1;
-      else if (status === "delivered") bucket.delivered += 1;
-      else if (status === "failed") bucket.failed += 1;
-      else if (status === "dead_letter") bucket.deadLetter += 1;
-    };
-    for (const row of recent.data ?? []) bump(String(row.app_slug ?? ""), String(row.status ?? ""));
-
-    const partnerInstallations = ((installations.data ?? []) as any[]).filter(
-      (r) => r?.integration_apps?.slug && r.integration_apps.slug !== "modrator",
-    );
-    for (const inst of partnerInstallations) {
-      const slug = String(inst.integration_apps.slug);
-      countsByApp[slug] ??= { pending: 0, processing: 0, delivered: 0, failed: 0, deadLetter: 0 };
     }
 
     return {
@@ -296,7 +314,7 @@ export const getPartnerIntegrationsSyncFn = createServerFn({ method: "GET" })
     };
   });
 
-const retryIntegrationOutboxSchema = z.object({
+export const retryIntegrationOutboxSchema = z.object({
   appSlug: z
     .string()
     .regex(/^[a-z0-9_-]+$/)

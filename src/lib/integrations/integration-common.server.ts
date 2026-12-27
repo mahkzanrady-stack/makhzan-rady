@@ -121,11 +121,11 @@ export function resolveEventKey(request: Request, body: unknown): string | null 
   if (headerKey && headerKey.trim().length > 0) return headerKey.trim();
   if (body && typeof body === "object") {
     const b = body as Record<string, unknown>;
-    if (typeof b.idempotency_key === "string" && b.idempotency_key.trim().length > 0) {
-      return b.idempotency_key.trim();
+    if (typeof b["idempotency_key"] === "string" && b["idempotency_key"].trim().length > 0) {
+      return b["idempotency_key"].trim();
     }
-    if (typeof b.event_key === "string" && b.event_key.trim().length > 0) {
-      return b.event_key.trim();
+    if (typeof b["event_key"] === "string" && b["event_key"].trim().length > 0) {
+      return b["event_key"].trim();
     }
   }
   return null;

@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { z } from "zod";
 
 // The TanStack Vite plugin compiles createServerFn() calls to client stubs
 // in tests, so the real handler never exists in memory. This test therefore
-// extracts the handler + zod schema verbatim from sync.functions.ts and
-// executes that exact code with mocked supabase/dispatcher dependencies.
+// imports the exported retryIntegrationOutboxSchema directly and extracts
+// only the handler body verbatim from sync.functions.ts, executing that
+// exact code with mocked supabase/dispatcher dependencies.
 const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 const updates: Array<{ table: string; values: Record<string, unknown>; filters: Array<{ col: string; op: string; val: unknown }> }> = [];
 
@@ -21,6 +21,8 @@ vi.mock("@/lib/integrations/integration-dispatcher.server", () => ({
     deadLetter: 0,
   })),
 }));
+
+import { retryIntegrationOutboxSchema } from "./sync.functions";
 
 type Row = Record<string, unknown>;
 
@@ -81,15 +83,7 @@ function makeChain(table: string, db: Record<string, Row[]>) {
   return chain;
 }
 
-function extractBetween(src: string, startMarker: string, endMarker: string): string {
-  const s = src.indexOf(startMarker);
-  if (s < 0) throw new Error(`marker not found: ${startMarker}`);
-  const e = src.indexOf(endMarker, s);
-  if (e < 0) throw new Error(`end marker not found: ${endMarker}`);
-  return src.slice(s, e);
-}
-
-// Build the real handler + schema from the source file, with mocked imports.
+// Build the real handler from the source file, with mocked imports.
 function buildRealRetry() {
   const src = readFileSync("src/lib/integrations/sync.functions.ts", "utf8");
   const handlerIdx = src.indexOf(".handler(async ({ context, data }) => {", src.indexOf("retryIntegrationOutboxFn"));
@@ -112,13 +106,6 @@ function buildRealRetry() {
       "const { dispatchIntegrationOutboxEvents } = __deps;",
     );
 
-  const schema = z.object({
-    appSlug: z
-      .string()
-      .regex(/^[a-z0-9_-]+$/)
-      .refine((v) => v !== "modrator"),
-  });
-
   const factory = new Function(
     "__deps",
     `"use strict"; return async ({ context, data }) => { ${handlerBody} };`,
@@ -134,7 +121,7 @@ function buildRealRetry() {
       })),
     },
   );
-  return { schema, handler };
+  return { schema: retryIntegrationOutboxSchema, handler };
 }
 
 async function callRetry(data: { appSlug: string }) {
@@ -194,5 +181,63 @@ describe("retryIntegrationOutboxFn (real handler extracted from sync.functions.t
     await callRetry({ appSlug: "kassebni" });
     const rpcNames = mocks.rpc.mock.calls.map((c: any[]) => c[0]);
     expect(rpcNames).not.toContain("retry_modrator_outbox_events");
+  });
+});
+
+describe("getPartnerIntegrationsSyncFn countsByApp (exact, not latest-50)", () => {
+  it("counts older failed rows beyond the recent-50 window via exact head counts", async () => {
+    // 60 delivered (newest) + 3 failed (oldest) for kassebni: the failed rows
+    // fall outside the latest-50 window, so deriving countsByApp from
+    // `recent` would report failed=0 and hide the retry button. The exact
+    // per-app head counts must still report failed=3.
+    const outbox: Row[] = [];
+    for (let i = 0; i < 60; i++) {
+      outbox.push({ id: `d${i}`, user_id: "user-1", app_slug: "kassebni", status: "delivered", updated_at: `2026-12-27T02:${String(i).padStart(2, "0")}:00Z` });
+    }
+    for (let i = 0; i < 3; i++) {
+      outbox.push({ id: `f${i}`, user_id: "user-1", app_slug: "kassebni", status: "failed", updated_at: `2026-12-27T01:0${i}:00Z` });
+    }
+    const db: Record<string, Row[]> = {
+      integration_outbox_events: outbox,
+      integration_installations: [
+        {
+          installation_id: "inst-k",
+          user_id: "user-1",
+          environment: "live",
+          status: "active",
+          scopes: ["orders:read"],
+          created_at: "2026-12-27T00:00:00Z",
+          updated_at: "2026-12-27T00:00:00Z",
+          integration_apps: { slug: "kassebni", name: "Kassebni", is_active: true },
+        },
+      ],
+    };
+    mocks.from.mockImplementation((table: string) => makeChain(table, db));
+
+    const src = readFileSync("src/lib/integrations/sync.functions.ts", "utf8");
+    const handlerIdx = src.indexOf(".handler(async ({ context }) => {", src.indexOf("getPartnerIntegrationsSyncFn"));
+    if (handlerIdx < 0) throw new Error("partner handler not found in sync.functions.ts");
+    const handlerStart = handlerIdx + ".handler(async ({ context }) => {".length;
+    const tail = src.slice(handlerStart);
+    const endMarker = "\n  });\n\nexport const retryIntegrationOutboxSchema";
+    const endIdx = tail.indexOf(endMarker);
+    if (endIdx < 0) throw new Error("partner handler end not found");
+    const handlerBody = tail
+      .slice(0, endIdx)
+      .replace(/\(\(installations\.data \?\? \[\]\) as any\[\]\)/g, "(installations.data ?? [])")
+      .replace(/ as any\b/g, "")
+      .replace(/ as const\b/g, "")
+      .replace(/\(status: string\)/g, "(status)")
+      .replace(/\(r: any\)/g, "(r)")
+      .replace(/const countsByApp: Record<[\s\S]*?> = \{\};/, "const countsByApp = {};");
+    const factory = new Function("__deps", `"use strict"; return async ({ context }) => { ${handlerBody} };`);
+    const handler = factory({});
+    const result: any = await handler({ context: { userId: "user-1", supabase: { from: mocks.from } } });
+
+    expect(result.countsByApp.kassebni.failed).toBe(3);
+    expect(result.countsByApp.kassebni.delivered).toBe(60);
+    // The mock chain does not enforce .limit(50) on `recent`, so entries may
+    // exceed 50 here; the exact head-count assertions above are the point.
+    expect(result.entries.length).toBeGreaterThan(50);
   });
 });

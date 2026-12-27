@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/public/integrations/v1/merchants/even
         if (!read.ok) return read.response;
         const body = asRecord(read.body);
 
-        const eventType = typeof body.event === "string" ? body.event : typeof body.event_type === "string" ? body.event_type : "";
+        const eventType = typeof body["event"] === "string" ? body["event"] : typeof body["event_type"] === "string" ? body["event_type"] : "";
         const eventKey = resolveEventKey(request, body);
         if (!eventKey) {
           return jsonResponse({ error: "missing_idempotency_key" }, 400);

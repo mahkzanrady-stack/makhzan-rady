@@ -252,7 +252,7 @@ export async function dispatchAllIntegrationOutboxEvents(input?: {
     out[app.slug] = await dispatchIntegrationOutboxEvents({
       appSlug: app.slug,
       userId: input?.userId ?? null,
-      limit: input?.limit,
+      ...(input?.limit !== undefined ? { limit: input.limit } : {}),
     });
   }
   return out;

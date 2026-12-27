@@ -23,8 +23,8 @@ export async function handleTraderBalanceUpdated(input: {
   body: Record<string, unknown>;
 }): Promise<{ status: number; payload: Record<string, unknown> }> {
   const { auth, body } = input;
-  const traderExternalId = str(body.trader_external_id) ?? str(body.trader_id);
-  const asOf = str(body.as_of);
+  const traderExternalId = str(body["trader_external_id"]) ?? str(body["trader_id"]);
+  const asOf = str(body["as_of"]);
 
   if (!traderExternalId || !asOf) {
     return { status: 400, payload: { error: "invalid_trader_balance_updated" } };
@@ -71,13 +71,13 @@ export async function handleTraderBalanceUpdated(input: {
     installation_id: auth.installationId,
     environment: auth.environment,
     merchant_id: merchantId,
-    available: num(body.available),
-    reserved: num(body.reserved),
-    invested: num(body.invested),
-    free_inventory_value: num(body.free_inventory_value),
-    realized_profit: num(body.realized_profit),
-    realized_loss: num(body.realized_loss),
-    currency: str(body.currency) ?? "EGP",
+    available: num(body["available"]),
+    reserved: num(body["reserved"]),
+    invested: num(body["invested"]),
+    free_inventory_value: num(body["free_inventory_value"]),
+    realized_profit: num(body["realized_profit"]),
+    realized_loss: num(body["realized_loss"]),
+    currency: str(body["currency"]) ?? "EGP",
     as_of: new Date(asOfTime).toISOString(),
     updated_at: new Date().toISOString(),
   };
