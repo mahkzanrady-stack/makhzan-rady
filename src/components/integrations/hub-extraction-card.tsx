@@ -101,62 +101,61 @@ export function HubExtractionCard({ appSlug }: { appSlug: string }) {
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <CardHeader className={open ? "cursor-pointer border-b" : "cursor-pointer"}>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-xl text-secondary">بطاقة الاستخراج — {app.name.split(" ")[0]}</CardTitle>
+          <CardHeader className={open ? "cursor-pointer border-b px-4 py-3" : "cursor-pointer px-4 py-3"}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <CardTitle className="text-base font-semibold text-secondary">بطاقة الاستخراج — {app.name.split(" ")[0]}</CardTitle>
                 {open && (
-                  <CardDescription className="text-base leading-relaxed">
+                  <CardDescription className="mt-1 text-sm">
                     الروابط التلقائية والرموز المولّدة داخليًا لهذا التطبيق.
                   </CardDescription>
                 )}
               </div>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
               />
             </div>
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="space-y-5">
-            {loading && <p className="text-base leading-relaxed text-muted-foreground">جارٍ التحميل…</p>}
+          <CardContent className="space-y-5 px-4 pb-4 pt-3">
+            {loading && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
 
-            <div className="space-y-2">
-              <p className="text-lg font-bold text-secondary">روابط هذا النظام</p>
-              {Object.entries(urls).map(([key, value]) => (
-                <div
-                  key={key}
-                  className="flex items-start gap-3 rounded-xl border border-border bg-card p-3"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="font-semibold text-secondary">
-                      {urlLabel(key)}{" "}
-                      <code dir="ltr" className="font-mono text-sm text-muted-foreground">
-                        ({key})
+            <div>
+              <p className="mb-1 text-sm font-semibold text-secondary">روابط هذا النظام</p>
+              <div className="divide-y divide-border">
+                {Object.entries(urls).map(([key, value]) => (
+                  <div key={key} className="flex items-start justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-sm text-secondary">
+                        {urlLabel(key)}{" "}
+                        <code dir="ltr" className="font-mono text-xs text-muted-foreground">
+                          ({key})
+                        </code>
+                      </p>
+                      <code dir="ltr" className="mt-0.5 block break-all font-mono text-xs text-muted-foreground">
+                        {value}
                       </code>
-                    </p>
-                    <code dir="ltr" className="block break-all font-mono text-sm text-muted-foreground">
-                      {value}
-                    </code>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 shrink-0 px-2 text-xs"
+                      onClick={() => void copyText(value, "تم نسخ الرابط")}
+                    >
+                      <Copy className="h-3.5 w-3.5" /> نسخ
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 rounded-lg bg-card shadow-sm"
-                    onClick={() => void copyText(value, "تم نسخ الرابط")}
-                  >
-                    <Copy className="h-3.5 w-3.5" /> نسخ
-                  </Button>
-                </div>
-              ))}
-              <p className="text-sm text-muted-foreground">
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
                 الروابط تتحدث تلقائيًا حسب عنوان الموقع المنشور حاليًا.
               </p>
             </div>
 
-            <div className="space-y-3 border-t border-border pt-4">
-              <p className="text-lg font-bold text-secondary">
+            <div className="border-t border-border pt-4">
+              <p className="mb-1 text-sm font-semibold text-secondary">
                 رموز {app.name.split(" ")[0]} (توليد وحفظ في Supabase Vault)
               </p>
               {generatedSecrets.length === 0 && !loading && (
@@ -164,39 +163,38 @@ export function HubExtractionCard({ appSlug }: { appSlug: string }) {
                   تحميل حالة الرموز
                 </Button>
               )}
-              {generatedSecrets.map((secret) => (
-                <div
-                  key={secret.name}
-                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-3"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="font-semibold text-secondary">{secretLabel(secret.name)}</p>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      انسخ القيمة الجديدة فور توليدها؛ تُحفظ بأمان في Supabase Vault ولا تظهر مرة أخرى.
-                    </p>
-                    <code dir="ltr" className="block font-mono text-sm text-muted-foreground">
-                      {secret.name}
-                    </code>
+              <div className="divide-y divide-border">
+                {generatedSecrets.map((secret) => (
+                  <div
+                    key={secret.name}
+                    className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-secondary">{secretLabel(secret.name)}</p>
+                      <code dir="ltr" className="mt-0.5 block font-mono text-xs text-muted-foreground">
+                        {secret.name}
+                      </code>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Badge variant={secret.configured ? "secondary" : "outline"}>
+                        {secret.configured ? <Check className="h-3 w-3" /> : null}
+                        {secret.configured ? "مضبوط" : "غير مضبوط"}
+                      </Badge>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2.5 text-xs"
+                        disabled={busyName === secret.name}
+                        onClick={() => void generate(secret.name, secret.configured)}
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        {secret.configured ? "إعادة توليد" : "توليد رمز"}
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Badge variant={secret.configured ? "secondary" : "outline"}>
-                      {secret.configured ? <Check className="h-3 w-3" /> : null}
-                      {secret.configured ? "مضبوط" : "غير مضبوط"}
-                    </Badge>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="rounded-lg bg-card shadow-sm"
-                      disabled={busyName === secret.name}
-                      onClick={() => void generate(secret.name, secret.configured)}
-                    >
-                      <KeyRound className="h-3.5 w-3.5" />
-                      {secret.configured ? "إعادة توليد" : "توليد رمز"}
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
             {freshValue && (

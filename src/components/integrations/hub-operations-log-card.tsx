@@ -69,20 +69,18 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <CardHeader className={open ? "cursor-pointer border-b" : "cursor-pointer"}>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-xl text-secondary">سجل العمليات — {app.name.split(" ")[0]}</CardTitle>
-              </div>
+          <CardHeader className={open ? "cursor-pointer border-b px-4 py-3" : "cursor-pointer px-4 py-3"}>
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="text-base font-semibold text-secondary">سجل العمليات — {app.name.split(" ")[0]}</CardTitle>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
               />
             </div>
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="space-y-3">
-            <p className="text-base leading-relaxed text-muted-foreground">
+          <CardContent className="space-y-3 px-4 pb-4 pt-3">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               كل عملية استقبال واردة من {app.name.split(" ")[0]} أو إرسال صادر إليه، مع وقتها وحالتها.
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +88,7 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
                 value={filter}
                 onValueChange={(value) => setFilter(value as DirectionFilter)}
               >
-                <SelectTrigger className="h-11 min-w-44 flex-1 rounded-xl bg-card px-4 text-base text-secondary shadow-sm sm:flex-none">
+                <SelectTrigger className="h-9 min-w-40 flex-1 rounded-md px-3 text-sm text-secondary sm:flex-none">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -103,7 +101,7 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-11 rounded-xl bg-card px-5 text-base shadow-sm"
+                className="h-9 rounded-md px-3 text-sm"
                 onClick={() => void load()}
                 disabled={loading}
               >
@@ -114,7 +112,7 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
             {loading && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
 
             {entries !== null && !loading && visible.length === 0 && (
-              <div className="rounded-xl border border-dashed border-border p-5 text-center text-base leading-relaxed text-muted-foreground">
+              <div className="rounded-lg border border-dashed border-border p-4 text-center text-sm leading-relaxed text-muted-foreground">
                 لا توجد عمليات مسجلة بعد. ستظهر هنا عمليات الاستقبال والإرسال الخاصة بـ{app.name.split(" ")[0]}.
               </div>
             )}
@@ -123,7 +121,7 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
               {visible.map((entry, index) => (
                 <div
                   key={`${entry.direction}-${entry.eventType}-${entry.occurredAt ?? "na"}-${index}`}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3"
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm"
                 >
                   <Badge variant="outline">
                     {entry.direction === "receive" ? "استقبال" : "إرسال"}

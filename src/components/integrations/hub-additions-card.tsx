@@ -82,24 +82,24 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <CardHeader className={open ? "cursor-pointer border-b" : "cursor-pointer"}>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-xl text-secondary">بطاقة الإضافات — {app.name.split(" ")[0]}</CardTitle>
+          <CardHeader className={open ? "cursor-pointer border-b px-4 py-3" : "cursor-pointer px-4 py-3"}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <CardTitle className="text-base font-semibold text-secondary">بطاقة الإضافات — {app.name.split(" ")[0]}</CardTitle>
                 {open && (
-                  <CardDescription className="text-base leading-relaxed">
+                  <CardDescription className="mt-1 text-sm">
                     قيم تُدخل يدويًا من التطبيق الخارجي وتُحفظ بأمان على الخادم.
                   </CardDescription>
                 )}
               </div>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
               />
             </div>
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 px-4 pb-4 pt-3">
             {app.externalFields.map((field) => {
               const status = statusByName.get(field.name);
               const isPassword = field.type === "password";

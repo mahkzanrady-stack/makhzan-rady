@@ -148,10 +148,10 @@ function IntegrationsPage() {
   const selectedStatus = hubStatuses?.[selectedApp.slug];
 
   return (
-    <div dir="rtl" className="mx-auto w-full max-w-4xl space-y-4 rounded-3xl bg-card p-4 shadow-card md:p-8">
-      <header className="border-b border-border pb-4">
-        <h1 className="text-2xl font-bold text-secondary">ربط التطبيقات</h1>
-        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+    <div dir="rtl" className="mx-auto w-full max-w-3xl space-y-5 p-4 md:p-6">
+      <header className="border-b border-border pb-3">
+        <h1 className="text-xl font-bold text-secondary">ربط التطبيقات</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           إدارة ربط التطبيقات والاستخراج والإضافات وسجل العمليات.
         </p>
       </header>
@@ -163,11 +163,11 @@ function IntegrationsPage() {
       )}
 
       <div className="space-y-2">
-        <label htmlFor="hub-app-select" className="text-lg font-bold text-secondary">
+        <label htmlFor="hub-app-select" className="text-sm font-semibold text-secondary">
           التطبيقات المرتبطة
         </label>
         <Select value={selectedSlug} onValueChange={setSelectedSlug}>
-          <SelectTrigger id="hub-app-select" className="w-full h-14 rounded-xl bg-card px-4 text-lg text-secondary shadow-sm">
+          <SelectTrigger id="hub-app-select" className="h-10 w-full rounded-md px-3 text-sm text-secondary">
             <SelectValue placeholder="اختر تطبيقًا" />
           </SelectTrigger>
           <SelectContent>
@@ -191,28 +191,23 @@ function IntegrationsPage() {
       <Card>
         <Collapsible open={mainCardOpen} onOpenChange={setMainCardOpen}>
           <CollapsibleTrigger asChild>
-            <CardHeader className={mainCardOpen ? "cursor-pointer border-b" : "cursor-pointer"}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-xl text-secondary">{selectedApp.name}</CardTitle>
-                </div>
+            <CardHeader className={mainCardOpen ? "cursor-pointer border-b px-4 py-3" : "cursor-pointer px-4 py-3"}>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle className="text-base font-semibold text-secondary">{selectedApp.name}</CardTitle>
                 <ChevronDown
-                  className={`h-4 w-4 shrink-0 transition-transform ${mainCardOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${mainCardOpen ? "rotate-180" : ""}`}
                 />
               </div>
             </CardHeader>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <p className="text-xl font-bold text-secondary">{selectedApp.name}</p>
-                <p className="text-base leading-relaxed text-muted-foreground">
-                  {selectedApp.slug === "modrator"
-                    ? "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات Modrator في بطاقة الإضافات ثم ابدأ الربط."
-                    : "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات كسبني في بطاقة الإضافات ثم ابدأ الربط من كسبني."}
-                </p>
-              </div>
-              <p className="text-base text-secondary">
+            <CardContent className="space-y-3 px-4 pb-4 pt-3">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {selectedApp.slug === "modrator"
+                  ? "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات Modrator في بطاقة الإضافات ثم ابدأ الربط."
+                  : "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات كسبني في بطاقة الإضافات ثم ابدأ الربط من كسبني."}
+              </p>
+              <p className="text-sm text-secondary">
                 حالة الاتصال:{" "}
                 <span className="font-semibold">
                   {hubLoading ? "جارٍ التحقق…" : selectedStatus?.connected ? "متصل" : "غير متصل"}
@@ -231,7 +226,7 @@ function IntegrationsPage() {
                   </div>
                 ) : connection?.status === "active" ? (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
                       <div>
                         <p className="font-semibold">
                           متصل
@@ -264,7 +259,7 @@ function IntegrationsPage() {
                     <p className="text-sm text-muted-foreground">
                       لا يوجد اتصال نشط. عند الربط، سيُطلب نطاق الملف الشخصي فقط.
                     </p>
-                    <Button size="lg" className="h-14 px-8 text-lg" disabled={busy} onClick={() => void connect()}>
+                    <Button disabled={busy} onClick={() => void connect()}>
                       ربط مع Modrator
                     </Button>
                   </div>
@@ -289,19 +284,17 @@ function IntegrationsPage() {
       <Card>
         <Collapsible open={clientCardOpen} onOpenChange={setClientCardOpen}>
           <CollapsibleTrigger asChild>
-            <CardHeader className="cursor-pointer">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-xl text-secondary">إنشاء عميل للتطبيق</CardTitle>
-                </div>
+            <CardHeader className={clientCardOpen ? "cursor-pointer border-b px-4 py-3" : "cursor-pointer px-4 py-3"}>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle className="text-base font-semibold text-secondary">إنشاء عميل للتطبيق</CardTitle>
                 <ChevronDown
-                  className={`h-4 w-4 shrink-0 transition-transform ${clientCardOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${clientCardOpen ? "rotate-180" : ""}`}
                 />
               </div>
             </CardHeader>
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 px-4 pb-4 pt-3">
               <div className="flex items-center gap-2">
                 <PartyQuickAdd
                   kinds={["customer", "other"]}
