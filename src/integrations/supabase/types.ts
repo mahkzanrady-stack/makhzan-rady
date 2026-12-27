@@ -971,6 +971,7 @@ export type Database = {
           is_active: boolean
           kind: Database["public"]["Enums"]["beneficiary_kind"]
           landmark: string | null
+          modrator_customer_id: string | null
           modrator_merchant_id: string | null
           name: string
           notes: string | null
@@ -989,6 +990,7 @@ export type Database = {
           is_active?: boolean
           kind?: Database["public"]["Enums"]["beneficiary_kind"]
           landmark?: string | null
+          modrator_customer_id?: string | null
           modrator_merchant_id?: string | null
           name: string
           notes?: string | null
@@ -1006,6 +1008,7 @@ export type Database = {
           is_active?: boolean
           kind?: Database["public"]["Enums"]["beneficiary_kind"]
           landmark?: string | null
+          modrator_customer_id?: string | null
           modrator_merchant_id?: string | null
           name?: string
           notes?: string | null
@@ -2118,6 +2121,48 @@ export type Database = {
           },
         ]
       }
+      external_entity_mappings: {
+        Row: {
+          app_slug: string
+          created_at: string
+          entity_type: string
+          external_id: string
+          id: string
+          installation_id: string
+          local_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_slug: string
+          created_at?: string
+          entity_type: string
+          external_id: string
+          id?: string
+          installation_id: string
+          local_id: string
+          user_id: string
+        }
+        Update: {
+          app_slug?: string
+          created_at?: string
+          entity_type?: string
+          external_id?: string
+          id?: string
+          installation_id?: string
+          local_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_entity_mappings_app_slug_fkey"
+            columns: ["app_slug"]
+            isOneToOne: false
+            referencedRelation: "integration_apps"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       goods_transactions: {
         Row: {
           amount: number
@@ -2287,9 +2332,128 @@ export type Database = {
         }
         Relationships: []
       }
+      integration_apps: {
+        Row: {
+          allowed_scopes: string[]
+          created_at: string
+          default_environment: string
+          id: string
+          is_active: boolean
+          name: string
+          origin_secret_name: string | null
+          signature_header: string
+          slug: string
+          updated_at: string
+          webhook_secret_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_scopes?: string[]
+          created_at?: string
+          default_environment?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          origin_secret_name?: string | null
+          signature_header?: string
+          slug: string
+          updated_at?: string
+          webhook_secret_name?: string | null
+        }
+        Update: {
+          allowed_scopes?: string[]
+          created_at?: string
+          default_environment?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          origin_secret_name?: string | null
+          signature_header?: string
+          slug?: string
+          updated_at?: string
+          webhook_secret_name?: string | null
+        }
+        Relationships: []
+      }
+      integration_commissions: {
+        Row: {
+          amount: number
+          app_slug: string
+          currency: string
+          environment: string
+          external_fee_id: string
+          id: string
+          installation_id: string
+          merchant_id: string | null
+          occurred_at: string
+          order_id: string | null
+          reversed_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          app_slug: string
+          currency?: string
+          environment: string
+          external_fee_id: string
+          id?: string
+          installation_id: string
+          merchant_id?: string | null
+          occurred_at: string
+          order_id?: string | null
+          reversed_at?: string | null
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          app_slug?: string
+          currency?: string
+          environment?: string
+          external_fee_id?: string
+          id?: string
+          installation_id?: string
+          merchant_id?: string | null
+          occurred_at?: string
+          order_id?: string | null
+          reversed_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_commissions_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "integration_merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_commissions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "integration_commissions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_inbox_events: {
         Row: {
+          app_slug: string
           created_at: string
+          environment: string
           event_key: string
           event_type: string
           id: string
@@ -2302,7 +2466,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          app_slug?: string
           created_at?: string
+          environment?: string
           event_key: string
           event_type: string
           id?: string
@@ -2314,7 +2480,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          app_slug?: string
           created_at?: string
+          environment?: string
           event_key?: string
           event_type?: string
           id?: string
@@ -2349,19 +2517,207 @@ export type Database = {
           },
         ]
       }
+      integration_installations: {
+        Row: {
+          app_id: string
+          client_id: string
+          created_at: string
+          environment: string
+          id: string
+          installation_id: string
+          scopes: string[]
+          status: string
+          updated_at: string
+          user_id: string
+          webhook_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app_id: string
+          client_id: string
+          created_at?: string
+          environment?: string
+          id?: string
+          installation_id: string
+          scopes?: string[]
+          status?: string
+          updated_at?: string
+          user_id: string
+          webhook_url?: string | null
+        }
+        Update: {
+          app_id?: string
+          client_id?: string
+          created_at?: string
+          environment?: string
+          id?: string
+          installation_id?: string
+          scopes?: string[]
+          status?: string
+          updated_at?: string
+          user_id?: string
+          webhook_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_installations_app_id_fkey"
+            columns: ["app_id"]
+            isOneToOne: false
+            referencedRelation: "integration_apps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_installations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_server_clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_merchant_balances: {
+        Row: {
+          app_slug: string
+          as_of: string
+          available: number
+          currency: string
+          environment: string
+          free_inventory_value: number
+          id: string
+          installation_id: string
+          invested: number
+          merchant_id: string
+          realized_loss: number
+          realized_profit: number
+          reserved: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_slug: string
+          as_of: string
+          available?: number
+          currency?: string
+          environment: string
+          free_inventory_value?: number
+          id?: string
+          installation_id: string
+          invested?: number
+          merchant_id: string
+          realized_loss?: number
+          realized_profit?: number
+          reserved?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_slug?: string
+          as_of?: string
+          available?: number
+          currency?: string
+          environment?: string
+          free_inventory_value?: number
+          id?: string
+          installation_id?: string
+          invested?: number
+          merchant_id?: string
+          realized_loss?: number
+          realized_profit?: number
+          reserved?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_merchant_balances_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "integration_merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_merchants: {
+        Row: {
+          app_slug: string
+          beneficiary_id: string | null
+          code: string | null
+          email: string | null
+          environment: string
+          id: string
+          installation_id: string
+          name: string
+          phone: string | null
+          status: string
+          trader_external_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_slug: string
+          beneficiary_id?: string | null
+          code?: string | null
+          email?: string | null
+          environment: string
+          id?: string
+          installation_id: string
+          name: string
+          phone?: string | null
+          status?: string
+          trader_external_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_slug?: string
+          beneficiary_id?: string | null
+          code?: string | null
+          email?: string | null
+          environment?: string
+          id?: string
+          installation_id?: string
+          name?: string
+          phone?: string | null
+          status?: string
+          trader_external_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_merchants_app_slug_fkey"
+            columns: ["app_slug"]
+            isOneToOne: false
+            referencedRelation: "integration_apps"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "integration_merchants_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_outbox_events: {
         Row: {
           aggregate_id: string | null
           aggregate_type: string
+          app_slug: string
           attempts: number
           claim_token: string | null
           created_at: string
           delivered_at: string | null
           delivery_zone_id: string | null
+          environment: string
           event_type: string
           governorate_id: string | null
           id: string
           idempotency_key: string
+          installation_id: string | null
           last_error: string | null
           next_attempt_at: string
           payload: NonNullable<Json>
@@ -2374,15 +2730,18 @@ export type Database = {
         Insert: {
           aggregate_id?: string | null
           aggregate_type?: string
+          app_slug?: string
           attempts?: number
           claim_token?: string | null
           created_at?: string
           delivered_at?: string | null
           delivery_zone_id?: string | null
+          environment?: string
           event_type: string
           governorate_id?: string | null
           id?: string
           idempotency_key: string
+          installation_id?: string | null
           last_error?: string | null
           next_attempt_at?: string
           payload: NonNullable<Json>
@@ -2394,15 +2753,18 @@ export type Database = {
         Update: {
           aggregate_id?: string | null
           aggregate_type?: string
+          app_slug?: string
           attempts?: number
           claim_token?: string | null
           created_at?: string
           delivered_at?: string | null
           delivery_zone_id?: string | null
+          environment?: string
           event_type?: string
           governorate_id?: string | null
           id?: string
           idempotency_key?: string
+          installation_id?: string | null
           last_error?: string | null
           next_attempt_at?: string
           payload?: NonNullable<Json>
@@ -2567,6 +2929,114 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_inventory_ledger: {
+        Row: {
+          app_slug: string
+          created_at: string
+          delta_qty: number
+          environment: string
+          event_type: string
+          id: string
+          idempotency_key: string
+          installation_id: string
+          location_code: string
+          merchant_id: string
+          occurred_at: string
+          product_id: string
+          reference_order_id: string | null
+          unit_cost: number
+          user_id: string
+          variant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          app_slug: string
+          created_at?: string
+          delta_qty: number
+          environment: string
+          event_type: string
+          id?: string
+          idempotency_key: string
+          installation_id: string
+          location_code: string
+          merchant_id: string
+          occurred_at?: string
+          product_id: string
+          reference_order_id?: string | null
+          unit_cost?: number
+          user_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          app_slug?: string
+          created_at?: string
+          delta_qty?: number
+          environment?: string
+          event_type?: string
+          id?: string
+          idempotency_key?: string
+          installation_id?: string
+          location_code?: string
+          merchant_id?: string
+          occurred_at?: string
+          product_id?: string
+          reference_order_id?: string | null
+          unit_cost?: number
+          user_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_inventory_ledger_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "integration_merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_reference_order_id_fkey"
+            columns: ["reference_order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_reference_order_id_fkey"
+            columns: ["reference_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
             referencedColumns: ["id"]
           },
         ]
@@ -3501,6 +3971,117 @@ export type Database = {
           },
         ]
       }
+      order_merchant_assignments: {
+        Row: {
+          app_slug: string
+          assigned_at: string
+          environment: string
+          id: string
+          installation_id: string
+          merchant_id: string
+          order_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_slug: string
+          assigned_at?: string
+          environment: string
+          id?: string
+          installation_id: string
+          merchant_id: string
+          order_id: string
+          user_id: string
+        }
+        Update: {
+          app_slug?: string
+          assigned_at?: string
+          environment?: string
+          id?: string
+          installation_id?: string
+          merchant_id?: string
+          order_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_merchant_assignments_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "integration_merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_merchant_assignments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_merchant_assignments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_operating_costs: {
+        Row: {
+          actual_total: number
+          breakdown: NonNullable<Json>
+          currency: string
+          expected_total: number
+          is_confirmed: boolean
+          order_id: string
+          source: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          actual_total?: number
+          breakdown?: NonNullable<Json>
+          currency?: string
+          expected_total?: number
+          is_confirmed?: boolean
+          order_id: string
+          source?: string
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          actual_total?: number
+          breakdown?: NonNullable<Json>
+          currency?: string
+          expected_total?: number
+          is_confirmed?: boolean
+          order_id?: string
+          source?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_operating_costs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "order_financials"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "order_operating_costs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_return_items: {
         Row: {
           created_at: string
@@ -3799,6 +4380,9 @@ export type Database = {
           created_at: string
           customer_governorate: string | null
           customer_region: string | null
+          dispatch_app: string | null
+          dispatch_at: string | null
+          dispatch_status: string | null
           id: string
           idempotency_key: string
           import_batch_id: string | null
@@ -3818,7 +4402,7 @@ export type Database = {
           total_amount: number
           updated_at: string
           user_id: string
-          zone_id: string
+          zone_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3829,6 +4413,9 @@ export type Database = {
           created_at?: string
           customer_governorate?: string | null
           customer_region?: string | null
+          dispatch_app?: string | null
+          dispatch_at?: string | null
+          dispatch_status?: string | null
           id?: string
           idempotency_key: string
           import_batch_id?: string | null
@@ -3848,7 +4435,7 @@ export type Database = {
           total_amount?: number
           updated_at?: string
           user_id: string
-          zone_id: string
+          zone_id?: string | null
         }
         Update: {
           address?: string | null
@@ -3858,6 +4445,9 @@ export type Database = {
           created_at?: string
           customer_governorate?: string | null
           customer_region?: string | null
+          dispatch_app?: string | null
+          dispatch_at?: string | null
+          dispatch_status?: string | null
           id?: string
           idempotency_key?: string
           import_batch_id?: string | null
@@ -3877,7 +4467,7 @@ export type Database = {
           total_amount?: number
           updated_at?: string
           user_id?: string
-          zone_id?: string
+          zone_id?: string | null
         }
         Relationships: [
           {
@@ -5169,6 +5759,29 @@ export type Database = {
           },
         ]
       }
+      integration_commission_summary: {
+        Row: {
+          accrued_total: number | null
+          app_slug: string | null
+          entries_count: number | null
+          environment: string | null
+          installation_id: string | null
+          merchant_id: string | null
+          net_commission: number | null
+          reversed_total: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "integration_commissions_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "integration_merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inventory_agent_custody: {
         Row: {
           agent_id: string | null
@@ -5299,6 +5912,57 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_inventory_balances: {
+        Row: {
+          app_slug: string | null
+          environment: string | null
+          installation_id: string | null
+          location_code: string | null
+          merchant_id: string | null
+          product_id: string | null
+          remaining_qty: number | null
+          user_id: string | null
+          variant_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "merchant_inventory_ledger_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "integration_merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_product_summary"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_stock_value"
+            referencedColumns: ["product_id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_inventory_ledger_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
             referencedColumns: ["id"]
           },
         ]
@@ -5545,6 +6209,24 @@ export type Database = {
       cancel_operation_cascade: {
         Args: { p_operation_id: string; p_reason?: string; p_user_id?: string }
         Returns: string
+      }
+      claim_integration_outbox_events: {
+        Args: { p_app_slug: string; p_limit?: number; p_user_id?: string }
+        Returns: {
+          aggregate_id: string
+          aggregate_type: string
+          app_slug: string
+          attempts: number
+          claim_token: string
+          environment: string
+          event_type: string
+          id: string
+          idempotency_key: string
+          installation_id: string
+          payload: Json
+          status: string
+          user_id: string
+        }[]
       }
       claim_modrator_outbox_events: {
         Args: { p_limit?: number; p_user_id?: string }
@@ -5805,7 +6487,15 @@ export type Database = {
         Args: { p_reason: string; p_return_id: string; p_user: string }
         Returns: undefined
       }
+      enqueue_modrator_order_event_for_id: {
+        Args: { p_event_type?: string; p_order_id: string }
+        Returns: undefined
+      }
       get_oauth_vault_secrets: { Args: { p_names: string[] }; Returns: Json }
+      get_order_canonical_status: {
+        Args: { p_return_state?: string; p_status: string }
+        Returns: string
+      }
       get_resume_message: { Args: { _project_id: string }; Returns: string }
       has_role: {
         Args: {
@@ -5815,6 +6505,14 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      map_dafter_status_to_modrator: {
+        Args: { p_status: string }
+        Returns: string
+      }
+      map_modrator_status_to_dafter: {
+        Args: { p_status: string }
+        Returns: Database["public"]["Enums"]["order_status"]
+      }
       oauth_rotate_server_refresh_token: {
         Args: {
           p_client_row_id: string
@@ -5838,6 +6536,34 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      register_integration_installation: {
+        Args: {
+          p_app_slug: string
+          p_client_id: string
+          p_environment?: string
+          p_installation_id: string
+          p_scopes?: string[]
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      retry_modrator_outbox_events: {
+        Args: { p_user_id?: string }
+        Returns: number
+      }
+      upsert_order_operating_cost: {
+        Args: {
+          p_actual_total: number
+          p_breakdown: Json
+          p_expected_total: number
+          p_is_confirmed: boolean
+          p_order_id: string
+          p_source: string
+          p_user_id: string
+          p_version: number
+        }
+        Returns: Json
       }
     }
     Enums: {
@@ -5921,6 +6647,9 @@ export type Database = {
         | "returned_partial"
         | "returned_full"
         | "cancelled"
+        | "confirmed"
+        | "review"
+        | "redispatch"
       party_effect_kind:
         | "customer_receivable"
         | "supplier_payable"
@@ -6167,6 +6896,9 @@ export const Constants = {
         "returned_partial",
         "returned_full",
         "cancelled",
+        "confirmed",
+        "review",
+        "redispatch",
       ],
       party_effect_kind: [
         "customer_receivable",

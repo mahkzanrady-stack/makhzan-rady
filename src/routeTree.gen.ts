@@ -41,6 +41,14 @@ import { Route as ApiPublicIntegrationsModratorDeliveryCatalogRouteImport } from
 import { Route as ApiPublicIntegrationsModratorDispatchRouteImport } from './routes/api/public/integrations/modrator/dispatch'
 import { Route as ApiPublicIntegrationsModratorOrdersRouteImport } from './routes/api/public/integrations/modrator/orders'
 import { Route as ApiPublicIntegrationsModratorWebhookSecretRouteImport } from './routes/api/public/integrations/modrator/webhook-secret'
+import { Route as ApiPublicIntegrationsV1DeliveryCatalogRouteImport } from './routes/api/public/integrations/v1/delivery-catalog'
+import { Route as ApiPublicIntegrationsV1DispatchRouteImport } from './routes/api/public/integrations/v1/dispatch'
+import { Route as ApiPublicIntegrationsV1InventoryRouteImport } from './routes/api/public/integrations/v1/inventory'
+import { Route as ApiPublicIntegrationsV1OrdersRouteImport } from './routes/api/public/integrations/v1/orders'
+import { Route as ApiPublicIntegrationsV1BalancesEventsRouteImport } from './routes/api/public/integrations/v1/balances/events'
+import { Route as ApiPublicIntegrationsV1CommissionsEventsRouteImport } from './routes/api/public/integrations/v1/commissions/events'
+import { Route as ApiPublicIntegrationsV1InventoryEventsRouteImport } from './routes/api/public/integrations/v1/inventory/events'
+import { Route as ApiPublicIntegrationsV1MerchantsEventsRouteImport } from './routes/api/public/integrations/v1/merchants/events'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -213,6 +221,54 @@ const ApiPublicIntegrationsModratorWebhookSecretRoute =
     path: '/api/public/integrations/modrator/webhook-secret',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicIntegrationsV1DeliveryCatalogRoute =
+  ApiPublicIntegrationsV1DeliveryCatalogRouteImport.update({
+    id: '/api/public/integrations/v1/delivery-catalog',
+    path: '/api/public/integrations/v1/delivery-catalog',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsV1DispatchRoute =
+  ApiPublicIntegrationsV1DispatchRouteImport.update({
+    id: '/api/public/integrations/v1/dispatch',
+    path: '/api/public/integrations/v1/dispatch',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsV1InventoryRoute =
+  ApiPublicIntegrationsV1InventoryRouteImport.update({
+    id: '/api/public/integrations/v1/inventory',
+    path: '/api/public/integrations/v1/inventory',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsV1OrdersRoute =
+  ApiPublicIntegrationsV1OrdersRouteImport.update({
+    id: '/api/public/integrations/v1/orders',
+    path: '/api/public/integrations/v1/orders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsV1BalancesEventsRoute =
+  ApiPublicIntegrationsV1BalancesEventsRouteImport.update({
+    id: '/api/public/integrations/v1/balances/events',
+    path: '/api/public/integrations/v1/balances/events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsV1CommissionsEventsRoute =
+  ApiPublicIntegrationsV1CommissionsEventsRouteImport.update({
+    id: '/api/public/integrations/v1/commissions/events',
+    path: '/api/public/integrations/v1/commissions/events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsV1InventoryEventsRoute =
+  ApiPublicIntegrationsV1InventoryEventsRouteImport.update({
+    id: '/events',
+    path: '/events',
+    getParentRoute: () => ApiPublicIntegrationsV1InventoryRoute,
+  } as any)
+const ApiPublicIntegrationsV1MerchantsEventsRoute =
+  ApiPublicIntegrationsV1MerchantsEventsRouteImport.update({
+    id: '/api/public/integrations/v1/merchants/events',
+    path: '/api/public/integrations/v1/merchants/events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -246,6 +302,14 @@ export interface FileRoutesByFullPath {
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
   '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
+  '/api/public/integrations/v1/delivery-catalog': typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
+  '/api/public/integrations/v1/dispatch': typeof ApiPublicIntegrationsV1DispatchRoute
+  '/api/public/integrations/v1/inventory': typeof ApiPublicIntegrationsV1InventoryRouteWithChildren
+  '/api/public/integrations/v1/orders': typeof ApiPublicIntegrationsV1OrdersRoute
+  '/api/public/integrations/v1/balances/events': typeof ApiPublicIntegrationsV1BalancesEventsRoute
+  '/api/public/integrations/v1/commissions/events': typeof ApiPublicIntegrationsV1CommissionsEventsRoute
+  '/api/public/integrations/v1/inventory/events': typeof ApiPublicIntegrationsV1InventoryEventsRoute
+  '/api/public/integrations/v1/merchants/events': typeof ApiPublicIntegrationsV1MerchantsEventsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -279,6 +343,14 @@ export interface FileRoutesByTo {
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
   '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
+  '/api/public/integrations/v1/delivery-catalog': typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
+  '/api/public/integrations/v1/dispatch': typeof ApiPublicIntegrationsV1DispatchRoute
+  '/api/public/integrations/v1/inventory': typeof ApiPublicIntegrationsV1InventoryRouteWithChildren
+  '/api/public/integrations/v1/orders': typeof ApiPublicIntegrationsV1OrdersRoute
+  '/api/public/integrations/v1/balances/events': typeof ApiPublicIntegrationsV1BalancesEventsRoute
+  '/api/public/integrations/v1/commissions/events': typeof ApiPublicIntegrationsV1CommissionsEventsRoute
+  '/api/public/integrations/v1/inventory/events': typeof ApiPublicIntegrationsV1InventoryEventsRoute
+  '/api/public/integrations/v1/merchants/events': typeof ApiPublicIntegrationsV1MerchantsEventsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -314,6 +386,14 @@ export interface FileRoutesById {
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
   '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
+  '/api/public/integrations/v1/delivery-catalog': typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
+  '/api/public/integrations/v1/dispatch': typeof ApiPublicIntegrationsV1DispatchRoute
+  '/api/public/integrations/v1/inventory': typeof ApiPublicIntegrationsV1InventoryRouteWithChildren
+  '/api/public/integrations/v1/orders': typeof ApiPublicIntegrationsV1OrdersRoute
+  '/api/public/integrations/v1/balances/events': typeof ApiPublicIntegrationsV1BalancesEventsRoute
+  '/api/public/integrations/v1/commissions/events': typeof ApiPublicIntegrationsV1CommissionsEventsRoute
+  '/api/public/integrations/v1/inventory/events': typeof ApiPublicIntegrationsV1InventoryEventsRoute
+  '/api/public/integrations/v1/merchants/events': typeof ApiPublicIntegrationsV1MerchantsEventsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -349,6 +429,14 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
     | '/api/public/integrations/modrator/webhook-secret'
+    | '/api/public/integrations/v1/delivery-catalog'
+    | '/api/public/integrations/v1/dispatch'
+    | '/api/public/integrations/v1/inventory'
+    | '/api/public/integrations/v1/orders'
+    | '/api/public/integrations/v1/balances/events'
+    | '/api/public/integrations/v1/commissions/events'
+    | '/api/public/integrations/v1/inventory/events'
+    | '/api/public/integrations/v1/merchants/events'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -382,6 +470,14 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
     | '/api/public/integrations/modrator/webhook-secret'
+    | '/api/public/integrations/v1/delivery-catalog'
+    | '/api/public/integrations/v1/dispatch'
+    | '/api/public/integrations/v1/inventory'
+    | '/api/public/integrations/v1/orders'
+    | '/api/public/integrations/v1/balances/events'
+    | '/api/public/integrations/v1/commissions/events'
+    | '/api/public/integrations/v1/inventory/events'
+    | '/api/public/integrations/v1/merchants/events'
   id:
     | '__root__'
     | '/'
@@ -416,6 +512,14 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
     | '/api/public/integrations/modrator/webhook-secret'
+    | '/api/public/integrations/v1/delivery-catalog'
+    | '/api/public/integrations/v1/dispatch'
+    | '/api/public/integrations/v1/inventory'
+    | '/api/public/integrations/v1/orders'
+    | '/api/public/integrations/v1/balances/events'
+    | '/api/public/integrations/v1/commissions/events'
+    | '/api/public/integrations/v1/inventory/events'
+    | '/api/public/integrations/v1/merchants/events'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -433,6 +537,13 @@ export interface RootRouteChildren {
   ApiPublicIntegrationsModratorDispatchRoute: typeof ApiPublicIntegrationsModratorDispatchRoute
   ApiPublicIntegrationsModratorOrdersRoute: typeof ApiPublicIntegrationsModratorOrdersRoute
   ApiPublicIntegrationsModratorWebhookSecretRoute: typeof ApiPublicIntegrationsModratorWebhookSecretRoute
+  ApiPublicIntegrationsV1DeliveryCatalogRoute: typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
+  ApiPublicIntegrationsV1DispatchRoute: typeof ApiPublicIntegrationsV1DispatchRoute
+  ApiPublicIntegrationsV1InventoryRoute: typeof ApiPublicIntegrationsV1InventoryRouteWithChildren
+  ApiPublicIntegrationsV1OrdersRoute: typeof ApiPublicIntegrationsV1OrdersRoute
+  ApiPublicIntegrationsV1BalancesEventsRoute: typeof ApiPublicIntegrationsV1BalancesEventsRoute
+  ApiPublicIntegrationsV1CommissionsEventsRoute: typeof ApiPublicIntegrationsV1CommissionsEventsRoute
+  ApiPublicIntegrationsV1MerchantsEventsRoute: typeof ApiPublicIntegrationsV1MerchantsEventsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -661,6 +772,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIntegrationsModratorWebhookSecretRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/integrations/v1/delivery-catalog': {
+      id: '/api/public/integrations/v1/delivery-catalog'
+      path: '/api/public/integrations/v1/delivery-catalog'
+      fullPath: '/api/public/integrations/v1/delivery-catalog'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1DeliveryCatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/v1/dispatch': {
+      id: '/api/public/integrations/v1/dispatch'
+      path: '/api/public/integrations/v1/dispatch'
+      fullPath: '/api/public/integrations/v1/dispatch'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1DispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/v1/inventory': {
+      id: '/api/public/integrations/v1/inventory'
+      path: '/api/public/integrations/v1/inventory'
+      fullPath: '/api/public/integrations/v1/inventory'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1InventoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/v1/orders': {
+      id: '/api/public/integrations/v1/orders'
+      path: '/api/public/integrations/v1/orders'
+      fullPath: '/api/public/integrations/v1/orders'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/v1/balances/events': {
+      id: '/api/public/integrations/v1/balances/events'
+      path: '/api/public/integrations/v1/balances/events'
+      fullPath: '/api/public/integrations/v1/balances/events'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1BalancesEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/v1/commissions/events': {
+      id: '/api/public/integrations/v1/commissions/events'
+      path: '/api/public/integrations/v1/commissions/events'
+      fullPath: '/api/public/integrations/v1/commissions/events'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1CommissionsEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/v1/inventory/events': {
+      id: '/api/public/integrations/v1/inventory/events'
+      path: '/events'
+      fullPath: '/api/public/integrations/v1/inventory/events'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1InventoryEventsRouteImport
+      parentRoute: typeof ApiPublicIntegrationsV1InventoryRoute
+    }
+    '/api/public/integrations/v1/merchants/events': {
+      id: '/api/public/integrations/v1/merchants/events'
+      path: '/api/public/integrations/v1/merchants/events'
+      fullPath: '/api/public/integrations/v1/merchants/events'
+      preLoaderRoute: typeof ApiPublicIntegrationsV1MerchantsEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -711,6 +878,21 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiPublicIntegrationsV1InventoryRouteChildren {
+  ApiPublicIntegrationsV1InventoryEventsRoute: typeof ApiPublicIntegrationsV1InventoryEventsRoute
+}
+
+const ApiPublicIntegrationsV1InventoryRouteChildren: ApiPublicIntegrationsV1InventoryRouteChildren =
+  {
+    ApiPublicIntegrationsV1InventoryEventsRoute:
+      ApiPublicIntegrationsV1InventoryEventsRoute,
+  }
+
+const ApiPublicIntegrationsV1InventoryRouteWithChildren =
+  ApiPublicIntegrationsV1InventoryRoute._addFileChildren(
+    ApiPublicIntegrationsV1InventoryRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -730,6 +912,18 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicIntegrationsModratorOrdersRoute,
   ApiPublicIntegrationsModratorWebhookSecretRoute:
     ApiPublicIntegrationsModratorWebhookSecretRoute,
+  ApiPublicIntegrationsV1DeliveryCatalogRoute:
+    ApiPublicIntegrationsV1DeliveryCatalogRoute,
+  ApiPublicIntegrationsV1DispatchRoute: ApiPublicIntegrationsV1DispatchRoute,
+  ApiPublicIntegrationsV1InventoryRoute:
+    ApiPublicIntegrationsV1InventoryRouteWithChildren,
+  ApiPublicIntegrationsV1OrdersRoute: ApiPublicIntegrationsV1OrdersRoute,
+  ApiPublicIntegrationsV1BalancesEventsRoute:
+    ApiPublicIntegrationsV1BalancesEventsRoute,
+  ApiPublicIntegrationsV1CommissionsEventsRoute:
+    ApiPublicIntegrationsV1CommissionsEventsRoute,
+  ApiPublicIntegrationsV1MerchantsEventsRoute:
+    ApiPublicIntegrationsV1MerchantsEventsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

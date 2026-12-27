@@ -13,8 +13,81 @@ type ServerClient = {
   is_active: boolean;
 };
 
+export type IntegrationAppRow = {
+  id: string;
+  slug: string;
+  is_active: boolean;
+  allowed_scopes: string[] | null;
+};
+
+function slugifyClientName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, "_");
+}
+
+/**
+ * Resolve the active integration app for an OAuth client without any
+ * hardcoded client name: first by slugified client name, then via an
+ * active row in integration_installations.
+ */
+export async function resolveIntegrationAppForClient(
+  client: Pick<ServerClient, "id" | "name">,
+): Promise<IntegrationAppRow | null> {
+  const slug = slugifyClientName(client.name);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: bySlug } = await (supabaseAdmin as any)
+    .from("integration_apps")
+    .select("id,slug,is_active,allowed_scopes")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (bySlug) return bySlug as IntegrationAppRow;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: installation } = await (supabaseAdmin as any)
+    .from("integration_installations")
+    .select("app_id")
+    .eq("client_id", client.id)
+    .eq("status", "active")
+    .limit(1)
+    .maybeSingle();
+  if (!installation) return null;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: byId } = await (supabaseAdmin as any)
+    .from("integration_apps")
+    .select("id,slug,is_active,allowed_scopes")
+    .eq("id", (installation as { app_id: string }).app_id)
+    .maybeSingle();
+  return (byId as IntegrationAppRow | null) ?? null;
+}
+
+export function validateScopesForAppAndClient(
+  requested: string[],
+  app: IntegrationAppRow,
+  client: Pick<ServerClient, "allowed_scopes">,
+): { ok: true } | { ok: false; error: string; invalid_scope?: string } {
+  const appScopes = new Set(app.allowed_scopes ?? []);
+  const clientScopes = new Set(client.allowed_scopes ?? []);
+  for (const scope of requested) {
+    if (!SUPPORTED_SCOPES.has(scope) || !appScopes.has(scope) || !clientScopes.has(scope)) {
+      return { ok: false, error: "invalid_scope", invalid_scope: scope };
+    }
+  }
+  return { ok: true };
+}
+
 const DEFAULT_SCOPE = "user:profile";
-const SUPPORTED_SCOPES = new Set(["user:profile", "delivery_catalog:read", "orders:write"]);
+export const SUPPORTED_SCOPES_LIST = [
+  "user:profile",
+  "delivery_catalog:read",
+  "orders:read",
+  "orders:write",
+  "inventory:read",
+  "inventory:write",
+  "merchants:write",
+  "balances:write",
+  "commissions:write",
+] as const;
+const SUPPORTED_SCOPES = new Set<string>(SUPPORTED_SCOPES_LIST);
 const ACCESS_TOKEN_SECONDS = 3600;
 
 function json(data: unknown, status = 200, headers?: HeadersInit): Response {
@@ -170,11 +243,20 @@ function exactAllowedRedirect(client: ServerClient, redirectUri: string): boolea
   }
 }
 
-function requestedScopes(raw: string | null, allowed: string[]): string[] | null {
+function requestedScopes(
+  raw: string | null,
+  allowed: string[],
+  appAllowed?: string[] | null,
+): string[] | null {
   const scopes = [...new Set((raw ?? DEFAULT_SCOPE).split(/\s+/).filter(Boolean))];
   if (
     scopes.length === 0 ||
-    scopes.some((scope) => !SUPPORTED_SCOPES.has(scope) || !allowed.includes(scope))
+    scopes.some(
+      (scope) =>
+        !SUPPORTED_SCOPES.has(scope) ||
+        !allowed.includes(scope) ||
+        (appAllowed ? !appAllowed.includes(scope) : false),
+    )
   )
     return null;
   return scopes;
@@ -186,6 +268,7 @@ export async function getAuthorizationDetails(input: {
   responseType: string;
   scope?: string | undefined;
   installationId?: string | undefined;
+  environment?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
@@ -197,6 +280,10 @@ export async function getAuthorizationDetails(input: {
   ) {
     throw new Error("oauth_request_invalid");
   }
+  const environment = input.environment ?? "live";
+  if (environment !== "live" && environment !== "trial") {
+    throw new Error("oauth_request_invalid");
+  }
   const { data: client, error } = await supabaseAdmin
     .from("oauth_server_clients")
     .select("id,client_id,name,redirect_uris,allowed_scopes,is_active")
@@ -206,14 +293,26 @@ export async function getAuthorizationDetails(input: {
   if (error || !client || !exactAllowedRedirect(client as ServerClient, input.redirectUri)) {
     throw new Error("oauth_client_or_redirect_invalid");
   }
-  const scopes = requestedScopes(input.scope ?? null, client.allowed_scopes);
+  const app = await resolveIntegrationAppForClient(client as ServerClient);
+  const scopes = requestedScopes(
+    input.scope ?? null,
+    client.allowed_scopes,
+    app?.allowed_scopes ?? null,
+  );
   if (!scopes) throw new Error("oauth_scope_invalid");
-  const requiresCatalogScope = scopes.includes("delivery_catalog:read") || scopes.includes("orders:write");
+  const profileOnly = scopes.every((s) => s === DEFAULT_SCOPE);
+  // Clients requesting only `user:profile` need no integration app and no
+  // installation; any integration scope requires an active app whose
+  // scopes and the client's scopes both cover the request.
+  if (!profileOnly) {
+    if (!app || !app.is_active) throw new Error("oauth_installation_client_invalid");
+    const scopeCheck = validateScopesForAppAndClient(scopes, app, client as ServerClient);
+    if (!scopeCheck.ok) throw new Error("oauth_scope_invalid");
+  }
+  const needsInstallation = !profileOnly;
   // Modrator may omit installation_id; one is resolved per user at approval time.
-  if (!requiresCatalogScope && input.installationId)
+  if (!needsInstallation && input.installationId)
     throw new Error("oauth_installation_id_required");
-  if (requiresCatalogScope && client.name !== "Modrator")
-    throw new Error("oauth_installation_client_invalid");
   if (
     input.installationId &&
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -225,6 +324,8 @@ export async function getAuthorizationDetails(input: {
     clientName: client.name,
     scopes,
     installationId: input.installationId ?? null,
+    environment,
+    profileOnly,
     redirectUri: input.redirectUri,
     clientId: client.client_id,
   };
@@ -236,6 +337,7 @@ async function verifyAuthorizationRequest(input: {
   responseType: string;
   scope?: string | undefined;
   installationId?: string | undefined;
+  environment?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
@@ -257,20 +359,20 @@ export async function createAuthorizationCode(input: {
   responseType: string;
   scope?: string | undefined;
   installationId?: string | undefined;
+  environment?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
 }) {
   const { details, client } = await verifyAuthorizationRequest(input);
-  const needsInstallation =
-    details.scopes.includes("delivery_catalog:read") || details.scopes.includes("orders:write");
+  const needsInstallation = !details.profileOnly;
   if (needsInstallation && !details.installationId) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: existing } = await (supabaseAdmin as any)
-      .from("dafter_modrator_installations")
+      .from("integration_installations")
       .select("installation_id")
       .eq("user_id", input.userId)
       .eq("client_id", client.id)
+      .eq("environment", details.environment)
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(1)
@@ -279,17 +381,35 @@ export async function createAuthorizationCode(input: {
       (existing?.installation_id as string | undefined) ?? crypto.randomUUID();
   }
   if (details.installationId) {
+    const app = await resolveIntegrationAppForClient(client);
+    if (!app || !app.is_active) throw new Error("oauth_installation_client_invalid");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: registered, error: registrationError } = await (supabaseAdmin as any).rpc(
-      "register_dafter_modrator_installation",
+    const { data: registeredGeneric, error: registrationGenericError } = await (supabaseAdmin as any).rpc(
+      "register_integration_installation",
       {
+        p_app_slug: app.slug,
         p_installation_id: details.installationId,
         p_user_id: input.userId,
         p_client_id: client.id,
+        p_environment: details.environment,
+        p_scopes: details.scopes,
       },
     );
-    if (registrationError || registered !== true)
+    if (registrationGenericError || registeredGeneric !== true)
       throw new Error("oauth_installation_owner_conflict");
+    if (app.slug === "modrator") {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: registered, error: registrationError } = await (supabaseAdmin as any).rpc(
+        "register_dafter_modrator_installation",
+        {
+          p_installation_id: details.installationId,
+          p_user_id: input.userId,
+          p_client_id: client.id,
+        },
+      );
+      if (registrationError || registered !== true)
+        throw new Error("oauth_installation_owner_conflict");
+    }
   }
   const code = randomToken(32);
   const { error } = await supabaseAdmin.from("oauth_authorization_codes").insert({
@@ -316,6 +436,7 @@ export async function denyAuthorization(input: {
   responseType: string;
   scope?: string | undefined;
   installationId?: string | undefined;
+  environment?: string | undefined;
   state?: string | undefined;
   codeChallenge: string;
   codeChallengeMethod: string;
@@ -487,10 +608,17 @@ export async function revokeToken(request: Request): Promise<Response> {
           .is("revoked_at", null)
           .gt("refresh_expires_at", new Date().toISOString());
         if (count === 0) {
+          const revokedAt = new Date().toISOString();
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await (supabaseAdmin as any)
+            .from("integration_installations")
+            .update({ status: "revoked", updated_at: revokedAt })
+            .eq("installation_id", row.installation_id)
+            .eq("client_id", client.id);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           await (supabaseAdmin as any)
             .from("dafter_modrator_installations")
-            .update({ status: "revoked", updated_at: new Date().toISOString() })
+            .update({ status: "revoked", updated_at: revokedAt })
             .eq("installation_id", row.installation_id)
             .eq("client_id", client.id);
         }
