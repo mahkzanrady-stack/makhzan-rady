@@ -267,6 +267,22 @@ describe("v1 routes (real handlers): auth & headers", () => {
   });
 
   it("orders GET returns orders with canonical status from the DB RPC", async () => {
+    setupDb(
+      baseDb({
+        order_operating_costs: [
+          {
+            order_id: "order-1",
+            user_id: USER,
+            expected_total: 90,
+            actual_total: 110,
+            is_confirmed: false,
+            currency: "EGP",
+            breakdown: { shipping: 60, courier_fee: 50 },
+            version: 2,
+          },
+        ],
+      }),
+    );
     const res = await handler(OrdersRoute, "GET")(
       new Request("https://dafter.test/api/public/integrations/v1/orders", {
         headers: authHeaders(),
@@ -277,6 +293,17 @@ describe("v1 routes (real handlers): auth & headers", () => {
     expect(body.orders).toHaveLength(1);
     expect(body.orders[0].canonical_status).toBe("delivered");
     expect(body.total).toBe(1);
+    expect(body.orders[0].operating_cost.total_operating_cost).toBe(
+      body.orders[0].operating_cost.actual_total,
+    );
+    expect(body.orders[0].operating_cost).toMatchObject({
+      expected_total: 90,
+      actual_total: 110,
+      is_confirmed: false,
+      currency: "EGP",
+      breakdown: { shipping: 60, courier_fee: 50 },
+      version: 2,
+    });
   });
 });
 

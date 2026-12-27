@@ -3,7 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { RefreshCw, AlertCircle, ArrowDownUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getIntegrationSyncFn, retryModratorOutboxFn } from "@/lib/integrations/sync.functions";
+import {
+  getIntegrationSyncFn,
+  getPartnerIntegrationsSyncFn,
+  retryIntegrationOutboxFn,
+  retryModratorOutboxFn,
+} from "@/lib/integrations/sync.functions";
 import { INTEGRATION_SOURCES } from "@/lib/integrations/modrator-order-contract";
 
 const states: Record<string, string> = {
@@ -19,6 +24,9 @@ const events: Record<string, string> = {
   "order.updated": "تعديل طلب",
   "order.cancelled": "إلغاء طلب",
   "order.status_changed": "حالة طلب",
+  "order.operating_cost_updated": "تكلفة تشغيل طلب",
+  "inventory.remaining_warehouse": "رصيد مخزن متبقٍ",
+  "inventory.remaining_agent_custody": "رصيد عهدة مندوب",
   "governorate.upsert": "محافظة",
   "delivery_zone.upsert": "منطقة",
 };
@@ -40,15 +48,25 @@ function olderThanTwoMinutes(value: string | null) {
 export function IntegrationSync() {
   const fetchSync = useServerFn(getIntegrationSyncFn);
   const retryOutbox = useServerFn(retryModratorOutboxFn);
+  const fetchPartnerSync = useServerFn(getPartnerIntegrationsSyncFn);
+  const retryPartnerOutbox = useServerFn(retryIntegrationOutboxFn);
   const query = useQuery({
     queryKey: ["integration-sync"],
     queryFn: () => fetchSync(),
     refetchInterval: 30_000,
   });
+  const partnerQuery = useQuery({
+    queryKey: ["partner-integrations-sync"],
+    queryFn: () => fetchPartnerSync(),
+    refetchInterval: 30_000,
+  });
   const [filter, setFilter] = useState("all");
   const [retrying, setRetrying] = useState(false);
   const [retrySummary, setRetrySummary] = useState<string | null>(null);
+  const [partnerRetrying, setPartnerRetrying] = useState<string | null>(null);
+  const [partnerRetrySummary, setPartnerRetrySummary] = useState<string | null>(null);
   const data = query.data;
+  const partnerData = partnerQuery.data;
   const entries =
     data?.entries.filter(
       (r) =>
@@ -74,6 +92,21 @@ export function IntegrationSync() {
       setRetrySummary("تعذر إعادة إرسال المعلّق الآن.");
     } finally {
       setRetrying(false);
+    }
+  }
+  async function retryPartner(appSlug: string) {
+    setPartnerRetrying(appSlug);
+    setPartnerRetrySummary(null);
+    try {
+      const result = await retryPartnerOutbox({ data: { appSlug } });
+      setPartnerRetrySummary(
+        `أُعيد (${appSlug}): ${result.reset} · أُرسل: ${result.delivered} · بقي/فشل: ${result.failed} · عُزل: ${result.deadLetter}`,
+      );
+      await partnerQuery.refetch();
+    } catch {
+      setPartnerRetrySummary("تعذر إعادة إرسال أحداث التطبيق الآن.");
+    } finally {
+      setPartnerRetrying(null);
     }
   }
   return (
@@ -207,6 +240,103 @@ export function IntegrationSync() {
           </div>
         </>
       )}
+      <div className="border-t border-border pt-4">
+        <h3 className="mb-3 font-semibold">تطبيقات شريكة أخرى</h3>
+        {partnerQuery.isError ? (
+          <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+            <AlertCircle className="size-4 shrink-0" />
+            تعذر تحميل حالة التطبيقات الشريكة. أعد المحاولة.
+          </p>
+        ) : !partnerData ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            جارٍ تحميل التطبيقات الشريكة…
+          </p>
+        ) : partnerData.installations.length === 0 ? (
+          <p className="text-sm text-muted-foreground">لا توجد تطبيقات شريكة مرتبطة بهذا الحساب.</p>
+        ) : (
+          <>
+            {partnerRetrySummary && (
+              <p role="status" className="mb-3 text-sm text-muted-foreground">
+                {partnerRetrySummary}
+              </p>
+            )}
+            <div className="divide-y divide-border">
+              {partnerData.installations.map((inst) => {
+                const counts = partnerData.countsByApp[inst.app_slug] ?? {
+                  pending: 0,
+                  processing: 0,
+                  delivered: 0,
+                  failed: 0,
+                  deadLetter: 0,
+                };
+                const hasRetryable = counts.failed > 0 || counts.deadLetter > 0;
+                return (
+                  <article key={inst.installation_id} className="space-y-2 py-4 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-semibold">
+                        {inst.app_name ?? inst.app_slug}{" "}
+                        <span dir="ltr" className="text-xs text-muted-foreground">
+                          ({inst.app_slug})
+                        </span>
+                      </h4>
+                      <span className="text-xs text-muted-foreground">
+                        {inst.environment === "trial" ? "بيئة تجريبية (trial)" : "مباشرة (live)"} ·{" "}
+                        {inst.status === "active" ? "نشط" : "غير نشط"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      معلق: {counts.pending} · جارٍ الإرسال: {counts.processing} · ناجح:{" "}
+                      {counts.delivered} · فاشل: {counts.failed} · معزولة: {counts.deadLetter}
+                    </p>
+                    {hasRetryable && (
+                      <Button
+                        variant="outline"
+                        disabled={partnerRetrying === inst.app_slug}
+                        onClick={() => void retryPartner(inst.app_slug)}
+                      >
+                        {partnerRetrying === inst.app_slug
+                          ? "جارٍ إعادة الإرسال…"
+                          : "إعادة إرسال المعلّق الآن"}
+                      </Button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+            {partnerData.entries.length > 0 && (
+              <div className="mt-2 divide-y divide-border">
+                {partnerData.entries.map(
+                  (r: (typeof partnerData.entries)[number]) => (
+                  <article key={r.id} className="space-y-1 py-3 text-sm">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <h5 className="font-semibold">
+                        {events[r.event] ?? "عملية نقل"}{" "}
+                        <span dir="ltr" className="text-xs text-muted-foreground">
+                          ({r.app_slug})
+                        </span>
+                      </h5>
+                      <span
+                        className={
+                          r.status === "failed" || r.status === "dead_letter"
+                            ? "text-destructive"
+                            : "text-primary"
+                        }
+                      >
+                        {states[r.status] ?? "غير معروفة"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {date(r.date)}
+                      {r.attempts !== null ? ` · المحاولات: ${r.attempts}` : ""}
+                    </p>
+                  </article>
+                  ),
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
       <div className="border-t border-border pt-4">
         <h3 className="mb-3 font-semibold">مصادر البيانات المعتمدة</h3>
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

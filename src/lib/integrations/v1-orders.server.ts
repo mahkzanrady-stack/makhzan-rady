@@ -30,6 +30,7 @@ export type V1Order = {
   operating_cost: {
     expected_total: number;
     actual_total: number;
+    total_operating_cost: number;
     is_confirmed: boolean;
     currency: string;
     breakdown: Record<string, number>;
@@ -221,6 +222,7 @@ export async function listV1Orders(input: {
       costsByOrder.set(String(cost.order_id), {
         expected_total: Number(cost.expected_total ?? 0),
         actual_total: Number(cost.actual_total ?? 0),
+        total_operating_cost: Number(cost.actual_total ?? 0),
         is_confirmed: Boolean(cost.is_confirmed),
         currency: String(cost.currency ?? "EGP"),
         breakdown: (cost.breakdown ?? {}) as Record<string, number>,
