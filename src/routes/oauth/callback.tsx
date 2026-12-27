@@ -5,7 +5,10 @@ import { LoaderCircle } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
-import { completeModratorConnectionFn } from "@/lib/oauth/oauth.functions";
+import {
+  completeExternalConnectionFn,
+  resolveExternalProviderByStateFn,
+} from "@/lib/oauth/oauth.functions";
 
 const searchSchema = z.object({
   code: z.string().optional(),
@@ -18,9 +21,9 @@ export const Route = createFileRoute("/oauth/callback")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "استكمال اتصال Modrator | دفتر" },
-      { name: "description", content: "استكمال تفويض اتصال Modrator بحساب دفتر." },
-      { property: "og:title", content: "استكمال اتصال Modrator | دفتر" },
+      { title: "استكمال ربط التطبيق | دفتر" },
+      { name: "description", content: "استكمال تفويض ربط التطبيق الخارجي بحساب دفتر." },
+      { property: "og:title", content: "استكمال ربط التطبيق | دفتر" },
       { property: "og:description", content: "التحقق من نتيجة التفويض واستكمال الربط بأمان." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -34,7 +37,7 @@ export const Route = createFileRoute("/oauth/callback")({
 
 function OAuthCallbackPage() {
   const search = Route.useSearch();
-  const [message, setMessage] = useState("جارٍ التحقق من استجابة Modrator…");
+  const [message, setMessage] = useState("جارٍ التحقق من استجابة التطبيق…");
   const [isError, setIsError] = useState(false);
 
   useEffect(() => {
@@ -56,8 +59,8 @@ function OAuthCallbackPage() {
           setIsError(true);
           setMessage(
             search.error === "access_denied"
-              ? "تم رفض طلب الربط من Modrator."
-              : "تعذر إكمال التفويض لدى Modrator.",
+              ? "تم رفض طلب الربط من التطبيق."
+              : "تعذر إكمال التفويض لدى التطبيق.",
           );
         }
         return;
@@ -70,7 +73,16 @@ function OAuthCallbackPage() {
         return;
       }
       try {
-        await completeModratorConnectionFn({ data: { code: search.code, state: search.state } });
+        // Resolve the provider from the pending PKCE state first, then
+        // complete exactly once for that provider — a wrong-provider
+        // attempt must never consume another provider's state.
+        const provider = await resolveExternalProviderByStateFn({
+          data: { state: search.state },
+        });
+        if (!provider) throw new Error("oauth_state_invalid");
+        await completeExternalConnectionFn({
+          data: { provider, code: search.code, state: search.state },
+        });
         if (active) {
           setMessage("تم الربط بنجاح. جارٍ العودة إلى التطبيقات المرتبطة…");
           window.location.replace("/settings/integrations");
@@ -100,7 +112,7 @@ function OAuthCallbackPage() {
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>{isError ? "لم يكتمل الربط" : "ربط Modrator"}</CardTitle>
+            <CardTitle>{isError ? "لم يكتمل الربط" : "ربط التطبيق"}</CardTitle>
           </CardHeader>
           <CardContent className="flex items-center gap-3">
             {!isError && <LoaderCircle className="h-5 w-5 animate-spin text-primary" />}

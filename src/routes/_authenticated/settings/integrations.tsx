@@ -16,20 +16,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  beginModratorConnectionFn,
-  disconnectModratorConnectionFn,
-  getMyModratorConnectionFn,
-  refreshModratorConnectionFn,
+  beginExternalConnectionFn,
+  disconnectExternalConnectionFn,
+  getMyExternalConnectionFn,
+  refreshExternalConnectionFn,
+  type ExternalOAuthProvider,
 } from "@/lib/oauth/oauth.functions";
 import { getIntegrationHubStatusesFn } from "@/lib/integrations/hub.functions";
 import { INTEGRATION_APPS_REGISTRY } from "@/lib/integrations/app-registry";
 
-import { PartyQuickAdd } from "@/components/party-quick-add";
 import { HubAdditionsCard } from "@/components/integrations/hub-additions-card";
+import { HubOAuthClientCard } from "@/components/integrations/hub-oauth-client-card";
 import { HubExtractionCard } from "@/components/integrations/hub-extraction-card";
 import { HubOperationsLogCard } from "@/components/integrations/hub-operations-log-card";
 
-type Connection = Awaited<ReturnType<typeof getMyModratorConnectionFn>>;
+type Connection = Awaited<
+  ReturnType<typeof getMyExternalConnectionFn>
+> | null;
 type HubStatuses = Awaited<ReturnType<typeof getIntegrationHubStatusesFn>>;
 
 export const Route = createFileRoute("/_authenticated/settings/integrations")({
@@ -62,19 +65,26 @@ function IntegrationsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [mainCardOpen, setMainCardOpen] = useState(true);
   const [clientCardOpen, setClientCardOpen] = useState(false);
-  const [createdPartyId, setCreatedPartyId] = useState<string | null>(null);
+
+  const isExternalProvider = (slug: string): slug is ExternalOAuthProvider =>
+    slug === "modrator" || slug === "kassebni";
 
   const reload = useCallback(async () => {
+    if (!isExternalProvider(selectedSlug)) {
+      setConnection(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const current = await getMyModratorConnectionFn();
+      const current = await getMyExternalConnectionFn({ data: { provider: selectedSlug } });
       setConnection(current);
     } catch {
       setMessage("تعذر تحميل حالة التطبيقات المرتبطة.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedSlug]);
 
   const reloadHubStatuses = useCallback(async () => {
     setHubLoading(true);
@@ -93,32 +103,32 @@ function IntegrationsPage() {
     void reloadHubStatuses();
   }, [reload, reloadHubStatuses]);
 
-  useEffect(() => {
-    setCreatedPartyId(null);
-  }, [selectedSlug]);
-
   async function connect() {
+    if (!isExternalProvider(selectedApp.slug)) return;
     setBusy(true);
     setMessage(null);
     try {
-      const authorizationUrl = await beginModratorConnectionFn();
+      const authorizationUrl = await beginExternalConnectionFn({
+        data: { provider: selectedApp.slug },
+      });
       window.location.assign(authorizationUrl);
     } catch {
       setMessage(
-        "تعذر بدء الربط. تحقق من أصل Dafter ونقاط Modrator وبيانات العميل في إعدادات الخادم.",
+        `تعذر بدء الربط. تحقق من أصل Dafter ونقاط ${selectedApp.name.split(" ")[0]} وبيانات العميل في إعدادات الخادم.`,
       );
       setBusy(false);
     }
   }
 
   async function refresh() {
+    if (!isExternalProvider(selectedApp.slug)) return;
     setBusy(true);
     setMessage(null);
     try {
-      await refreshModratorConnectionFn();
+      await refreshExternalConnectionFn({ data: { provider: selectedApp.slug } });
       await reload();
       await reloadHubStatuses();
-      setMessage("تم تحديث اتصال Modrator.");
+      setMessage(`تم تحديث اتصال ${selectedApp.name.split(" ")[0]}.`);
     } catch {
       setMessage("تعذر تحديث الاتصال. قد تحتاج إلى إعادة الربط إذا انتهت صلاحية التفويض.");
     } finally {
@@ -127,16 +137,22 @@ function IntegrationsPage() {
   }
 
   async function disconnect() {
-    if (!window.confirm("سيتم إبطال رموز Modrator وحذفها من Dafter. هل تريد المتابعة؟")) return;
+    if (!isExternalProvider(selectedApp.slug)) return;
+    if (
+      !window.confirm(
+        `سيتم إبطال رموز ${selectedApp.name.split(" ")[0]} وحذفها من Dafter. هل تريد المتابعة؟`,
+      )
+    )
+      return;
     setBusy(true);
     setMessage(null);
     try {
-      await disconnectModratorConnectionFn();
+      await disconnectExternalConnectionFn({ data: { provider: selectedApp.slug } });
       await reload();
       await reloadHubStatuses();
       setMessage("تم إلغاء الربط وإبطال الرموز.");
     } catch {
-      setMessage("لم يكتمل الإلغاء لدى Modrator؛ احتُفظ بالرموز المشفرة لتتمكن من إعادة المحاولة.");
+      setMessage("لم يكتمل الإلغاء لدى التطبيق؛ احتُفظ بالرموز المشفرة لتتمكن من إعادة المحاولة.");
     } finally {
       setBusy(false);
     }
@@ -203,9 +219,8 @@ function IntegrationsPage() {
           <CollapsibleContent>
             <CardContent className="space-y-3 px-4 pb-4 pt-3">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {selectedApp.slug === "modrator"
-                  ? "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات Modrator في بطاقة الإضافات ثم ابدأ الربط."
-                  : "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات كسبني في بطاقة الإضافات ثم ابدأ الربط من كسبني."}
+                زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات{" "}
+                {selectedApp.name.split(" ")[0]} في بطاقة الإضافات ثم ابدأ الربط.
               </p>
               <p className="text-sm text-secondary">
                 حالة الاتصال:{" "}
@@ -218,8 +233,32 @@ function IntegrationsPage() {
                   </span>
                 )}
               </p>
+              {selectedApp.role === "dual" && (
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-secondary">
+                    المزوّد:{" "}
+                    <span className="font-semibold">
+                      {hubLoading
+                        ? "جارٍ التحقق…"
+                        : selectedStatus?.providerConnected
+                          ? "متصل"
+                          : "غير متصل"}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-secondary">
+                    العميل:{" "}
+                    <span className="font-semibold">
+                      {hubLoading
+                        ? "جارٍ التحقق…"
+                        : selectedStatus?.clientConnected
+                          ? "متصل"
+                          : "غير متصل"}
+                    </span>
+                  </span>
+                </div>
+              )}
 
-              {selectedApp.slug === "modrator" ? (
+              {selectedApp.role === "dual" ? (
                 loading ? (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <LoaderCircle className="h-4 w-4 animate-spin" /> جارٍ التحميل…
@@ -257,10 +296,10 @@ function IntegrationsPage() {
                 ) : (
                   <div className="space-y-3">
                     <p className="text-sm text-muted-foreground">
-                      لا يوجد اتصال نشط. عند الربط، سيُطلب نطاق الملف الشخصي فقط.
+                      لا يوجد اتصال نشط كعميل. عند الربط، سيُطلب نطاق الملف الشخصي فقط.
                     </p>
                     <Button disabled={busy} onClick={() => void connect()}>
-                      ربط مع Modrator
+                      ربط مع {selectedApp.name.split(" ")[0]}
                     </Button>
                   </div>
                 )
@@ -268,8 +307,8 @@ function IntegrationsPage() {
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">
                     {selectedStatus?.connected
-                      ? "يوجد تثبيت نشط من كسبني لهذا الحساب."
-                      : "ابدأ الربط من داخل تطبيق كسبني، أو أنشئ عميل OAuth في البطاقة التالية ثم أكمل الربط من كسبني."}
+                      ? "يوجد تثبيت نشط من هذا التطبيق لهذا الحساب."
+                      : "ابدأ الربط من داخل التطبيق، أو أنشئ عميل OAuth في البطاقة التالية ثم أكمل الربط من التطبيق."}
                   </p>
                   <Button variant="outline" onClick={() => void reloadHubStatuses()} disabled={hubLoading}>
                     <RefreshCw className="h-4 w-4" /> تحديث الحالة
@@ -281,38 +320,7 @@ function IntegrationsPage() {
         </Collapsible>
       </Card>
 
-      <Card>
-        <Collapsible open={clientCardOpen} onOpenChange={setClientCardOpen}>
-          <CollapsibleTrigger asChild>
-            <CardHeader className={clientCardOpen ? "cursor-pointer border-b px-4 py-3" : "cursor-pointer px-4 py-3"}>
-              <div className="flex items-center justify-between gap-3">
-                <CardTitle className="text-base font-semibold text-secondary">إنشاء عميل للتطبيق</CardTitle>
-                <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${clientCardOpen ? "rotate-180" : ""}`}
-                />
-              </div>
-            </CardHeader>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <CardContent className="space-y-3 px-4 pb-4 pt-3">
-              <div className="flex items-center gap-2">
-                <PartyQuickAdd
-                  kinds={["customer", "other"]}
-                  onCreated={(id) => setCreatedPartyId(id)}
-                />
-                <span className="text-sm text-muted-foreground">
-                  إضافة عميل أو جهة جديدة
-                </span>
-              </div>
-              {createdPartyId && (
-                <p className="text-sm text-muted-foreground">
-                  تم إنشاء السجل بنجاح. يمكنك متابعة إعدادات الربط من بطاقات الاستخراج والإضافات.
-                </p>
-              )}
-            </CardContent>
-          </CollapsibleContent>
-        </Collapsible>
-      </Card>
+      <HubOAuthClientCard appSlug={selectedApp.slug} />
 
       <HubExtractionCard appSlug={selectedApp.slug} />
       <HubAdditionsCard appSlug={selectedApp.slug} />

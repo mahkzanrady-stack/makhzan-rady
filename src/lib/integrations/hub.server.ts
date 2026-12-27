@@ -17,6 +17,17 @@ import { classifyInboxResult, classifyOutboxStatus } from "./hub-classify";
 
 export type HubSecretSource = "vault" | "env" | "none";
 
+export interface HubOAuthClientSummary {
+  id: string;
+  clientId: string;
+  name: string;
+  redirectUris: string[];
+  allowedScopes: string[];
+  isActive: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
 export interface HubSecretStatus {
   name: string;
   kind: "generated" | "external";
@@ -29,6 +40,8 @@ export interface HubAppStatus {
   slug: string;
   connected: boolean;
   updated_at: string | null;
+  providerConnected?: boolean;
+  clientConnected?: boolean;
 }
 
 export interface HubOperationEntry {
@@ -85,6 +98,8 @@ export async function getHubAppStatuses(): Promise<Record<string, HubAppStatus>>
     const appId = appIdBySlug.get(app.slug);
     let connected = false;
     let updatedAt: string | null = null;
+    let providerConnected = false;
+    let clientConnected = false;
 
     if (appId) {
       const { data: installation } = await supabaseAdmin
@@ -97,30 +112,178 @@ export async function getHubAppStatuses(): Promise<Record<string, HubAppStatus>>
         .maybeSingle();
       if (installation) {
         connected = true;
+        providerConnected = true;
         updatedAt =
           typeof installation.updated_at === "string" ? installation.updated_at : null;
       }
     }
 
-    if (!connected && app.slug === "modrator") {
+    if (app.role === "dual") {
       const { data: connection } = await supabaseAdmin
         .from("oauth_user_connections")
         .select("updated_at")
-        .eq("provider", "modrator")
+        .eq("provider", app.slug)
         .eq("status", "active")
         .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (connection) {
         connected = true;
-        updatedAt = typeof connection.updated_at === "string" ? connection.updated_at : null;
+        clientConnected = true;
+        if (!updatedAt) {
+          updatedAt = typeof connection.updated_at === "string" ? connection.updated_at : null;
+        }
       }
     }
 
-    statuses[app.slug] = { slug: app.slug, connected, updated_at: updatedAt };
+    statuses[app.slug] = {
+      slug: app.slug,
+      connected,
+      updated_at: updatedAt,
+      ...(app.role === "dual" ? { providerConnected, clientConnected } : {}),
+    };
   }
 
   return statuses;
+}
+
+async function resolveIntegrationAppId(appSlug: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("integration_apps")
+    .select("id")
+    .eq("slug", appSlug)
+    .limit(1)
+    .maybeSingle();
+  if (error || !data || typeof data.id !== "string") {
+    throw new Error(`integration_app_not_found:${appSlug}`);
+  }
+  return data.id;
+}
+
+// Provider side: clients registered for an app live in oauth_server_clients.
+// There is no app column on that table, so a client belongs to an app when
+// (a) an integration_installations row links it to the app, or (b) one of
+// its redirect URIs sits on the app origin stored in Vault under the app
+// row's origin_secret_name — the same origin createIntegrationProviderClient
+// validates against at registration time. Case (b) makes a freshly created
+// client listable/manageable before any installation exists, without
+// fabricating an installation row. client_secret_hash is never selected.
+export async function listHubOAuthClients(
+  appSlug: string,
+): Promise<HubOAuthClientSummary[]> {
+  const appId = await resolveIntegrationAppId(appSlug);
+
+  const [
+    { data: installations, error: installationsError },
+    { data: appData, error: appError },
+  ] = await Promise.all([
+    supabaseAdmin
+      .from("integration_installations")
+      .select("client_id")
+      .eq("app_id", appId)
+      .limit(200),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabaseAdmin as any)
+      .from("integration_apps")
+      .select("origin_secret_name")
+      .eq("id", appId)
+      .maybeSingle(),
+  ]);
+  if (installationsError || appError) throw new Error("oauth_client_list_failed");
+
+  const installedClientIds = new Set(
+    (installations ?? [])
+      .map((row: { client_id?: unknown }) => row?.client_id)
+      .filter((value): value is string => typeof value === "string"),
+  );
+
+  const originSecretName =
+    typeof (appData as { origin_secret_name?: unknown } | null)?.origin_secret_name ===
+    "string"
+      ? (appData as { origin_secret_name: string }).origin_secret_name
+      : "";
+  const originValue = originSecretName
+    ? await optionalOAuthVaultSecret(originSecretName)
+    : undefined;
+  let appOrigin: string | null = null;
+  if (originValue) {
+    try {
+      appOrigin = new URL(originValue).origin;
+    } catch {
+      appOrigin = null;
+    }
+  }
+
+  const { data: clients, error } = await supabaseAdmin
+    .from("oauth_server_clients")
+    .select("id,client_id,name,redirect_uris,allowed_scopes,is_active,created_at,updated_at")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error("oauth_client_list_failed");
+
+  const matchesApp = (client: {
+    id: string;
+    redirect_uris: unknown;
+  }): boolean => {
+    if (installedClientIds.has(client.id)) return true;
+    if (!appOrigin || !Array.isArray(client.redirect_uris)) return false;
+    return client.redirect_uris.some((uri) => {
+      if (typeof uri !== "string") return false;
+      try {
+        return new URL(uri).origin === appOrigin;
+      } catch {
+        return false;
+      }
+    });
+  };
+
+  return (clients ?? [])
+    .filter(matchesApp)
+    .map((client) => ({
+      id: client.id,
+      clientId: client.client_id,
+      name: client.name,
+      redirectUris: Array.isArray(client.redirect_uris) ? client.redirect_uris : [],
+      allowedScopes: Array.isArray(client.allowed_scopes) ? client.allowed_scopes : [],
+      isActive: Boolean(client.is_active),
+      createdAt: typeof client.created_at === "string" ? client.created_at : null,
+      updatedAt: typeof client.updated_at === "string" ? client.updated_at : null,
+    }));
+}
+
+export async function createHubOAuthClient(input: {
+  appSlug: string;
+  name: string;
+  redirectUri: string;
+  allowedScopes?: string[];
+}) {
+  const { createIntegrationProviderClient } = await import(
+    "@/lib/oauth/client-registration.server"
+  );
+  const created = await createIntegrationProviderClient({
+    appSlug: input.appSlug,
+    name: input.name,
+    redirectUri: input.redirectUri,
+    ...(input.allowedScopes && input.allowedScopes.length > 0
+      ? { allowedScopes: input.allowedScopes }
+      : {}),
+  });
+  // clientSecret is returned exactly once, to this admin caller only.
+  return { clientId: created.clientId, clientSecret: created.clientSecret };
+}
+
+export async function setHubOAuthClientActive(input: {
+  clientId: string;
+  isActive: boolean;
+}) {
+  const { error } = await supabaseAdmin
+    .from("oauth_server_clients")
+    .update({ is_active: input.isActive, updated_at: new Date().toISOString() })
+    .eq("client_id", input.clientId)
+    .select("client_id")
+    .maybeSingle();
+  if (error) throw new Error("oauth_client_update_failed");
+  return { clientId: input.clientId, isActive: input.isActive };
 }
 
 export async function getHubAppSettings(appSlug: string, requestOrigin: string) {

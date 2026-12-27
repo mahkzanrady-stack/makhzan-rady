@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   INTEGRATION_APPS_REGISTRY,
+  INTEGRATION_VAULT_SECRET_WHITELIST,
   getIntegrationAppConfig,
   isAllowedSecretName,
   isExternalSecretName,
   isGeneratedSecretName,
+  splitDerivedUrlsByRole,
 } from "./app-registry";
 import { classifyInboxResult, classifyOutboxStatus } from "./hub-classify";
 
@@ -15,12 +17,15 @@ describe("INTEGRATION_APPS_REGISTRY", () => {
     expect(slugs).toContain("modrator");
 
     const kassebni = getIntegrationAppConfig("kassebni");
+    expect(kassebni?.role).toBe("dual");
     expect(kassebni?.generatedSecrets).toEqual(
       expect.arrayContaining(["KASSEBNI_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"]),
     );
     expect(kassebni?.externalFields.map((f) => f.name)).toEqual(
       expect.arrayContaining([
         "KASSEBNI_APP_ORIGIN",
+        "KASSEBNI_CLIENT_ID",
+        "KASSEBNI_CLIENT_SECRET",
         "KASSEBNI_WEBHOOK_URL",
         "KASSEBNI_DELIVERY_CATALOG_WEBHOOK_URL",
       ]),
@@ -45,6 +50,12 @@ describe("INTEGRATION_APPS_REGISTRY", () => {
     const a = kassebni!.deriveUrls("https://a.example.com");
     expect(a['authorize_url']).toBe("https://a.example.com/oauth/authorize");
     expect(a['token_url']).toBe("https://a.example.com/api/public/oauth/token");
+    expect(a['userinfo_url']).toBe("https://a.example.com/api/public/oauth/userinfo");
+    expect(a['revoke_url']).toBe("https://a.example.com/api/public/oauth/revoke");
+    expect(a['metadata_url']).toBe(
+      "https://a.example.com/.well-known/oauth-authorization-server",
+    );
+    expect(a['redirect_uri']).toBe("https://a.example.com/oauth/callback");
     expect(a['dispatch_url']).toBe(
       "https://a.example.com/api/public/integrations/v1/dispatch?app=kassebni",
     );
@@ -56,6 +67,13 @@ describe("INTEGRATION_APPS_REGISTRY", () => {
 
     const modrator = getIntegrationAppConfig("modrator");
     const m = modrator!.deriveUrls("https://a.example.com");
+    expect(m['authorize_url']).toBe("https://a.example.com/oauth/authorize");
+    expect(m['token_url']).toBe("https://a.example.com/api/public/oauth/token");
+    expect(m['userinfo_url']).toBe("https://a.example.com/api/public/oauth/userinfo");
+    expect(m['revoke_url']).toBe("https://a.example.com/api/public/oauth/revoke");
+    expect(m['metadata_url']).toBe(
+      "https://a.example.com/.well-known/oauth-authorization-server",
+    );
     expect(m['redirect_uri']).toBe("https://a.example.com/oauth/callback");
     expect(m['delivery_catalog_url']).toBe(
       "https://a.example.com/api/public/integrations/modrator/delivery-catalog",
@@ -77,6 +95,52 @@ describe("secret name guards", () => {
     expect(isAllowedSecretName("NOT_ALLOWED")).toBe(false);
     expect(isAllowedSecretName("SUPABASE_SERVICE_ROLE_KEY")).toBe(false);
     expect(isAllowedSecretName("")).toBe(false);
+  });
+
+  it("whitelist matches the dual-role names (15 current + redirect/endpoints)", () => {
+    expect(INTEGRATION_VAULT_SECRET_WHITELIST).toEqual(
+      expect.arrayContaining([
+        "DAFTER_KASSEBNI_REDIRECT_URI",
+        "KASSEBNI_AUTHORIZE_URL",
+        "KASSEBNI_TOKEN_URL",
+        "KASSEBNI_USERINFO_URL",
+        "KASSEBNI_REVOKE_URL",
+        "MODRATOR_AUTHORIZE_URL",
+        "MODRATOR_TOKEN_URL",
+        "MODRATOR_USERINFO_URL",
+        "MODRATOR_REVOKE_URL",
+      ]),
+    );
+    expect(isAllowedSecretName("DAFTER_KASSEBNI_REDIRECT_URI")).toBe(true);
+    expect(isAllowedSecretName("KASSEBNI_TOKEN_URL")).toBe(true);
+    expect(isAllowedSecretName("MODRATOR_REVOKE_URL")).toBe(true);
+    expect(isExternalSecretName("kassebni", "KASSEBNI_CLIENT_SECRET")).toBe(true);
+    expect(isExternalSecretName("kassebni", "KASSEBNI_CLIENT_ID")).toBe(true);
+  });
+
+  it("splitDerivedUrlsByRole puts redirect_uri in clientUrls only", () => {
+    const kassebni = getIntegrationAppConfig("kassebni")!;
+    const urls = kassebni.deriveUrls("https://a.example.com");
+    const { clientUrls, providerUrls } = splitDerivedUrlsByRole(urls);
+    expect(clientUrls["redirect_uri"]).toBe("https://a.example.com/oauth/callback");
+    expect(clientUrls.app_origin).toBe("https://a.example.com");
+    expect(providerUrls).not.toHaveProperty("redirect_uri");
+    expect(providerUrls["authorize_url"]).toBe("https://a.example.com/oauth/authorize");
+    expect(providerUrls["token_url"]).toBe("https://a.example.com/api/public/oauth/token");
+    expect(providerUrls["userinfo_url"]).toBe("https://a.example.com/api/public/oauth/userinfo");
+    expect(providerUrls["revoke_url"]).toBe("https://a.example.com/api/public/oauth/revoke");
+    expect(providerUrls["metadata_url"]).toBe(
+      "https://a.example.com/.well-known/oauth-authorization-server",
+    );
+    expect(providerUrls["dispatch_url"]).toContain("/dispatch?app=kassebni");
+
+    const modrator = getIntegrationAppConfig("modrator")!;
+    const m = splitDerivedUrlsByRole(modrator.deriveUrls("https://a.example.com"));
+    expect(m.clientUrls["redirect_uri"]).toBe("https://a.example.com/oauth/callback");
+    expect(m.providerUrls).not.toHaveProperty("redirect_uri");
+    expect(m.providerUrls["webhook_secret_url"]).toBe(
+      "https://a.example.com/api/public/integrations/modrator/webhook-secret",
+    );
   });
 
   it("separates generated and external secrets per app", () => {
@@ -235,4 +299,3 @@ describe("settings output shape (no secret values)", () => {
     vi.resetModules();
   });
 });
-

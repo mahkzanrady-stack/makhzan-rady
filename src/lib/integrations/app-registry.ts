@@ -28,6 +28,7 @@ export interface IntegrationAppConfig {
 export const INTEGRATION_VAULT_SECRET_WHITELIST = [
   "DAFTER_APP_URL",
   "DAFTER_MODRATOR_REDIRECT_URI",
+  "DAFTER_KASSEBNI_REDIRECT_URI",
   "SYSTEM_DISPATCH_SECRET",
   "KASSEBNI_APP_ORIGIN",
   "KASSEBNI_WEBHOOK_URL",
@@ -35,22 +36,32 @@ export const INTEGRATION_VAULT_SECRET_WHITELIST = [
   "KASSEBNI_CLIENT_ID",
   "KASSEBNI_CLIENT_SECRET",
   "KASSEBNI_DELIVERY_CATALOG_WEBHOOK_URL",
+  "KASSEBNI_AUTHORIZE_URL",
+  "KASSEBNI_TOKEN_URL",
+  "KASSEBNI_USERINFO_URL",
+  "KASSEBNI_REVOKE_URL",
   "MODRATOR_APP_ORIGIN",
   "MODRATOR_WEBHOOK_URL",
   "MODRATOR_WEBHOOK_SECRET",
   "MODRATOR_CLIENT_ID",
   "MODRATOR_CLIENT_SECRET",
   "MODRATOR_DELIVERY_CATALOG_WEBHOOK_URL",
+  "MODRATOR_AUTHORIZE_URL",
+  "MODRATOR_TOKEN_URL",
+  "MODRATOR_USERINFO_URL",
+  "MODRATOR_REVOKE_URL",
 ] as const;
 
 export const INTEGRATION_APPS_REGISTRY: IntegrationAppConfig[] = [
   {
     slug: "kassebni",
     name: "كسبني (Kassebni)",
-    role: "provider",
+    role: "dual",
     generatedSecrets: ["KASSEBNI_WEBHOOK_SECRET", "SYSTEM_DISPATCH_SECRET"],
     externalFields: [
       { name: "KASSEBNI_APP_ORIGIN", type: "url", label: "أصل تطبيق كسبني" },
+      { name: "KASSEBNI_CLIENT_ID", type: "text", label: "معرّف العميل (Client ID)" },
+      { name: "KASSEBNI_CLIENT_SECRET", type: "password", label: "سر العميل (Client Secret)" },
       { name: "KASSEBNI_WEBHOOK_URL", type: "url", label: "رابط Webhook كسبني" },
       {
         name: "KASSEBNI_DELIVERY_CATALOG_WEBHOOK_URL",
@@ -62,6 +73,12 @@ export const INTEGRATION_APPS_REGISTRY: IntegrationAppConfig[] = [
       app_origin: origin,
       authorize_url: `${origin}/oauth/authorize`,
       token_url: `${origin}/api/public/oauth/token`,
+      userinfo_url: `${origin}/api/public/oauth/userinfo`,
+      revoke_url: `${origin}/api/public/oauth/revoke`,
+      metadata_url: `${origin}/.well-known/oauth-authorization-server`,
+      // Verified against the real route tree: src/routes/oauth/callback.tsx
+      // (external-client.server.ts also enforces this exact pathname).
+      redirect_uri: `${origin}/oauth/callback`,
       delivery_catalog_url: `${origin}/api/public/integrations/v1/delivery-catalog`,
       orders_url: `${origin}/api/public/integrations/v1/orders`,
       merchants_events_url: `${origin}/api/public/integrations/v1/merchants/events`,
@@ -84,8 +101,13 @@ export const INTEGRATION_APPS_REGISTRY: IntegrationAppConfig[] = [
     ],
     deriveUrls: (origin) => ({
       app_origin: origin,
+      authorize_url: `${origin}/oauth/authorize`,
+      token_url: `${origin}/api/public/oauth/token`,
+      userinfo_url: `${origin}/api/public/oauth/userinfo`,
+      revoke_url: `${origin}/api/public/oauth/revoke`,
+      metadata_url: `${origin}/.well-known/oauth-authorization-server`,
       // Verified against the real route tree: src/routes/oauth/callback.tsx
-      // (modrator-client.server.ts also enforces this exact pathname).
+      // (external-client.server.ts also enforces this exact pathname).
       redirect_uri: `${origin}/oauth/callback`,
       delivery_catalog_url: `${origin}/api/public/integrations/modrator/delivery-catalog`,
       orders_url: `${origin}/api/public/integrations/modrator/orders`,
@@ -111,4 +133,19 @@ export function isGeneratedSecretName(slug: string, name: string): boolean {
 export function isExternalSecretName(slug: string, name: string): boolean {
   const app = getIntegrationAppConfig(slug);
   return Boolean(app && app.externalFields.some((field) => field.name === name));
+}
+
+/**
+ * Split derived URLs by role for dual-role apps: `redirect_uri` is the
+ * callback this app (as OAuth client) returns to, everything else belongs
+ * to this app acting as provider or to the integration services.
+ */
+export function splitDerivedUrlsByRole(urls: IntegrationDerivedUrls): {
+  clientUrls: IntegrationDerivedUrls;
+  providerUrls: IntegrationDerivedUrls;
+} {
+  const { redirect_uri, ...rest } = urls;
+  const clientUrls: IntegrationDerivedUrls = { app_origin: urls.app_origin };
+  if (redirect_uri) clientUrls["redirect_uri"] = redirect_uri;
+  return { clientUrls, providerUrls: rest };
 }

@@ -99,6 +99,88 @@ export const disconnectModratorConnectionFn = createServerFn({ method: "POST" })
     return disconnectModratorConnection(context.userId);
   });
 
+const externalProviderSchema = z.enum(["modrator", "kassebni"]);
+
+export type ExternalOAuthProvider = z.infer<typeof externalProviderSchema>;
+
+export const getMyExternalConnectionFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ provider: externalProviderSchema }).parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { readMyExternalConnection } = await import("./external-client.server");
+    return readMyExternalConnection(data.provider, context.userId);
+  });
+
+export const beginExternalConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ provider: externalProviderSchema }).parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
+    if (!request) throw new Error("dafter_request_not_available");
+    const { beginExternalConnection } = await import("./external-client.server");
+    return beginExternalConnection(data.provider, context.userId, request);
+  });
+
+export const completeExternalConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        provider: externalProviderSchema,
+        code: z.string().min(1).max(2048),
+        state: z.string().min(40).max(200),
+      })
+      .parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
+    if (!request) throw new Error("dafter_request_not_available");
+    const { completeExternalConnectionByState } = await import("./external-client.server");
+    return completeExternalConnectionByState(
+      data.provider,
+      context.userId,
+      data.code,
+      data.state,
+      request,
+    );
+  });
+
+export const resolveExternalProviderByStateFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ state: z.string().min(40).max(200) }).parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { resolveExternalProviderByState } = await import("./external-client.server");
+    return resolveExternalProviderByState(context.userId, data.state);
+  });
+
+export const refreshExternalConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ provider: externalProviderSchema }).parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { refreshExternalConnection } = await import("./external-client.server");
+    return refreshExternalConnection(data.provider, context.userId);
+  });
+
+export const disconnectExternalConnectionFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ provider: externalProviderSchema }).parse(input),
+  )
+  .handler(async ({ context, data }) => {
+    const { disconnectExternalConnection } = await import("./external-client.server");
+    return disconnectExternalConnection(data.provider, context.userId);
+  });
+
 const createModratorOAuthClientSchema = z.object({
   name: z.string().trim().min(1).max(100),
   redirectUri: z.string().trim().url().max(2048),
