@@ -474,6 +474,36 @@ describe("listV1Orders (real handler, DB canonical RPC)", () => {
     expect(page2.total).toBe(2);
     expect(page2.orders[0]?.dafter_order_id).toBe("o2");
   });
+
+  it("exposes total_operating_cost equal to actual_total without altering other operating_cost fields", async () => {
+    setupDb({
+      ...ordersDb,
+      order_operating_costs: [
+        {
+          order_id: "o1",
+          user_id: "user-1",
+          expected_total: 100,
+          actual_total: 120,
+          is_confirmed: true,
+          currency: "EGP",
+          breakdown: { shipping: 50, packaging: 20, other: 50 },
+          version: 3,
+        },
+      ],
+    });
+    const r = await listV1Orders({ userId: "user-1", limit: 50, offset: 0 });
+    const cost = r.orders.find((o) => o.dafter_order_id === "o1")?.operating_cost;
+    expect(cost).not.toBeNull();
+    expect(cost?.total_operating_cost).toBe(cost?.actual_total);
+    expect(cost).toMatchObject({
+      expected_total: 100,
+      actual_total: 120,
+      is_confirmed: true,
+      currency: "EGP",
+      breakdown: { shipping: 50, packaging: 20, other: 50 },
+      version: 3,
+    });
+  });
 });
 
 describe("listV1Inventory (real handler)", () => {

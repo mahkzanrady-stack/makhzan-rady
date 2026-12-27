@@ -42,6 +42,18 @@ export const Route = createFileRoute("/oauth/authorize")({
   component: OAuthAuthorizePage,
 });
 
+const SCOPE_DESCRIPTIONS: Record<string, string> = {
+  "user:profile": "قراءة معلومات الملف الشخصي الأساسية",
+  "delivery_catalog:read": "قراءة المحافظات ومناطق التوصيل المرتبطة بهذا الحساب فقط",
+  "orders:read": "قراءة الطلبات وحالتها وتكاليف التشغيل المرتبطة بهذا الحساب",
+  "orders:write": "إنشاء وتحديث الطلبات وتكاليف التشغيل المرتبطة بهذا الحساب",
+  "inventory:read": "قراءة أرصدة المخزون المتبقي للتجار المرتبطين بهذا الحساب",
+  "inventory:write": "تسجيل حركات إضافة المخزون للتجار المرتبطين بهذا الحساب",
+  "merchants:write": "مزامنة بيانات التجار وربطهم بالطلبات في هذا الحساب",
+  "balances:write": "تحديث مرآة الأرصدة المالية للتجار (للقراءة فقط داخل دفتر)",
+  "commissions:write": "تحديث مرآة العمولات (للقراءة فقط داخل دفتر)",
+};
+
 function OAuthAuthorizePage() {
   const search = Route.useSearch();
   const input = useMemo(
@@ -149,25 +161,28 @@ function OAuthAuthorizePage() {
                   <p className="mt-1 font-bold">{clientName}</p>
                   {input.installation_id && (
                     <p className="mt-2 text-xs text-muted-foreground">
-                      معرّف مساحة Modrator: <span dir="ltr">{input.installation_id}</span>
+                      معرّف مساحة الربط: <span dir="ltr">{input.installation_id}</span>
+                    </p>
+                  )}
+                  {input.environment === "trial" && (
+                    <p className="mt-2">
+                      <span className="inline-block rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                        بيئة تجريبية (trial)
+                      </span>
                     </p>
                   )}
                   <p className="mt-4 text-sm text-muted-foreground">سيتمكن من</p>
                   <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
                     {scopes.map((scope) => (
                       <li key={scope}>
-                        {scope === "user:profile"
-                          ? "قراءة معلومات الملف الشخصي الأساسية"
-                          : scope === "delivery_catalog:read"
-                            ? "قراءة المحافظات ومناطق التوصيل المرتبطة بهذا الحساب فقط"
-                            : scope}
+                        {SCOPE_DESCRIPTIONS[scope] ?? scope}
                       </li>
                     ))}
                   </ul>
                 </div>
                 <p className="text-xs leading-6 text-muted-foreground">
-                  لن يتمكن التطبيق من تعديل المحافظات أو المناطق، أو الوصول إلى بيانات المخزون
-                  والطلبات من خلال هذه الصلاحيات. يمكنك إلغاء الربط لاحقاً من إعدادات Dafter.
+                  يحصل التطبيق فقط على الصلاحيات المذكورة أعلاه المرتبطة بهذا الحساب. يمكنك إلغاء
+                  الربط لاحقًا من إعدادات Dafter.
                 </p>
                 {message && (
                   <p role="alert" className="text-sm text-destructive">
