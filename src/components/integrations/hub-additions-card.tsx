@@ -82,13 +82,15 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <CardHeader className="cursor-pointer">
+          <CardHeader className={open ? "cursor-pointer border-b" : "cursor-pointer"}>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>الإضافات</CardTitle>
-                <CardDescription>
-                  قيم تُدخل يدويًا من التطبيق الخارجي وتُحفظ بأمان على الخادم.
-                </CardDescription>
+                <CardTitle className="text-xl text-secondary">بطاقة الإضافات — {app.name.split(" ")[0]}</CardTitle>
+                {open && (
+                  <CardDescription className="text-base leading-relaxed">
+                    قيم تُدخل يدويًا من التطبيق الخارجي وتُحفظ بأمان على الخادم.
+                  </CardDescription>
+                )}
               </div>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}

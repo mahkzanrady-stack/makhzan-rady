@@ -3,13 +3,21 @@ import { ChevronDown, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { getIntegrationHubOperationsFn } from "@/lib/integrations/hub.functions";
+import { getIntegrationAppConfig } from "@/lib/integrations/app-registry";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Operation = Awaited<ReturnType<typeof getIntegrationHubOperationsFn>>[number];
 type DirectionFilter = "all" | "receive" | "send";
@@ -23,6 +31,7 @@ function outcomeVariant(
 }
 
 export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
+  const app = getIntegrationAppConfig(appSlug);
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<Operation[] | null>(null);
   const [filter, setFilter] = useState<DirectionFilter>("all");
@@ -54,15 +63,16 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
     (entry) => filter === "all" || entry.direction === filter,
   );
 
+  if (!app) return null;
+
   return (
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <CardHeader className="cursor-pointer">
+          <CardHeader className={open ? "cursor-pointer border-b" : "cursor-pointer"}>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>سجل العمليات</CardTitle>
-                <CardDescription>آخر عمليات الاستقبال والإرسال مع هذا التطبيق.</CardDescription>
+                <CardTitle className="text-xl text-secondary">سجل العمليات — {app.name.split(" ")[0]}</CardTitle>
               </div>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
@@ -72,35 +82,28 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <CardContent className="space-y-3">
+            <p className="text-base leading-relaxed text-muted-foreground">
+              كل عملية استقبال واردة من {app.name.split(" ")[0]} أو إرسال صادر إليه، مع وقتها وحالتها.
+            </p>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={filter === "all" ? "default" : "outline"}
-                onClick={() => setFilter("all")}
+              <Select
+                value={filter}
+                onValueChange={(value) => setFilter(value as DirectionFilter)}
               >
-                كل العمليات
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={filter === "receive" ? "default" : "outline"}
-                onClick={() => setFilter("receive")}
-              >
-                استقبال
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={filter === "send" ? "default" : "outline"}
-                onClick={() => setFilter("send")}
-              >
-                إرسال
-              </Button>
+                <SelectTrigger className="h-11 min-w-44 flex-1 rounded-xl bg-card px-4 text-base text-secondary shadow-sm sm:flex-none">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">كل العمليات</SelectItem>
+                  <SelectItem value="receive">استقبال</SelectItem>
+                  <SelectItem value="send">إرسال</SelectItem>
+                </SelectContent>
+              </Select>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
+                className="h-11 rounded-xl bg-card px-5 text-base shadow-sm"
                 onClick={() => void load()}
                 disabled={loading}
               >
@@ -111,7 +114,9 @@ export function HubOperationsLogCard({ appSlug }: { appSlug: string }) {
             {loading && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
 
             {entries !== null && !loading && visible.length === 0 && (
-              <p className="text-sm text-muted-foreground">لا توجد عمليات مسجلة بعد.</p>
+              <div className="rounded-xl border border-dashed border-border p-5 text-center text-base leading-relaxed text-muted-foreground">
+                لا توجد عمليات مسجلة بعد. ستظهر هنا عمليات الاستقبال والإرسال الخاصة بـ{app.name.split(" ")[0]}.
+              </div>
             )}
 
             <div className="space-y-2">

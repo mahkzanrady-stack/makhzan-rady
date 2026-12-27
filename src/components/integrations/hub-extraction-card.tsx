@@ -17,10 +17,25 @@ import { getIntegrationAppConfig } from "@/lib/integrations/app-registry";
 
 type HubSettings = Awaited<ReturnType<typeof getIntegrationHubSettingsFn>>;
 
-function sourceLabel(secret: HubSettings["secrets"][number]): string {
-  if (secret.source === "vault") return "مضبوط في Vault";
-  if (secret.source === "env") return "مضبوط في البيئة";
-  return "غير مضبوط";
+function urlLabel(key: string): string {
+  if (key === "app_origin") return "رابط التطبيق الأساسي";
+  if (key === "redirect_uri") return "رابط عودة الربط";
+  if (key === "authorize_url") return "رابط بدء الربط";
+  if (key === "token_url") return "رابط طلب الرمز";
+  if (key === "dispatch_url") return "رابط الإرسال";
+  if (key === "sync_url") return "رابط المزامنة";
+  if (key === "delivery_catalog_url") return "رابط كتالوج التوصيل";
+  if (key === "orders_url") return "رابط الطلبات";
+  if (key === "webhook_secret_url") return "رابط سر الاستقبال";
+  if (key.endsWith("_events_url")) return "رابط أحداث التكامل";
+  if (key.includes("webhook")) return "رابط استقبال التحديثات";
+  return key;
+}
+
+function secretLabel(name: string): string {
+  if (name.endsWith("_WEBHOOK_SECRET")) return "الرمز المشترك لاستقبال التحديثات";
+  if (name === "SYSTEM_DISPATCH_SECRET") return "رمز الإرسال الداخلي";
+  return name;
 }
 
 export function HubExtractionCard({ appSlug }: { appSlug: string }) {
@@ -86,13 +101,15 @@ export function HubExtractionCard({ appSlug }: { appSlug: string }) {
     <Card>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
-          <CardHeader className="cursor-pointer">
+          <CardHeader className={open ? "cursor-pointer border-b" : "cursor-pointer"}>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>الاستخراج</CardTitle>
-                <CardDescription>
-                  الروابط التلقائية والرموز المولّدة داخليًا لهذا التطبيق.
-                </CardDescription>
+                <CardTitle className="text-xl text-secondary">بطاقة الاستخراج — {app.name.split(" ")[0]}</CardTitle>
+                {open && (
+                  <CardDescription className="text-base leading-relaxed">
+                    الروابط التلقائية والرموز المولّدة داخليًا لهذا التطبيق.
+                  </CardDescription>
+                )}
               </div>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
@@ -102,33 +119,46 @@ export function HubExtractionCard({ appSlug }: { appSlug: string }) {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <CardContent className="space-y-5">
-            {loading && <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>}
+            {loading && <p className="text-base leading-relaxed text-muted-foreground">جارٍ التحميل…</p>}
 
             <div className="space-y-2">
-              <p className="text-sm font-semibold">روابط هذا النظام</p>
+              <p className="text-lg font-bold text-secondary">روابط هذا النظام</p>
               {Object.entries(urls).map(([key, value]) => (
                 <div
                   key={key}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 p-3"
+                  className="flex items-start gap-3 rounded-xl border border-border bg-card p-3"
                 >
-                  <span className="min-w-28 text-xs font-medium">{key}</span>
-                  <code dir="ltr" className="flex-1 break-all font-mono text-xs">
-                    {value}
-                  </code>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="font-semibold text-secondary">
+                      {urlLabel(key)}{" "}
+                      <code dir="ltr" className="font-mono text-sm text-muted-foreground">
+                        ({key})
+                      </code>
+                    </p>
+                    <code dir="ltr" className="block break-all font-mono text-sm text-muted-foreground">
+                      {value}
+                    </code>
+                  </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="shrink-0 rounded-lg bg-card shadow-sm"
                     onClick={() => void copyText(value, "تم نسخ الرابط")}
                   >
                     <Copy className="h-3.5 w-3.5" /> نسخ
                   </Button>
                 </div>
               ))}
+              <p className="text-sm text-muted-foreground">
+                الروابط تتحدث تلقائيًا حسب عنوان الموقع المنشور حاليًا.
+              </p>
             </div>
 
-            <div className="space-y-3">
-              <p className="text-sm font-semibold">الرموز المولّدة داخليًا</p>
+            <div className="space-y-3 border-t border-border pt-4">
+              <p className="text-lg font-bold text-secondary">
+                رموز {app.name.split(" ")[0]} (توليد وحفظ في Supabase Vault)
+              </p>
               {generatedSecrets.length === 0 && !loading && (
                 <Button type="button" variant="outline" onClick={() => void load()}>
                   تحميل حالة الرموز
@@ -137,28 +167,34 @@ export function HubExtractionCard({ appSlug }: { appSlug: string }) {
               {generatedSecrets.map((secret) => (
                 <div
                   key={secret.name}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-card p-3"
                 >
-                  <div className="space-y-1">
-                    <code dir="ltr" className="font-mono text-xs">
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-semibold text-secondary">{secretLabel(secret.name)}</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      انسخ القيمة الجديدة فور توليدها؛ تُحفظ بأمان في Supabase Vault ولا تظهر مرة أخرى.
+                    </p>
+                    <code dir="ltr" className="block font-mono text-sm text-muted-foreground">
                       {secret.name}
                     </code>
-                    <div>
-                      <Badge variant={secret.configured ? "secondary" : "outline"}>
-                        {secret.configured ? <Check className="h-3 w-3" /> : null}
-                        {sourceLabel(secret)}
-                      </Badge>
-                    </div>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={busyName === secret.name}
-                    onClick={() => void generate(secret.name, secret.configured)}
-                  >
-                    <KeyRound className="h-3.5 w-3.5" />
-                    {secret.configured ? "إعادة توليد" : "توليد رمز"}
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge variant={secret.configured ? "secondary" : "outline"}>
+                      {secret.configured ? <Check className="h-3 w-3" /> : null}
+                      {secret.configured ? "مضبوط" : "غير مضبوط"}
+                    </Badge>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-lg bg-card shadow-sm"
+                      disabled={busyName === secret.name}
+                      onClick={() => void generate(secret.name, secret.configured)}
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      {secret.configured ? "إعادة توليد" : "توليد رمز"}
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>

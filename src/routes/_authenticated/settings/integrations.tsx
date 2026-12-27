@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { Check, ChevronDown, ExternalLink, Link2, LoaderCircle, RefreshCw, Unlink } from "lucide-react";
+import { Check, ChevronDown, LoaderCircle, RefreshCw, Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import {
   beginModratorConnectionFn,
   disconnectModratorConnectionFn,
@@ -25,7 +24,6 @@ import {
 import { getIntegrationHubStatusesFn } from "@/lib/integrations/hub.functions";
 import { INTEGRATION_APPS_REGISTRY } from "@/lib/integrations/app-registry";
 
-import { IntegrationSync } from "@/components/integration-sync";
 import { PartyQuickAdd } from "@/components/party-quick-add";
 import { HubAdditionsCard } from "@/components/integrations/hub-additions-card";
 import { HubExtractionCard } from "@/components/integrations/hub-extraction-card";
@@ -37,15 +35,15 @@ type HubStatuses = Awaited<ReturnType<typeof getIntegrationHubStatusesFn>>;
 export const Route = createFileRoute("/_authenticated/settings/integrations")({
   head: () => ({
     meta: [
-      { title: "المزامنة والتطبيقات المرتبطة | دفتر" },
+      { title: "ربط التطبيقات | دفتر" },
       {
         name: "description",
-        content: "متابعة ربط Modrator وإرسال واستقبال الطلبات وسجل المزامنة والأخطاء في دفتر.",
+        content: "إدارة ربط التطبيقات واستخراج الروابط والرموز والإضافات وسجل العمليات في دفتر.",
       },
-      { property: "og:title", content: "المزامنة والتطبيقات المرتبطة | دفتر" },
+      { property: "og:title", content: "ربط التطبيقات | دفتر" },
       {
         property: "og:description",
-        content: "متابعة عمليات نقل البيانات وأخطاء المزامنة ومصادر البيانات المعتمدة.",
+        content: "إدارة ربط التطبيقات والاستخراج والإضافات وسجل العمليات.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -150,11 +148,11 @@ function IntegrationsPage() {
   const selectedStatus = hubStatuses?.[selectedApp.slug];
 
   return (
-    <div dir="rtl" className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-8">
-      <header>
-        <h1 className="text-2xl font-bold">التطبيقات المرتبطة</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          إدارة اتصال Dafter بالتطبيقات الخارجية والتحكم في صلاحيات مشاركة البيانات.
+    <div dir="rtl" className="mx-auto w-full max-w-4xl space-y-4 rounded-3xl bg-card p-4 shadow-card md:p-8">
+      <header className="border-b border-border pb-4">
+        <h1 className="text-2xl font-bold text-secondary">ربط التطبيقات</h1>
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+          إدارة ربط التطبيقات والاستخراج والإضافات وسجل العمليات.
         </p>
       </header>
 
@@ -165,11 +163,11 @@ function IntegrationsPage() {
       )}
 
       <div className="space-y-2">
-        <label htmlFor="hub-app-select" className="text-sm font-medium">
+        <label htmlFor="hub-app-select" className="text-lg font-bold text-secondary">
           التطبيقات المرتبطة
         </label>
         <Select value={selectedSlug} onValueChange={setSelectedSlug}>
-          <SelectTrigger id="hub-app-select" className="w-full">
+          <SelectTrigger id="hub-app-select" className="w-full h-14 rounded-xl bg-card px-4 text-lg text-secondary shadow-sm">
             <SelectValue placeholder="اختر تطبيقًا" />
           </SelectTrigger>
           <SelectContent>
@@ -193,17 +191,10 @@ function IntegrationsPage() {
       <Card>
         <Collapsible open={mainCardOpen} onOpenChange={setMainCardOpen}>
           <CollapsibleTrigger asChild>
-            <CardHeader className="cursor-pointer">
+            <CardHeader className={mainCardOpen ? "cursor-pointer border-b" : "cursor-pointer"}>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Link2 className="h-5 w-5 text-primary" /> {selectedApp.name}
-                  </CardTitle>
-                  <CardDescription>
-                    {selectedApp.slug === "modrator"
-                      ? "اتصال OAuth 2.0 باستخدام Authorization Code وPKCE S256. لا تُعرض الرموز في المتصفح أو تُخزّن كنص صريح."
-                      : "ربط كسبني يتم من داخل تطبيق كسبني، وبعدها تظهر حالة التثبيت هنا مباشرة."}
-                  </CardDescription>
+                  <CardTitle className="text-xl text-secondary">{selectedApp.name}</CardTitle>
                 </div>
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 transition-transform ${mainCardOpen ? "rotate-180" : ""}`}
@@ -213,7 +204,15 @@ function IntegrationsPage() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent className="space-y-4">
-              <p className="text-sm">
+              <div className="space-y-2">
+                <p className="text-xl font-bold text-secondary">{selectedApp.name}</p>
+                <p className="text-base leading-relaxed text-muted-foreground">
+                  {selectedApp.slug === "modrator"
+                    ? "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات Modrator في بطاقة الإضافات ثم ابدأ الربط."
+                    : "زر الربط متاح حتى لو لم يكن التطبيق مفعّلًا بعد. أكمل بيانات كسبني في بطاقة الإضافات ثم ابدأ الربط من كسبني."}
+                </p>
+              </div>
+              <p className="text-base text-secondary">
                 حالة الاتصال:{" "}
                 <span className="font-semibold">
                   {hubLoading ? "جارٍ التحقق…" : selectedStatus?.connected ? "متصل" : "غير متصل"}
@@ -265,8 +264,8 @@ function IntegrationsPage() {
                     <p className="text-sm text-muted-foreground">
                       لا يوجد اتصال نشط. عند الربط، سيُطلب نطاق الملف الشخصي فقط.
                     </p>
-                    <Button disabled={busy} onClick={() => void connect()}>
-                      <ExternalLink className="h-4 w-4" /> ربط حساب Modrator
+                    <Button size="lg" className="h-14 px-8 text-lg" disabled={busy} onClick={() => void connect()}>
+                      ربط مع Modrator
                     </Button>
                   </div>
                 )
@@ -293,10 +292,7 @@ function IntegrationsPage() {
             <CardHeader className="cursor-pointer">
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>إنشاء عميل للتطبيق</CardTitle>
-                  <CardDescription>
-                    أضف عميلًا أو جهة جديدة تُستخدم عند إعداد ربط هذا التطبيق.
-                  </CardDescription>
+                  <CardTitle className="text-xl text-secondary">إنشاء عميل للتطبيق</CardTitle>
                 </div>
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 transition-transform ${clientCardOpen ? "rotate-180" : ""}`}
@@ -329,7 +325,6 @@ function IntegrationsPage() {
       <HubAdditionsCard appSlug={selectedApp.slug} />
       <HubOperationsLogCard appSlug={selectedApp.slug} />
 
-      <IntegrationSync />
     </div>
   );
 }
