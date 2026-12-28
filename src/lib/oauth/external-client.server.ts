@@ -21,7 +21,35 @@ type TokenResponse = {
   token_type?: unknown;
   expires_in?: unknown;
   refresh_expires_in?: unknown;
+  scope?: unknown;
 };
+
+export const KASSEBNI_SCOPES = [
+  "user:profile",
+  "delivery_catalog:read",
+  "orders:read",
+  "orders:write",
+  "inventory:read",
+  "inventory:write",
+  "merchants:write",
+  "balances:write",
+  "commissions:write",
+] as const;
+
+function requestedScopes(provider: ExternalOAuthProvider): string[] {
+  return provider === "kassebni" ? [...KASSEBNI_SCOPES] : ["user:profile"];
+}
+
+function grantedScopes(provider: ExternalOAuthProvider, tokenScope: unknown): string[] {
+  const requested = requestedScopes(provider);
+  if (provider !== "kassebni") return requested;
+  if (typeof tokenScope !== "string" || tokenScope.trim() === "") return requested;
+  const returned = new Set(tokenScope.split(/\s+/).filter(Boolean));
+  if (requested.some((scope) => !returned.has(scope))) {
+    throw new Error("kassebni_oauth_scopes_incomplete");
+  }
+  return requested;
+}
 
 function providerPrefix(provider: ExternalOAuthProvider): string {
   return provider.toUpperCase();
@@ -174,6 +202,7 @@ async function saveConnectionTokens(input: {
   refreshToken: string;
   expiresIn: number;
   refreshExpiresIn?: number | undefined;
+  grantedScopes: string[];
   externalId: string;
   displayName: string | null;
 }) {
@@ -187,7 +216,7 @@ async function saveConnectionTokens(input: {
         provider: input.provider,
         external_user_id: input.externalId,
         external_account_name: input.displayName,
-        granted_scopes: ["user:profile"],
+        granted_scopes: input.grantedScopes,
         status: "active",
         connected_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -243,7 +272,7 @@ export async function beginExternalConnection(
   authorization.searchParams.set("response_type", "code");
   authorization.searchParams.set("client_id", config.clientId);
   authorization.searchParams.set("redirect_uri", config.redirectUri);
-  authorization.searchParams.set("scope", "user:profile");
+  authorization.searchParams.set("scope", requestedScopes(provider).join(" "));
   authorization.searchParams.set("state", state);
   authorization.searchParams.set("code_challenge", challenge);
   authorization.searchParams.set("code_challenge_method", "S256");
@@ -300,6 +329,7 @@ export async function completeExternalConnectionByState(
       typeof token.refresh_expires_in === "number"
         ? numberOrDefault(token.refresh_expires_in, 0)
         : undefined,
+    grantedScopes: grantedScopes(provider, token.scope),
     externalId: profile.externalId,
     displayName: profile.displayName,
   });
@@ -372,6 +402,7 @@ export async function refreshExternalConnection(
       typeof token.refresh_expires_in === "number"
         ? numberOrDefault(token.refresh_expires_in, 0)
         : undefined,
+    grantedScopes: grantedScopes(provider, token.scope),
     externalId: profile.externalId,
     displayName: profile.displayName,
   });

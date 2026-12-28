@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), secretAvailable: true }));
 const updates: Array<{ table: string; values: Record<string, unknown> }> = [];
 
 vi.mock("@/integrations/supabase/client.server", () => ({
@@ -10,7 +10,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 vi.mock("@/lib/oauth/vault.server", () => ({
   optionalOAuthVaultSecret: vi.fn(async (name: string) => {
     if (name === "KASSEBNI_WEBHOOK_URL") return "https://kassebni.test/webhook";
-    if (name === "KASSEBNI_WEBHOOK_SECRET") return "test-secret";
+    if (name === "KASSEBNI_WEBHOOK_SECRET") return mocks.secretAvailable ? "test-secret" : undefined;
     return undefined;
   }),
 }));
@@ -64,6 +64,7 @@ function claimedEvent(attempts = 1) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.secretAvailable = true;
   updates.length = 0;
   mocks.from.mockImplementation((table: string) => dbChain(table));
   mocks.rpc.mockImplementation(async (fn: string) => {
@@ -78,6 +79,26 @@ afterEach(() => {
 });
 
 describe("generic dispatcher: app separation", () => {
+  it("never sends Kassebni without a Vault secret and keeps it retryable", async () => {
+    mocks.secretAvailable = false;
+    const fetchMock = vi.fn(async () => new Response("must not send", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await dispatchIntegrationOutboxEvents({ appSlug: "kassebni" });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.failed).toBe(1);
+    expect(result.deadLetter).toBe(0);
+    expect(updates).toContainEqual({
+      table: "integration_outbox_events",
+      values: expect.objectContaining({
+        status: "failed",
+        last_error: "webhook_secret_unavailable",
+        next_attempt_at: expect.any(String),
+      }),
+    });
+  });
+
   it("never calls retry_modrator_outbox_events on failure", async () => {
     vi.stubGlobal(
       "fetch",

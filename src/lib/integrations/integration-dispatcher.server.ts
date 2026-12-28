@@ -188,6 +188,14 @@ export async function dispatchIntegrationOutboxEvents(input: {
         continue;
       }
 
+      // Kassebni rejects unsigned deliveries. A missing Vault secret is a
+      // temporary configuration/read failure, so leave the event retryable
+      // instead of ever sending an unsigned request.
+      if (event.app_slug === "kassebni" && !target.secret) {
+        await markFailed("webhook_secret_unavailable", false);
+        continue;
+      }
+
       const headers: Record<string, string> = {
         "content-type": "application/json",
         "idempotency-key": event.idempotency_key,
