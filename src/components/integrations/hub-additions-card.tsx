@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Eye, EyeOff, Save } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  deleteIntegrationHubExternalSecretFn,
   getIntegrationHubSettingsFn,
   saveIntegrationHubExternalSecretsFn,
 } from "@/lib/integrations/hub.functions";
@@ -67,8 +68,37 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
       toast.success("تم حفظ القيم");
       setValues({});
       await load();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      const invalidName = message.startsWith("integration_secret_url_invalid:")
+        ? message.slice("integration_secret_url_invalid:".length)
+        : "";
+      if (invalidName) {
+        const field = app.externalFields.find((item) => item.name === invalidName);
+        toast.error(`الرابط غير صالح في الحقل: ${field?.label ?? invalidName}`);
+      } else if (message === "integration_vault_upsert_failed") {
+        toast.error("تعذر تحديث القيمة في Vault. جرّب حذف القيمة القديمة أولًا.");
+      } else {
+        toast.error("تعذر حفظ القيم. راجع الحقول التي أدخلت فيها قيمة جديدة.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(name: string) {
+    setSaving(true);
+    try {
+      await deleteIntegrationHubExternalSecretFn({ data: { appSlug, name } });
+      setValues((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+      toast.success("تم حذف القيمة");
+      await load();
     } catch {
-      toast.error("تعذر حفظ القيم. تأكد من صحة الروابط");
+      toast.error("تعذر حذف القيمة من Vault");
     } finally {
       setSaving(false);
     }
@@ -130,6 +160,18 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
                         setValues((prev) => ({ ...prev, [field.name]: e.target.value }))
                       }
                     />
+                    {status?.configured && status.source === "vault" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        title="حذف القيمة المحفوظة"
+                        onClick={() => void remove(field.name)}
+                        disabled={saving}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                     {isPassword && (
                       <Button
                         type="button"

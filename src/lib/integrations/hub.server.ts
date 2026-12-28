@@ -419,6 +419,22 @@ export async function saveHubExternalSecrets(
   return { saved: accepted.map((item) => item.name) };
 }
 
+export async function deleteHubExternalSecret(appSlug: string, name: string): Promise<void> {
+  if (!isExternalSecretName(appSlug, name)) {
+    throw new Error("integration_secret_not_external_for_app");
+  }
+
+  const rpcClient = supabaseAdmin as unknown as {
+    rpc: (
+      functionName: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: unknown }>;
+  };
+  const { error } = await rpcClient.rpc("integration_vault_delete_secret", { p_name: name });
+  if (error) throw new Error("integration_vault_delete_failed");
+  clearOAuthVaultCache();
+}
+
 export async function getHubOperationsLog(
   appSlug: string,
   limit = 50,

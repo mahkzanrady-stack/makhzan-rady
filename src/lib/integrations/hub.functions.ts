@@ -69,6 +69,22 @@ export const getIntegrationHubOperationsFn = createServerFn({ method: "GET" })
     return getHubOperationsLog(data.appSlug, data.limit ?? 50);
   });
 
+export const deleteIntegrationHubExternalSecretFn = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .inputValidator((input) =>
+    z
+      .object({
+        appSlug: z.string().trim().min(1).max(64),
+        name: z.string().trim().min(1).max(128),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { deleteHubExternalSecret } = await import("./hub.server");
+    await deleteHubExternalSecret(data.appSlug, data.name);
+    return { deleted: data.name };
+  });
+
 export const listIntegrationHubOAuthClientsFn = createServerFn({ method: "GET" })
   .middleware([requireAdmin])
   .inputValidator((input) => appSlugSchema.parse(input))
