@@ -66,27 +66,36 @@ export function HubOAuthClientCard({ appSlug }: { appSlug: string }) {
     }
   }
 
-  async function create() {
-    const trimmedName = name.trim();
-    const trimmedRedirectUri = redirectUri.trim();
-    if (!trimmedName || !trimmedRedirectUri) {
-      toast.error("اكتب اسم العميل ورابط العودة");
-      return;
-    }
-    setCreating(true);
-    try {
-      const result = await createIntegrationHubOAuthClientFn({
-        data: { appSlug, name: trimmedName, redirectUri: trimmedRedirectUri },
-      });
-      setFreshSecret(result);
-      setName("");
-      setRedirectUri("");
-      await load();
-    } catch {
-      toast.error("تعذر إنشاء العميل. تأكد من رابط العودة وأصل التطبيق");
-    } finally {
-      setCreating(false);
-    }
+	  async function create() {
+	    const trimmedName = name.trim();
+	    const trimmedRedirectUri = redirectUri.trim();
+	    if (!trimmedName || !trimmedRedirectUri) {
+	      toast.error("اكتب اسم العميل ورابط العودة");
+	      return;
+	    }
+	    setCreating(true);
+	    try {
+	      const result = await createIntegrationHubOAuthClientFn({
+	        data: { appSlug, name: trimmedName, redirectUri: trimmedRedirectUri },
+	      });
+	      setFreshSecret(result);
+	      setName("");
+	      setRedirectUri("");
+	      await load();
+	    } catch (error) {
+	      const message = error instanceof Error ? error.message : "";
+	      if (message.includes("missing_app_origin")) {
+	        toast.error("أصل التطبيق غير محفوظ بعد. افتح بطاقة الإضافات أدناه واحفظ حقل أصل التطبيق بصيغة https:// أولاً.");
+	      } else if (message.includes("integration_client_callback_invalid")) {
+	        toast.error("رابط العودة غير صالح: يجب أن يبدأ بـ https:// ويطابق أصل التطبيق المحفوظ بدون # في النهاية.");
+	      } else if (message.includes("integration_app_not_found")) {
+	        toast.error("التطبيق غير مفعّل في إعدادات الربط.");
+	      } else {
+	        toast.error("تعذر إنشاء العميل. حاول مرة أخرى.");
+	      }
+	    } finally {
+	      setCreating(false);
+	    }
   }
 
   async function toggleActive(client: OAuthClientSummary) {
