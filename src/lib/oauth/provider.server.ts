@@ -81,6 +81,7 @@ export const SUPPORTED_SCOPES_LIST = [
   "delivery_catalog:read",
   "orders:read",
   "orders:write",
+  "products:write",
   "inventory:read",
   "inventory:write",
   "merchants:write",
@@ -311,8 +312,7 @@ export async function getAuthorizationDetails(input: {
   }
   const needsInstallation = !profileOnly;
   // Modrator may omit installation_id; one is resolved per user at approval time.
-  if (!needsInstallation && input.installationId)
-    throw new Error("oauth_installation_id_required");
+  if (!needsInstallation && input.installationId) throw new Error("oauth_installation_id_required");
   if (
     input.installationId &&
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
@@ -384,17 +384,16 @@ export async function createAuthorizationCode(input: {
     const app = await resolveIntegrationAppForClient(client);
     if (!app || !app.is_active) throw new Error("oauth_installation_client_invalid");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: registeredGeneric, error: registrationGenericError } = await (supabaseAdmin as any).rpc(
-      "register_integration_installation",
-      {
-        p_app_slug: app.slug,
-        p_installation_id: details.installationId,
-        p_user_id: input.userId,
-        p_client_id: client.id,
-        p_environment: details.environment,
-        p_scopes: details.scopes,
-      },
-    );
+    const { data: registeredGeneric, error: registrationGenericError } = await (
+      supabaseAdmin as any
+    ).rpc("register_integration_installation", {
+      p_app_slug: app.slug,
+      p_installation_id: details.installationId,
+      p_user_id: input.userId,
+      p_client_id: client.id,
+      p_environment: details.environment,
+      p_scopes: details.scopes,
+    });
     if (registrationGenericError || registeredGeneric !== true)
       throw new Error("oauth_installation_owner_conflict");
     if (app.slug === "modrator") {

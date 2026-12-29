@@ -31,10 +31,15 @@ const KASSEBNI_SCOPES = [
   "balances:write",
   "commissions:write",
 ];
+const ALL_SUPPORTED_SCOPES = [
+  ...KASSEBNI_SCOPES.slice(0, 4),
+  "products:write",
+  ...KASSEBNI_SCOPES.slice(4),
+];
 
-describe("provider: SUPPORTED_SCOPES is exactly the 9 specified scopes", () => {
+describe("provider: SUPPORTED_SCOPES is exactly the 10 supported scopes", () => {
   it("contains exactly the required scopes in order", () => {
-    expect([...SUPPORTED_SCOPES_LIST]).toEqual(KASSEBNI_SCOPES);
+    expect([...SUPPORTED_SCOPES_LIST]).toEqual(ALL_SUPPORTED_SCOPES);
   });
 });
 
@@ -51,6 +56,11 @@ describe("provider: kassebni client registration without name === 'Modrator'", (
     for (const scope of KASSEBNI_SCOPES) {
       expect(validateScopesForAppAndClient([scope], kassebniApp, client).ok).toBe(true);
     }
+  });
+
+  it("supports products:write globally without granting it to Kassebni", () => {
+    expect(ALL_SUPPORTED_SCOPES).toContain("products:write");
+    expect(KASSEBNI_SCOPES).not.toContain("products:write");
   });
 
   it("rejects a scope outside app.allowed_scopes", () => {
@@ -111,13 +121,11 @@ function chainFor(table: string, db: Record<string, Record<string, unknown>[]>) 
     insert: vi.fn(() => chain),
     update: vi.fn(() => chain),
     maybeSingle: vi.fn(async () => {
-      const found =
-        rows.find((r) => filters.every((f) => r[f.col] === f.val)) ?? null;
+      const found = rows.find((r) => filters.every((f) => r[f.col] === f.val)) ?? null;
       return { data: found, error: null };
     }),
     single: vi.fn(async () => {
-      const found =
-        rows.find((r) => filters.every((f) => r[f.col] === f.val)) ?? null;
+      const found = rows.find((r) => filters.every((f) => r[f.col] === f.val)) ?? null;
       return { data: found, error: found ? null : { message: "no rows" } };
     }),
     then: (resolve: any, reject: any) =>

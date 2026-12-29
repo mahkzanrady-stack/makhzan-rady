@@ -91,7 +91,6 @@ describe("Modrator product receiver", () => {
         body: JSON.stringify({
           event: "product.updated",
           modrator_product_id: "mod-product-1",
-          name: "منتج محدث",
         }),
       }),
     );
@@ -100,6 +99,7 @@ describe("Modrator product receiver", () => {
     const payload = (mocks.rpc.mock.calls[0]?.[1] as { p_payload: Record<string, unknown> })
       .p_payload;
     expect(payload["idempotency_key"]).toMatch(/^auto:[0-9a-f]{64}$/);
+    expect(payload).not.toHaveProperty("name");
     expect(payload).not.toHaveProperty("image_url");
     expect(payload).not.toHaveProperty("purchase_price");
   });

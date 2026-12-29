@@ -68,7 +68,26 @@ describe("Modrator order contract", () => {
     ).toBeUndefined();
   });
 
-  it("does not expect product images or purchase price in order items", () => {
+  it("accepts image_url and purchase_price as optional order item fields", () => {
+    const withFields = modratorOrderSchema.parse({
+      ...minimal("order.updated"),
+      items: [
+        { modrator_product_id: "product-1", image_url: "opaque-reference", purchase_price: 75 },
+      ],
+    });
+    expect(withFields.items?.[0]).toMatchObject({
+      image_url: "opaque-reference",
+      purchase_price: 75,
+    });
+    expect(
+      modratorOrderSchema.safeParse({
+        ...minimal("order.updated"),
+        items: [{ modrator_product_id: "product-1" }],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("does not require image_url or purchase price in order items", () => {
     const payload = minimal("order.created");
     payload.items = [
       {
@@ -79,8 +98,10 @@ describe("Modrator order contract", () => {
       },
     ];
     const parsed = modratorOrderSchema.parse(payload);
-    expect(parsed.items?.[0]).not.toHaveProperty("image_url");
-    expect(parsed.items?.[0]).not.toHaveProperty("purchase_price");
+    expect(parsed.items?.[0]).toMatchObject({
+      image_url: "https://dafter.test/product.png",
+      purchase_price: 75,
+    });
   });
 
   it("accepts order.created when every item has its required modrator_product_id", (event) => {

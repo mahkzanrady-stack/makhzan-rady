@@ -59,11 +59,11 @@ export async function receiveModratorProduct(request: Request): Promise<Response
   const payload: Record<string, unknown> = {
     event: parsed.data.event,
     modrator_product_id: parsed.data.modrator_product_id,
-    name: parsed.data.name,
     occurred_at: parsed.data.occurred_at ?? new Date().toISOString(),
     installation_id: installationId,
     idempotency_key: eventKey,
   };
+  if (parsed.data.name !== undefined) payload["name"] = parsed.data.name;
   if (parsed.data.image_url !== undefined) payload["image_url"] = parsed.data.image_url;
   if (parsed.data.purchase_price !== undefined)
     payload["purchase_price"] = parsed.data.purchase_price;

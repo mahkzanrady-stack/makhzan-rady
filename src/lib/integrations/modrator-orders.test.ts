@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  from: vi.fn(),
+  update: vi.fn(),
+  match: vi.fn(),
   upsert: vi.fn(),
   auth: vi.fn(),
   dispatch: vi.fn(),
@@ -10,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   signature: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { rpc: mocks.rpc, from: () => ({ upsert: mocks.upsert }) },
+  supabaseAdmin: { rpc: mocks.rpc, from: mocks.from },
 }));
 vi.mock("./modrator-auth.server", () => ({ authenticateModratorRequest: mocks.auth }));
 vi.mock("./modrator-dispatcher.server", () => ({
@@ -76,6 +79,11 @@ beforeEach(() => {
   mocks.signature.mockResolvedValue(true);
   mocks.rpc.mockResolvedValue({ data: { order_id: "order-1", updated: true }, error: null });
   mocks.upsert.mockResolvedValue({ error: null });
+  mocks.update.mockReturnValue({ match: mocks.match });
+  mocks.match.mockResolvedValue({ error: null });
+  mocks.from.mockImplementation((table: string) =>
+    table === "products" ? { update: mocks.update } : { upsert: mocks.upsert },
+  );
   mocks.dispatch.mockResolvedValue({ processed: 0, results: [] });
   mocks.dispatchBounded.mockResolvedValue(undefined);
   mocks.dispatchKassebni.mockResolvedValue({ claimed: 0, delivered: 0, failed: 0, deadLetter: 0 });
@@ -125,27 +133,61 @@ describe("Modrator receiver isolation and atomic processing", () => {
     );
   });
 
-  it("passes order_reference to its separate persistence RPC and Kassebni dispatch", async () => {
+  it("passes order_reference atomically to the order RPC and dispatches Kassebni", async () => {
     const payload = validOrderPayload();
     payload["order_reference"] = "MOD-1042";
 
     const response = await receiveModratorOrder(request(payload));
 
     expect(response.status).toBe(200);
-    expect(mocks.rpc).toHaveBeenNthCalledWith(
-      2,
-      "set_modrator_order_reference",
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      "apply_modrator_order_event",
       expect.objectContaining({
-        p_user_id: "user-a",
-        p_installation_id: installation,
-        p_modrator_order_id: "order-1",
-        p_order_reference: "MOD-1042",
+        p_payload: expect.objectContaining({ order_reference: "MOD-1042" }),
       }),
     );
     expect(mocks.dispatchKassebni).toHaveBeenCalledWith({
       appSlug: "kassebni",
       userId: "user-a",
     });
+  });
+
+  it("updates only sent product fields using the Modrator product id", async () => {
+    const payload = validOrderPayload("order.updated");
+    payload.items = [{ modrator_product_id: "product-1", image_url: "opaque-reference" }];
+    expect((await receiveModratorOrder(request(payload))).status).toBe(200);
+    expect(mocks.update).toHaveBeenCalledWith({ image_url: "opaque-reference" });
+    expect(mocks.match).toHaveBeenCalledWith({
+      user_id: "user-a",
+      modrator_product_id: "product-1",
+    });
+  });
+
+  it("prefers the Dafter product id and updates only purchase_price when sent", async () => {
+    const payload = validOrderPayload("order.updated");
+    payload.items = [
+      {
+        dafter_product_id: "11111111-1111-4111-8111-111111111112",
+        modrator_product_id: "product-1",
+        purchase_price: 42,
+      },
+    ];
+    expect((await receiveModratorOrder(request(payload))).status).toBe(200);
+    expect(mocks.update).toHaveBeenCalledWith({ purchase_price: 42 });
+    expect(mocks.match).toHaveBeenCalledWith({
+      user_id: "user-a",
+      id: "11111111-1111-4111-8111-111111111112",
+    });
+  });
+
+  it("returns product_processing_failed when product field persistence fails", async () => {
+    const payload = validOrderPayload("order.updated");
+    payload.items = [{ modrator_product_id: "product-1", purchase_price: 42 }];
+    mocks.match.mockResolvedValue({ error: { message: "database error" } });
+    const response = await receiveModratorOrder(request(payload));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "product_processing_failed" });
   });
 
   it("acknowledges stale events without reporting an update", async () => {
@@ -178,7 +220,7 @@ describe("Modrator receiver isolation and atomic processing", () => {
     expect(financials["shipping_fee"]).toBeNull();
   });
 
-  it("strips product image and purchase-price fields from order items", () => {
+  it("forwards product image and purchase-price fields in order items", () => {
     const payload = buildModratorRpcPayload(
       {
         event: "order.updated",
@@ -194,7 +236,13 @@ describe("Modrator receiver isolation and atomic processing", () => {
       "2026-12-11T20:00:00.000Z",
       "event-1",
     );
-    expect(payload["items"]).toEqual([{ modrator_product_id: "product-1" }]);
+    expect(payload["items"]).toEqual([
+      {
+        modrator_product_id: "product-1",
+        image_url: "https://dafter.test/product.png",
+        purchase_price: 75,
+      },
+    ]);
   });
 
   it("forwards explicit nulls from the raw body and never invents absent keys", async () => {

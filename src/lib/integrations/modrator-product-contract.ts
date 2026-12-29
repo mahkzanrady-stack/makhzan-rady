@@ -38,16 +38,26 @@ const optionalOccurredAt = z.preprocess(
   z.string().datetime({ offset: true }).optional(),
 );
 
-export const modratorProductSchema = z.object({
-  event: z.enum(["product.created", "product.updated"]),
-  modrator_product_id: z.string().trim().min(1).max(200),
-  name: z.string().trim().min(1).max(300),
-  image_url: optionalNullableString(4000),
-  purchase_price: optionalNullableNumber(),
-  occurred_at: optionalOccurredAt,
-  idempotency_key: optionalNullableString(200),
-  installation_id: optionalNullableUuid(),
-});
+export const modratorProductSchema = z
+  .object({
+    event: z.enum(["product.created", "product.updated"]),
+    modrator_product_id: z.string().trim().min(1).max(200),
+    name: optionalNullableString(300),
+    image_url: optionalNullableString(4000),
+    purchase_price: optionalNullableNumber(),
+    occurred_at: optionalOccurredAt,
+    idempotency_key: optionalNullableString(200),
+    installation_id: optionalNullableUuid(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.event === "product.created" && !data.name) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["name"],
+        message: "name_required_on_create",
+      });
+    }
+  });
 
 export function extractModratorProductMissingFields(error: z.ZodError): string[] {
   const fields: string[] = [];

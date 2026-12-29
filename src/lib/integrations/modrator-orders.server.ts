@@ -34,18 +34,31 @@ export function buildModratorRpcPayload(
   ) {
     payload["occurred_at"] = fallbackOccurredAt;
   }
-  if (Array.isArray(payload["items"])) {
-    payload["items"] = payload["items"].map((entry) => {
-      if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return entry;
-      const orderItem = { ...entry };
-      delete orderItem["image_url"];
-      delete orderItem["purchase_price"];
-      return orderItem;
-    });
-  }
   payload["idempotency_key"] = eventKey;
   return payload;
 }
+async function persistModratorProductFields(
+  userId: string,
+  items: Array<Record<string, unknown>> | undefined,
+): Promise<void> {
+  for (const item of items ?? []) {
+    const changes: Record<string, unknown> = {};
+    if (item["image_url"] !== undefined) changes["image_url"] = item["image_url"];
+    if (item["purchase_price"] !== undefined) changes["purchase_price"] = item["purchase_price"];
+    if (Object.keys(changes).length === 0) continue;
+
+    const match = item["dafter_product_id"]
+      ? { user_id: userId, id: item["dafter_product_id"] }
+      : item["modrator_product_id"]
+        ? { user_id: userId, modrator_product_id: item["modrator_product_id"] }
+        : null;
+    if (!match) continue;
+
+    const { error } = await (supabaseAdmin as any).from("products").update(changes).match(match);
+    if (error) throw new Error("modrator_product_update_failed");
+  }
+}
+
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
@@ -122,30 +135,12 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   if (!result) return json({ error: "order_processing_failed" }, 503);
   const status = typeof result["http_status"] === "number" ? result["http_status"] : 200;
   if (status < 300) {
-    if (parsed.data.order_reference && result["reason"] !== "stale_event") {
-      // Generated Supabase types do not include the RPC until types are regenerated.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data: referenceData, error: referenceError } = await (supabaseAdmin as any).rpc(
-        "set_modrator_order_reference",
-        {
-          p_user_id: auth.userId,
-          p_installation_id: installationId,
-          p_token_hash: tokenHash,
-          p_modrator_order_id: parsed.data.modrator_order_id,
-          p_order_reference: parsed.data.order_reference,
-        },
-      );
-      const referenceResult = referenceData as Record<string, unknown> | null;
-      if (
-        referenceError ||
-        !referenceResult ||
-        (typeof referenceResult["http_status"] === "number" &&
-          referenceResult["http_status"] >= 300)
-      ) {
-        return json({ error: "order_reference_processing_failed" }, 503);
-      }
-      await dispatchIntegrationOutboxEvents({ appSlug: "kassebni", userId: auth.userId });
+    try {
+      await persistModratorProductFields(auth.userId, parsed.data.items);
+    } catch {
+      return json({ error: "product_processing_failed" }, 503);
     }
+    await dispatchIntegrationOutboxEvents({ appSlug: "kassebni", userId: auth.userId });
     await dispatchModratorOutboxBounded(auth.userId);
   }
   return json(result, status);

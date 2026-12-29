@@ -67,6 +67,8 @@ const item = z.object({
   variant_label: optionalNullableString(300),
   quantity: optionalNullablePositiveNumber(),
   unit_price: optionalNullableNumber(),
+  purchase_price: optionalNullableNumber(),
+  image_url: optionalNullableString(4000),
   cost_price: optionalNullableNumber(),
   total_price: optionalNullableNumber(),
   notes: optionalNullableString(2000),

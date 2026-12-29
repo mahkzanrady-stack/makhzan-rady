@@ -23,6 +23,24 @@ describe("Modrator product contract", () => {
     ).toBe(true);
   });
 
+  it("accepts product.updated without a name and requires a name for product.created", () => {
+    expect(
+      modratorProductSchema.safeParse({
+        event: "product.updated",
+        modrator_product_id: "product-1",
+      }).success,
+    ).toBe(true);
+    const createdWithoutName = modratorProductSchema.safeParse({
+      event: "product.created",
+      modrator_product_id: "product-1",
+    });
+    expect(createdWithoutName.success).toBe(false);
+    if (!createdWithoutName.success) {
+      expect(createdWithoutName.error.issues[0]?.path).toEqual(["name"]);
+      expect(createdWithoutName.error.issues[0]?.message).toBe("name_required_on_create");
+    }
+  });
+
   it("does not require image_url to be public or a direct URL at the Dafter boundary", () => {
     expect(
       modratorProductSchema.safeParse({ ...base, image_url: "opaque-image-reference" }).success,
@@ -55,13 +73,13 @@ describe("Modrator product contract", () => {
   });
 
   it("returns exact missing field paths", () => {
-    const parsed = modratorProductSchema.safeParse({ event: "product.created" });
+    const parsed = modratorProductSchema.safeParse({
+      event: "product.created",
+      modrator_product_id: "product-1",
+    });
     expect(parsed.success).toBe(false);
     if (!parsed.success) {
-      expect(extractModratorProductMissingFields(parsed.error)).toEqual([
-        "modrator_product_id",
-        "name",
-      ]);
+      expect(extractModratorProductMissingFields(parsed.error)).toEqual(["name"]);
     }
   });
 });
