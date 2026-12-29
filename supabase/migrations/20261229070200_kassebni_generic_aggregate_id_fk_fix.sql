@@ -1,0 +1,1 @@
+ALTER TABLE public.integration_outbox_events DROP CONSTRAINT IF EXISTS integration_outbox_events_aggregate_id_fkey;
