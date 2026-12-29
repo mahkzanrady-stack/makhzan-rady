@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Accordion,
@@ -27,6 +28,7 @@ import {
 import { toast } from "sonner";
 import { DeliveryStats } from "@/components/delivery-stats";
 import { fmtEGP, periodStart, PERIOD_LABELS, type Period } from "@/lib/dafter";
+import { syncAllIntegrationsFn } from "@/lib/integrations/kassebni-data.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -194,6 +196,7 @@ function OverviewPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const [period, setPeriod] = useState<Period>("all");
+  const [syncingIntegrations, setSyncingIntegrations] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -686,10 +689,40 @@ function OverviewPage() {
     </div>
   );
 
+  async function syncIntegrations() {
+    if (syncingIntegrations) return;
+    setSyncingIntegrations(true);
+    try {
+      const result = await syncAllIntegrationsFn();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["kassebni-data"] }),
+        queryClient.invalidateQueries({ queryKey: ["integration-sync"] }),
+        queryClient.invalidateQueries({ queryKey: ["partner-integrations-sync"] }),
+      ]);
+      const modrator = result.modrator as Record<string, unknown>;
+      const apps = Object.values(result.apps).filter((value): value is Record<string, unknown> => typeof value === "object" && value !== null);
+      const failed = Number(modrator["failed"] ?? 0) + Number(modrator["deadLetter"] ?? 0) + apps.reduce((total, app) => total + Number(app["failed"] ?? 0) + Number(app["deadLetter"] ?? 0), 0);
+      const delivered = Number(modrator["delivered"] ?? 0) + apps.reduce((total, app) => total + Number(app["delivered"] ?? 0), 0);
+      const message = `تمت المزامنة: أُرسل ${delivered}، وفشل أو عُزل ${failed}.`;
+      if (failed > 0 || Boolean(modrator["error"])) toast.warning(message);
+      else toast.success(message);
+    } catch {
+      toast.warning("تعذرت المزامنة الآن، وستبقى المحاولات قابلة للإعادة.");
+    } finally {
+      setSyncingIntegrations(false);
+    }
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-tight">نظرة عامة</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-bold tracking-tight">نظرة عامة</h2>
+          <Button variant="outline" size="sm" onClick={() => void syncIntegrations()} disabled={syncingIntegrations}>
+            <RefreshCw className={`ml-2 h-4 w-4 ${syncingIntegrations ? "animate-spin" : ""}`} />
+            تحديث المزامنة
+          </Button>
+        </div>
         <div className="w-40">
           <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
             <SelectTrigger>

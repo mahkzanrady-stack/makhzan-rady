@@ -18,6 +18,7 @@ import {
   Link2,
   ArrowDownUp,
   MapPin,
+  Database,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -50,6 +51,7 @@ const NAV = [
   { to: "/dashboard", label: "نظرة عامة", icon: Home },
   { to: "/operations", label: "العمليات", icon: Package },
   { to: "/orders", label: "الطلبات", icon: ClipboardList },
+  { to: "/kassebni-data", label: "بيانات Kassebni", icon: Database },
   { to: "/receipts", label: "الاستلام", icon: PackageCheck },
   { to: "/returns", label: "المرتجعات", icon: Undo2 },
   { to: "/delivery-agents", label: "مناديب الشحن", icon: Truck },
