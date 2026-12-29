@@ -10,10 +10,8 @@ vi.mock("@/lib/oauth/vault.server", () => ({
 
 import { MAX_OUTBOX_ATTEMPTS as MODRATOR_MAX_ATTEMPTS } from "./modrator-dispatcher.server";
 import { MAX_OUTBOX_ATTEMPTS as GENERIC_MAX_ATTEMPTS } from "./integration-dispatcher.server";
-import {
-  DAFTER_TO_MODRATOR_STATUS,
-  MODRATOR_TO_DAFTER_STATUS,
-} from "./modrator-order-contract";
+import { DAFTER_TO_MODRATOR_STATUS, MODRATOR_TO_DAFTER_STATUS } from "./modrator-order-contract";
+import { getIntegrationAppConfig } from "./app-registry";
 
 /**
  * Backward-compatibility guards for the existing Modrator integration,
@@ -21,6 +19,12 @@ import {
  * the REAL dispatcher constants (not local copies).
  */
 describe("modrator backward compatibility (real contract tables)", () => {
+  it("publishes the dedicated Modrator product receiver URL", () => {
+    expect(
+      getIntegrationAppConfig("modrator")?.deriveUrls("https://dafter.example")["products_url"],
+    ).toBe("https://dafter.example/api/public/integrations/modrator/products");
+  });
+
   it("keeps the legacy dispatcher attempt cap at 8 and the generic dispatcher shares it", () => {
     expect(MODRATOR_MAX_ATTEMPTS).toBe(8);
     expect(GENERIC_MAX_ATTEMPTS).toBe(8);
@@ -58,9 +62,7 @@ describe("modrator backward compatibility (real contract tables)", () => {
 
   it("round-trips every Dafter status through the real tables (received collapses to assigned)", () => {
     for (const [dafter, modrator] of Object.entries(DAFTER_TO_MODRATOR_STATUS)) {
-      expect(MODRATOR_TO_DAFTER_STATUS[modrator]).toBe(
-        dafter === "received" ? "assigned" : dafter,
-      );
+      expect(MODRATOR_TO_DAFTER_STATUS[modrator]).toBe(dafter === "received" ? "assigned" : dafter);
     }
   });
 });

@@ -110,6 +110,7 @@ export const INTEGRATION_APPS_REGISTRY: IntegrationAppConfig[] = [
       // (external-client.server.ts also enforces this exact pathname).
       redirect_uri: `${origin}/oauth/callback`,
       delivery_catalog_url: `${origin}/api/public/integrations/modrator/delivery-catalog`,
+      products_url: `${origin}/api/public/integrations/modrator/products`,
       orders_url: `${origin}/api/public/integrations/modrator/orders`,
       dispatch_url: `${origin}/api/public/integrations/modrator/dispatch`,
       webhook_secret_url: `${origin}/api/public/integrations/modrator/webhook-secret`,

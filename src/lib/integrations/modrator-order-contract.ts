@@ -34,14 +34,17 @@ const optionalNullableUuid = () =>
 const optionalNullableObject = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === null || value === "" ? undefined : value), schema.optional());
 
-const optionalOccurredAt = z.preprocess((value) => {
-  if (value === null || value === undefined) return undefined;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    return trimmed === "" ? undefined : trimmed;
-  }
-  return value;
-}, z.string().datetime({ offset: true }).optional());
+const optionalOccurredAt = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      return trimmed === "" ? undefined : trimmed;
+    }
+    return value;
+  },
+  z.string().datetime({ offset: true }).optional(),
+);
 
 const customer = z.object({
   name: optionalNullableString(300),
@@ -65,8 +68,6 @@ const item = z.object({
   quantity: optionalNullablePositiveNumber(),
   unit_price: optionalNullableNumber(),
   cost_price: optionalNullableNumber(),
-  purchase_price: optionalNullableNumber(),
-  image_url: optionalNullableString(4000),
   total_price: optionalNullableNumber(),
   notes: optionalNullableString(2000),
 });
@@ -133,6 +134,7 @@ export const modratorOrderSchema = z
     event: z.enum(["order.created", "order.updated", "order.status_changed", "order.cancelled"]),
     event_type: optionalNullableString(80),
     modrator_order_id: z.string().trim().min(1).max(200),
+    order_reference: optionalNullableString(200),
     occurred_at: optionalOccurredAt,
     installation_id: optionalNullableUuid(),
     idempotency_key: optionalNullableString(200),

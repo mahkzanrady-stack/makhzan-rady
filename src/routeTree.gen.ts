@@ -18,6 +18,7 @@ import { Route as AuthenticatedClosingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDataTransferReferenceRouteImport } from './routes/_authenticated/data-transfer-reference'
 import { Route as AuthenticatedDeliveryAgentsRouteImport } from './routes/_authenticated/delivery-agents'
+import { Route as AuthenticatedKassebniDataRouteImport } from './routes/_authenticated/kassebni-data'
 import { Route as AuthenticatedOperationsRouteImport } from './routes/_authenticated/operations'
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
 import { Route as AuthenticatedProductsRouteImport } from './routes/_authenticated/products'
@@ -40,6 +41,7 @@ import { Route as ApiPublicOauthUserinfoRouteImport } from './routes/api/public/
 import { Route as ApiPublicIntegrationsModratorDeliveryCatalogRouteImport } from './routes/api/public/integrations/modrator/delivery-catalog'
 import { Route as ApiPublicIntegrationsModratorDispatchRouteImport } from './routes/api/public/integrations/modrator/dispatch'
 import { Route as ApiPublicIntegrationsModratorOrdersRouteImport } from './routes/api/public/integrations/modrator/orders'
+import { Route as ApiPublicIntegrationsModratorProductsRouteImport } from './routes/api/public/integrations/modrator/products'
 import { Route as ApiPublicIntegrationsModratorWebhookSecretRouteImport } from './routes/api/public/integrations/modrator/webhook-secret'
 import { Route as ApiPublicIntegrationsV1DeliveryCatalogRouteImport } from './routes/api/public/integrations/v1/delivery-catalog'
 import { Route as ApiPublicIntegrationsV1DispatchRouteImport } from './routes/api/public/integrations/v1/dispatch'
@@ -95,6 +97,12 @@ const AuthenticatedDeliveryAgentsRoute =
   AuthenticatedDeliveryAgentsRouteImport.update({
     id: '/delivery-agents',
     path: '/delivery-agents',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedKassebniDataRoute =
+  AuthenticatedKassebniDataRouteImport.update({
+    id: '/kassebni-data',
+    path: '/kassebni-data',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedOperationsRoute = AuthenticatedOperationsRouteImport.update({
@@ -215,6 +223,12 @@ const ApiPublicIntegrationsModratorOrdersRoute =
     path: '/api/public/integrations/modrator/orders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicIntegrationsModratorProductsRoute =
+  ApiPublicIntegrationsModratorProductsRouteImport.update({
+    id: '/api/public/integrations/modrator/products',
+    path: '/api/public/integrations/modrator/products',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicIntegrationsModratorWebhookSecretRoute =
   ApiPublicIntegrationsModratorWebhookSecretRouteImport.update({
     id: '/api/public/integrations/modrator/webhook-secret',
@@ -279,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/data-transfer-reference': typeof AuthenticatedDataTransferReferenceRoute
   '/delivery-agents': typeof AuthenticatedDeliveryAgentsRoute
+  '/kassebni-data': typeof AuthenticatedKassebniDataRoute
   '/operations': typeof AuthenticatedOperationsRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -301,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
+  '/api/public/integrations/modrator/products': typeof ApiPublicIntegrationsModratorProductsRoute
   '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
   '/api/public/integrations/v1/delivery-catalog': typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
   '/api/public/integrations/v1/dispatch': typeof ApiPublicIntegrationsV1DispatchRoute
@@ -320,6 +336,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/data-transfer-reference': typeof AuthenticatedDataTransferReferenceRoute
   '/delivery-agents': typeof AuthenticatedDeliveryAgentsRoute
+  '/kassebni-data': typeof AuthenticatedKassebniDataRoute
   '/operations': typeof AuthenticatedOperationsRoute
   '/orders': typeof AuthenticatedOrdersRoute
   '/products': typeof AuthenticatedProductsRoute
@@ -342,6 +359,7 @@ export interface FileRoutesByTo {
   '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
+  '/api/public/integrations/modrator/products': typeof ApiPublicIntegrationsModratorProductsRoute
   '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
   '/api/public/integrations/v1/delivery-catalog': typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
   '/api/public/integrations/v1/dispatch': typeof ApiPublicIntegrationsV1DispatchRoute
@@ -363,6 +381,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/data-transfer-reference': typeof AuthenticatedDataTransferReferenceRoute
   '/_authenticated/delivery-agents': typeof AuthenticatedDeliveryAgentsRoute
+  '/_authenticated/kassebni-data': typeof AuthenticatedKassebniDataRoute
   '/_authenticated/operations': typeof AuthenticatedOperationsRoute
   '/_authenticated/orders': typeof AuthenticatedOrdersRoute
   '/_authenticated/products': typeof AuthenticatedProductsRoute
@@ -385,6 +404,7 @@ export interface FileRoutesById {
   '/api/public/integrations/modrator/delivery-catalog': typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   '/api/public/integrations/modrator/dispatch': typeof ApiPublicIntegrationsModratorDispatchRoute
   '/api/public/integrations/modrator/orders': typeof ApiPublicIntegrationsModratorOrdersRoute
+  '/api/public/integrations/modrator/products': typeof ApiPublicIntegrationsModratorProductsRoute
   '/api/public/integrations/modrator/webhook-secret': typeof ApiPublicIntegrationsModratorWebhookSecretRoute
   '/api/public/integrations/v1/delivery-catalog': typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
   '/api/public/integrations/v1/dispatch': typeof ApiPublicIntegrationsV1DispatchRoute
@@ -406,6 +426,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/data-transfer-reference'
     | '/delivery-agents'
+    | '/kassebni-data'
     | '/operations'
     | '/orders'
     | '/products'
@@ -428,6 +449,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
+    | '/api/public/integrations/modrator/products'
     | '/api/public/integrations/modrator/webhook-secret'
     | '/api/public/integrations/v1/delivery-catalog'
     | '/api/public/integrations/v1/dispatch'
@@ -447,6 +469,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/data-transfer-reference'
     | '/delivery-agents'
+    | '/kassebni-data'
     | '/operations'
     | '/orders'
     | '/products'
@@ -469,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
+    | '/api/public/integrations/modrator/products'
     | '/api/public/integrations/modrator/webhook-secret'
     | '/api/public/integrations/v1/delivery-catalog'
     | '/api/public/integrations/v1/dispatch'
@@ -489,6 +513,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/data-transfer-reference'
     | '/_authenticated/delivery-agents'
+    | '/_authenticated/kassebni-data'
     | '/_authenticated/operations'
     | '/_authenticated/orders'
     | '/_authenticated/products'
@@ -511,6 +536,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/modrator/delivery-catalog'
     | '/api/public/integrations/modrator/dispatch'
     | '/api/public/integrations/modrator/orders'
+    | '/api/public/integrations/modrator/products'
     | '/api/public/integrations/modrator/webhook-secret'
     | '/api/public/integrations/v1/delivery-catalog'
     | '/api/public/integrations/v1/dispatch'
@@ -536,6 +562,7 @@ export interface RootRouteChildren {
   ApiPublicIntegrationsModratorDeliveryCatalogRoute: typeof ApiPublicIntegrationsModratorDeliveryCatalogRoute
   ApiPublicIntegrationsModratorDispatchRoute: typeof ApiPublicIntegrationsModratorDispatchRoute
   ApiPublicIntegrationsModratorOrdersRoute: typeof ApiPublicIntegrationsModratorOrdersRoute
+  ApiPublicIntegrationsModratorProductsRoute: typeof ApiPublicIntegrationsModratorProductsRoute
   ApiPublicIntegrationsModratorWebhookSecretRoute: typeof ApiPublicIntegrationsModratorWebhookSecretRoute
   ApiPublicIntegrationsV1DeliveryCatalogRoute: typeof ApiPublicIntegrationsV1DeliveryCatalogRoute
   ApiPublicIntegrationsV1DispatchRoute: typeof ApiPublicIntegrationsV1DispatchRoute
@@ -609,6 +636,13 @@ declare module '@tanstack/react-router' {
       path: '/delivery-agents'
       fullPath: '/delivery-agents'
       preLoaderRoute: typeof AuthenticatedDeliveryAgentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/kassebni-data': {
+      id: '/_authenticated/kassebni-data'
+      path: '/kassebni-data'
+      fullPath: '/kassebni-data'
+      preLoaderRoute: typeof AuthenticatedKassebniDataRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/operations': {
@@ -765,6 +799,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIntegrationsModratorOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/integrations/modrator/products': {
+      id: '/api/public/integrations/modrator/products'
+      path: '/api/public/integrations/modrator/products'
+      fullPath: '/api/public/integrations/modrator/products'
+      preLoaderRoute: typeof ApiPublicIntegrationsModratorProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/integrations/modrator/webhook-secret': {
       id: '/api/public/integrations/modrator/webhook-secret'
       path: '/api/public/integrations/modrator/webhook-secret'
@@ -838,6 +879,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDataTransferReferenceRoute: typeof AuthenticatedDataTransferReferenceRoute
   AuthenticatedDeliveryAgentsRoute: typeof AuthenticatedDeliveryAgentsRoute
+  AuthenticatedKassebniDataRoute: typeof AuthenticatedKassebniDataRoute
   AuthenticatedOperationsRoute: typeof AuthenticatedOperationsRoute
   AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
   AuthenticatedProductsRoute: typeof AuthenticatedProductsRoute
@@ -860,6 +902,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDataTransferReferenceRoute:
     AuthenticatedDataTransferReferenceRoute,
   AuthenticatedDeliveryAgentsRoute: AuthenticatedDeliveryAgentsRoute,
+  AuthenticatedKassebniDataRoute: AuthenticatedKassebniDataRoute,
   AuthenticatedOperationsRoute: AuthenticatedOperationsRoute,
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedProductsRoute: AuthenticatedProductsRoute,
@@ -910,6 +953,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicIntegrationsModratorDispatchRoute,
   ApiPublicIntegrationsModratorOrdersRoute:
     ApiPublicIntegrationsModratorOrdersRoute,
+  ApiPublicIntegrationsModratorProductsRoute:
+    ApiPublicIntegrationsModratorProductsRoute,
   ApiPublicIntegrationsModratorWebhookSecretRoute:
     ApiPublicIntegrationsModratorWebhookSecretRoute,
   ApiPublicIntegrationsV1DeliveryCatalogRoute:

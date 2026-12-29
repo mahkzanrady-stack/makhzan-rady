@@ -49,22 +49,49 @@ describe("Modrator order contract", () => {
   it.each(["order.updated", "order.status_changed", "order.cancelled"])(
     "accepts %s with modrator_order_id only (partial update)",
     (event) => {
-      expect(
-        modratorOrderSchema.safeParse({ event, modrator_order_id: "order-1" }).success,
-      ).toBe(true);
+      expect(modratorOrderSchema.safeParse({ event, modrator_order_id: "order-1" }).success).toBe(
+        true,
+      );
     },
   );
 
-  it("accepts order.created when every item has its required modrator_product_id",
-    (event) => {
-      const payload = minimal("order.created");
-      payload.items = [
-        { modrator_product_id: "product-1", name: "منتج 1" },
-        { modrator_product_id: "product-2", name: "منتج 2" },
-      ];
-
-      expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+  it("accepts an optional order_reference alongside the stable Modrator match id", () => {
+    const parsed = modratorOrderSchema.parse({
+      ...minimal("order.updated"),
+      order_reference: "MOD-1042",
     });
+    expect(parsed.modrator_order_id).toBe("order-1");
+    expect(parsed.order_reference).toBe("MOD-1042");
+    expect(
+      modratorOrderSchema.parse({ ...minimal("order.updated"), order_reference: null })
+        .order_reference,
+    ).toBeUndefined();
+  });
+
+  it("does not expect product images or purchase price in order items", () => {
+    const payload = minimal("order.created");
+    payload.items = [
+      {
+        modrator_product_id: "product-1",
+        name: "منتج",
+        image_url: "https://dafter.test/product.png",
+        purchase_price: 75,
+      },
+    ];
+    const parsed = modratorOrderSchema.parse(payload);
+    expect(parsed.items?.[0]).not.toHaveProperty("image_url");
+    expect(parsed.items?.[0]).not.toHaveProperty("purchase_price");
+  });
+
+  it("accepts order.created when every item has its required modrator_product_id", (event) => {
+    const payload = minimal("order.created");
+    payload.items = [
+      { modrator_product_id: "product-1", name: "منتج 1" },
+      { modrator_product_id: "product-2", name: "منتج 2" },
+    ];
+
+    expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+  });
 
   it.each(["order.created", "order.updated"])(
     "rejects %s when the second item's modrator_product_id is empty and reports its exact path",
@@ -200,16 +227,15 @@ describe("Modrator order contract", () => {
     ).toBe(true);
   });
 
-  it("accepts the minimal Golden Payload A for order.created without customer, item names, occurred_at, shipping_fee or delivery zone",
-    (event) => {
-      const payload: TestPayload = {
-        event: "order.created",
-        modrator_order_id: "order-1",
-        items: [{ modrator_product_id: "product-1" }],
-        financials: { total_cod_amount: 125 },
-      };
-      expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
-    });
+  it("accepts the minimal Golden Payload A for order.created without customer, item names, occurred_at, shipping_fee or delivery zone", (event) => {
+    const payload: TestPayload = {
+      event: "order.created",
+      modrator_order_id: "order-1",
+      items: [{ modrator_product_id: "product-1" }],
+      financials: { total_cod_amount: 125 },
+    };
+    expect(modratorOrderSchema.safeParse(payload).success).toBe(true);
+  });
 
   it("accepts event_type alongside the standard event field", () => {
     const payload = minimal("order.created");
@@ -307,10 +333,7 @@ describe("Modrator order contract", () => {
   it("extracts exact technical missing-field names without duplicates", () => {
     const payload = minimal("order.created");
     payload.modrator_order_id = "";
-    payload.items = [
-      { modrator_product_id: "product-1" },
-      { modrator_product_id: "" },
-    ];
+    payload.items = [{ modrator_product_id: "product-1" }, { modrator_product_id: "" }];
     delete (payload.financials as Record<string, unknown>)["total_cod_amount"];
     const result = modratorOrderSchema.safeParse(payload);
     expect(result.success).toBe(false);

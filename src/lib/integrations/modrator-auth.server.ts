@@ -43,7 +43,8 @@ export async function authenticateModratorRequest(
     return { userId: null, error: "insufficient_scope" };
 
   const requiresInstallation = allowedScopes.some(
-    (scope) => scope === "delivery_catalog:read" || scope === "orders:write",
+    (scope) =>
+      scope === "delivery_catalog:read" || scope === "orders:write" || scope === "products:write",
   );
   if (requiresInstallation) {
     if (!tokenRow.installation_id) return { userId: null, error: "insufficient_scope" };

@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sha256Hex } from "@/lib/oauth/crypto.server";
 import { authenticateModratorRequest } from "./modrator-auth.server";
 import { dispatchModratorOutboxBounded } from "./modrator-dispatcher.server";
+import { dispatchIntegrationOutboxEvents } from "./integration-dispatcher.server";
 import { extractModratorOrderMissingFields, modratorOrderSchema } from "./modrator-order-contract";
 
 type Json = string | number | boolean | null | { [key: string]: Json } | Json[];
@@ -26,8 +27,21 @@ export function buildModratorRpcPayload(
       ? (rawInput as { [key: string]: Json })
       : {};
   const payload: { [key: string]: Json } = { ...base };
-  if (payload["occurred_at"] === null || payload["occurred_at"] === undefined || payload["occurred_at"] === "") {
+  if (
+    payload["occurred_at"] === null ||
+    payload["occurred_at"] === undefined ||
+    payload["occurred_at"] === ""
+  ) {
     payload["occurred_at"] = fallbackOccurredAt;
+  }
+  if (Array.isArray(payload["items"])) {
+    payload["items"] = payload["items"].map((entry) => {
+      if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return entry;
+      const orderItem = { ...entry };
+      delete orderItem["image_url"];
+      delete orderItem["purchase_price"];
+      return orderItem;
+    });
   }
   payload["idempotency_key"] = eventKey;
   return payload;
@@ -35,39 +49,6 @@ export function buildModratorRpcPayload(
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
-
-type ModratorItemProductFields = {
-  modrator_product_id?: string;
-  dafter_product_id?: string;
-  image_url?: string;
-  purchase_price?: number;
-};
-
-async function persistModratorProductFields(
-  userId: string,
-  items: ModratorItemProductFields[] | undefined,
-): Promise<void> {
-  for (const item of items ?? []) {
-    const changes: { image_url?: string; purchase_price?: number } = {};
-    if (item.image_url !== undefined) changes.image_url = item.image_url;
-    if (item.purchase_price !== undefined) changes.purchase_price = item.purchase_price;
-    if (Object.keys(changes).length === 0) continue;
-
-    const match = item.dafter_product_id
-      ? { user_id: userId, id: item.dafter_product_id }
-      : item.modrator_product_id
-        ? { user_id: userId, modrator_product_id: item.modrator_product_id }
-        : null;
-    if (!match) continue;
-
-    const { error } = await (supabaseAdmin as any)
-      .from("products")
-      .update(changes)
-      .match(match);
-    if (error) throw new Error("modrator_product_update_failed");
-  }
-}
-
 export async function receiveModratorOrder(request: Request): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const rawBody = await request.text();
@@ -105,12 +86,17 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   if (parsed.data.idempotency_key && parsed.data.idempotency_key !== eventKey)
     return json({ error: "idempotency_key_mismatch" }, 422);
   const payloadHash = await sha256Hex(rawBody);
+  const tokenHash = await sha256Hex((request.headers.get("authorization") ?? "").slice(7).trim());
   const { data, error } = await supabaseAdmin.rpc("apply_modrator_order_event", {
     p_user_id: auth.userId,
     p_installation_id: installationId,
-    p_token_hash: await sha256Hex((request.headers.get("authorization") ?? "").slice(7).trim()),
+    p_token_hash: tokenHash,
     p_payload_hash: payloadHash,
-    p_payload: buildModratorRpcPayload(input, parsed.data.occurred_at ?? new Date().toISOString(), eventKey),
+    p_payload: buildModratorRpcPayload(
+      input,
+      parsed.data.occurred_at ?? new Date().toISOString(),
+      eventKey,
+    ),
   });
   // Only non-sensitive error codes are returned or retained; never the raw payload or credentials.
   const result = data as Record<string, unknown> | null;
@@ -136,10 +122,29 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   if (!result) return json({ error: "order_processing_failed" }, 503);
   const status = typeof result["http_status"] === "number" ? result["http_status"] : 200;
   if (status < 300) {
-    try {
-      await persistModratorProductFields(auth.userId, parsed.data.items);
-    } catch {
-      return json({ error: "product_processing_failed" }, 503);
+    if (parsed.data.order_reference && result["reason"] !== "stale_event") {
+      // Generated Supabase types do not include the RPC until types are regenerated.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: referenceData, error: referenceError } = await (supabaseAdmin as any).rpc(
+        "set_modrator_order_reference",
+        {
+          p_user_id: auth.userId,
+          p_installation_id: installationId,
+          p_token_hash: tokenHash,
+          p_modrator_order_id: parsed.data.modrator_order_id,
+          p_order_reference: parsed.data.order_reference,
+        },
+      );
+      const referenceResult = referenceData as Record<string, unknown> | null;
+      if (
+        referenceError ||
+        !referenceResult ||
+        (typeof referenceResult["http_status"] === "number" &&
+          referenceResult["http_status"] >= 300)
+      ) {
+        return json({ error: "order_reference_processing_failed" }, 503);
+      }
+      await dispatchIntegrationOutboxEvents({ appSlug: "kassebni", userId: auth.userId });
     }
     await dispatchModratorOutboxBounded(auth.userId);
   }

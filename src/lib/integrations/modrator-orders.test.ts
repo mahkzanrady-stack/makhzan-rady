@@ -3,23 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   upsert: vi.fn(),
-  update: vi.fn(),
-  match: vi.fn(),
   auth: vi.fn(),
   dispatch: vi.fn(),
   dispatchBounded: vi.fn(),
+  dispatchKassebni: vi.fn(),
   signature: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: {
-    rpc: mocks.rpc,
-    from: () => ({ upsert: mocks.upsert, update: mocks.update }),
-  },
+  supabaseAdmin: { rpc: mocks.rpc, from: () => ({ upsert: mocks.upsert }) },
 }));
 vi.mock("./modrator-auth.server", () => ({ authenticateModratorRequest: mocks.auth }));
 vi.mock("./modrator-dispatcher.server", () => ({
   dispatchModratorOutbox: mocks.dispatch,
   dispatchModratorOutboxBounded: mocks.dispatchBounded,
+}));
+vi.mock("./integration-dispatcher.server", () => ({
+  dispatchIntegrationOutboxEvents: mocks.dispatchKassebni,
 }));
 import {
   buildModratorRpcPayload,
@@ -77,10 +76,9 @@ beforeEach(() => {
   mocks.signature.mockResolvedValue(true);
   mocks.rpc.mockResolvedValue({ data: { order_id: "order-1", updated: true }, error: null });
   mocks.upsert.mockResolvedValue({ error: null });
-  mocks.update.mockReturnValue({ match: mocks.match });
-  mocks.match.mockResolvedValue({ error: null });
   mocks.dispatch.mockResolvedValue({ processed: 0, results: [] });
   mocks.dispatchBounded.mockResolvedValue(undefined);
+  mocks.dispatchKassebni.mockResolvedValue({ claimed: 0, delivered: 0, failed: 0, deadLetter: 0 });
 });
 
 describe("Modrator receiver isolation and atomic processing", () => {
@@ -127,47 +125,26 @@ describe("Modrator receiver isolation and atomic processing", () => {
     );
   });
 
-  it("stores incoming image_url and purchase_price by Modrator product id", async () => {
+  it("passes order_reference to its separate persistence RPC and Kassebni dispatch", async () => {
     const payload = validOrderPayload();
-    payload.items = [
-      {
-        modrator_product_id: "product-1",
-        name: "منتج",
-        image_url: "https://dafter.test/product.png",
-        purchase_price: 75,
-      },
-    ];
+    payload["order_reference"] = "MOD-1042";
 
     const response = await receiveModratorOrder(request(payload));
 
     expect(response.status).toBe(200);
-    expect(mocks.update).toHaveBeenCalledWith({
-      image_url: "https://dafter.test/product.png",
-      purchase_price: 75,
-    });
-    expect(mocks.match).toHaveBeenCalledWith({
-      user_id: "user-a",
-      modrator_product_id: "product-1",
-    });
-  });
-
-  it("stores incoming product fields by Dafter product id when provided", async () => {
-    const payload = validOrderPayload();
-    payload.items = [
-      {
-        modrator_product_id: "product-1",
-        dafter_product_id: "22222222-2222-4222-8222-222222222222",
-        image_url: "https://dafter.test/product.png",
-      },
-    ];
-
-    const response = await receiveModratorOrder(request(payload));
-
-    expect(response.status).toBe(200);
-    expect(mocks.update).toHaveBeenCalledWith({ image_url: "https://dafter.test/product.png" });
-    expect(mocks.match).toHaveBeenCalledWith({
-      user_id: "user-a",
-      id: "22222222-2222-4222-8222-222222222222",
+    expect(mocks.rpc).toHaveBeenNthCalledWith(
+      2,
+      "set_modrator_order_reference",
+      expect.objectContaining({
+        p_user_id: "user-a",
+        p_installation_id: installation,
+        p_modrator_order_id: "order-1",
+        p_order_reference: "MOD-1042",
+      }),
+    );
+    expect(mocks.dispatchKassebni).toHaveBeenCalledWith({
+      appSlug: "kassebni",
+      userId: "user-a",
     });
   });
 
@@ -199,6 +176,25 @@ describe("Modrator receiver isolation and atomic processing", () => {
     const financials = payload["financials"] as Record<string, unknown>;
     expect("shipping_fee" in financials).toBe(true);
     expect(financials["shipping_fee"]).toBeNull();
+  });
+
+  it("strips product image and purchase-price fields from order items", () => {
+    const payload = buildModratorRpcPayload(
+      {
+        event: "order.updated",
+        modrator_order_id: "order-1",
+        items: [
+          {
+            modrator_product_id: "product-1",
+            image_url: "https://dafter.test/product.png",
+            purchase_price: 75,
+          },
+        ],
+      },
+      "2026-12-11T20:00:00.000Z",
+      "event-1",
+    );
+    expect(payload["items"]).toEqual([{ modrator_product_id: "product-1" }]);
   });
 
   it("forwards explicit nulls from the raw body and never invents absent keys", async () => {
