@@ -35,6 +35,39 @@ export function buildModratorRpcPayload(
 function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
+
+type ModratorItemProductFields = {
+  modrator_product_id?: string;
+  dafter_product_id?: string;
+  image_url?: string;
+  purchase_price?: number;
+};
+
+async function persistModratorProductFields(
+  userId: string,
+  items: ModratorItemProductFields[] | undefined,
+): Promise<void> {
+  for (const item of items ?? []) {
+    const changes: { image_url?: string; purchase_price?: number } = {};
+    if (item.image_url !== undefined) changes.image_url = item.image_url;
+    if (item.purchase_price !== undefined) changes.purchase_price = item.purchase_price;
+    if (Object.keys(changes).length === 0) continue;
+
+    const match = item.dafter_product_id
+      ? { user_id: userId, id: item.dafter_product_id }
+      : item.modrator_product_id
+        ? { user_id: userId, modrator_product_id: item.modrator_product_id }
+        : null;
+    if (!match) continue;
+
+    const { error } = await (supabaseAdmin as any)
+      .from("products")
+      .update(changes)
+      .match(match);
+    if (error) throw new Error("modrator_product_update_failed");
+  }
+}
+
 export async function receiveModratorOrder(request: Request): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const rawBody = await request.text();
@@ -102,6 +135,13 @@ export async function receiveModratorOrder(request: Request): Promise<Response> 
   }
   if (!result) return json({ error: "order_processing_failed" }, 503);
   const status = typeof result["http_status"] === "number" ? result["http_status"] : 200;
-  if (status < 300) await dispatchModratorOutboxBounded(auth.userId);
+  if (status < 300) {
+    try {
+      await persistModratorProductFields(auth.userId, parsed.data.items);
+    } catch {
+      return json({ error: "product_processing_failed" }, 503);
+    }
+    await dispatchModratorOutboxBounded(auth.userId);
+  }
   return json(result, status);
 }

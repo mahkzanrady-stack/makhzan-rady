@@ -3,13 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   upsert: vi.fn(),
+  update: vi.fn(),
+  match: vi.fn(),
   auth: vi.fn(),
   dispatch: vi.fn(),
   dispatchBounded: vi.fn(),
   signature: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({
-  supabaseAdmin: { rpc: mocks.rpc, from: () => ({ upsert: mocks.upsert }) },
+  supabaseAdmin: {
+    rpc: mocks.rpc,
+    from: () => ({ upsert: mocks.upsert, update: mocks.update }),
+  },
 }));
 vi.mock("./modrator-auth.server", () => ({ authenticateModratorRequest: mocks.auth }));
 vi.mock("./modrator-dispatcher.server", () => ({
@@ -72,6 +77,8 @@ beforeEach(() => {
   mocks.signature.mockResolvedValue(true);
   mocks.rpc.mockResolvedValue({ data: { order_id: "order-1", updated: true }, error: null });
   mocks.upsert.mockResolvedValue({ error: null });
+  mocks.update.mockReturnValue({ match: mocks.match });
+  mocks.match.mockResolvedValue({ error: null });
   mocks.dispatch.mockResolvedValue({ processed: 0, results: [] });
   mocks.dispatchBounded.mockResolvedValue(undefined);
 });
@@ -118,6 +125,50 @@ describe("Modrator receiver isolation and atomic processing", () => {
         }),
       }),
     );
+  });
+
+  it("stores incoming image_url and purchase_price by Modrator product id", async () => {
+    const payload = validOrderPayload();
+    payload.items = [
+      {
+        modrator_product_id: "product-1",
+        name: "منتج",
+        image_url: "https://dafter.test/product.png",
+        purchase_price: 75,
+      },
+    ];
+
+    const response = await receiveModratorOrder(request(payload));
+
+    expect(response.status).toBe(200);
+    expect(mocks.update).toHaveBeenCalledWith({
+      image_url: "https://dafter.test/product.png",
+      purchase_price: 75,
+    });
+    expect(mocks.match).toHaveBeenCalledWith({
+      user_id: "user-a",
+      modrator_product_id: "product-1",
+    });
+  });
+
+  it("stores incoming product fields by Dafter product id when provided", async () => {
+    const payload = validOrderPayload();
+    payload.items = [
+      {
+        modrator_product_id: "product-1",
+        dafter_product_id: "22222222-2222-4222-8222-222222222222",
+        image_url: "https://dafter.test/product.png",
+      },
+    ];
+
+    const response = await receiveModratorOrder(request(payload));
+
+    expect(response.status).toBe(200);
+    expect(mocks.update).toHaveBeenCalledWith({ image_url: "https://dafter.test/product.png" });
+    expect(mocks.match).toHaveBeenCalledWith({
+      user_id: "user-a",
+      id: "22222222-2222-4222-8222-222222222222",
+    });
   });
 
   it("acknowledges stale events without reporting an update", async () => {

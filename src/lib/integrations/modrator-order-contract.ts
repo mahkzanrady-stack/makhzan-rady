@@ -65,6 +65,8 @@ const item = z.object({
   quantity: optionalNullablePositiveNumber(),
   unit_price: optionalNullableNumber(),
   cost_price: optionalNullableNumber(),
+  purchase_price: optionalNullableNumber(),
+  image_url: optionalNullableString(4000),
   total_price: optionalNullableNumber(),
   notes: optionalNullableString(2000),
 });
