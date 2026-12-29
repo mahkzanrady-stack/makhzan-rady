@@ -190,6 +190,7 @@ function ReceiptOrderCard({ order: o, products, rate, checked, onCheck }: { orde
       <div className="flex items-start gap-3">
         <input type="checkbox" aria-label={`تحديد الطلب #${o.order_no}`} className="mt-1 size-5 shrink-0 accent-primary" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
         <div className="min-w-0 flex-1 space-y-1 text-sm">
+          <p className="truncate text-xs text-muted-foreground">طلب #{o.order_no}{o.order_reference ? ` · مرجع ${o.order_reference}` : ""}</p>
           <p className="truncate font-bold">{products.length ? products.join("، ") : "—"}</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
             <span>{gov} · {area}</span>
@@ -204,6 +205,7 @@ function ReceiptOrderCard({ order: o, products, rate, checked, onCheck }: { orde
         <div className="mt-3 border-t pt-3">
           <DetailGrid>
             <CardField label="رقم الطلب">#{o.order_no}</CardField>
+            {o.order_reference ? <CardField label="مرجع الطلب">{o.order_reference}</CardField> : null}
             <CardField label="المستفيد">{o.beneficiaries?.name ?? "—"}</CardField>
             <CardField label="الهاتف">{o.beneficiaries?.phone ?? "—"}</CardField>
             <CardField label="العنوان">{o.address ?? "—"}</CardField>

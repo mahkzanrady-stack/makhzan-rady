@@ -24,6 +24,7 @@ export type V1Order = {
   dafter_order_id: string;
   dafter_order_no: number;
   order_no: number;
+  order_reference: string | null;
   modrator_order_id: string | null;
   canonical_status: string | null;
   dafter_status: string;
@@ -45,6 +46,7 @@ export type V1Order = {
 type OrderRow = {
   id: string;
   order_no: number;
+  order_reference: string | null;
   modrator_order_id: string | null;
   status: string;
   return_state: string | null;
@@ -54,7 +56,7 @@ type OrderRow = {
 };
 
 const ORDER_COLUMNS =
-  "id, order_no, modrator_order_id, status, return_state, shipping_cost, shipping_cost_confirmed, updated_at";
+  "id, order_no, order_reference, modrator_order_id, status, return_state, shipping_cost, shipping_cost_confirmed, updated_at";
 
 /**
  * Resolve canonical statuses through the DB source of truth
@@ -238,6 +240,7 @@ export async function listV1Orders(input: {
     dafter_order_id: r.id,
     dafter_order_no: Number(r.order_no),
     order_no: Number(r.order_no),
+    order_reference: r.order_reference,
     modrator_order_id: r.modrator_order_id,
     canonical_status: canonicalById.get(r.id) ?? null,
     dafter_status: r.status,

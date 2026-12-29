@@ -234,6 +234,7 @@ function OrderCard({
         : "";
     const lines = [
       `رقم الطلب: #${order.order_no}`,
+      ...(order.order_reference ? [`مرجع الطلب: ${order.order_reference}`] : []),
       `اسم العميل: ${order.beneficiaries?.name ?? "—"}`,
       `الهاتف: ${order.beneficiaries?.phone ?? "—"}`,
       `المحافظة: ${orderGovernorate}`,
@@ -274,6 +275,13 @@ function OrderCard({
             #{o.order_no}
           </CopyValue>
         </span>
+        {o.order_reference ? (
+          <span dir="ltr" className="max-w-full truncate rounded-full border border-[#D8E4EB] bg-white px-3 py-2 text-xs font-bold text-[#14586E]">
+            <CopyValue value={o.order_reference} label="مرجع الطلب" dir="ltr">
+              مرجع: {o.order_reference}
+            </CopyValue>
+          </span>
+        ) : null}
         <button
           type="button"
           aria-label="نسخ الطلب بالكامل"
@@ -399,6 +407,11 @@ function OrderCard({
                   #{o.order_no}
                 </CopyValue>
               </OrderDetailCell>
+              {o.order_reference ? (
+                <OrderDetailCell label="مرجع الطلب">
+                  <CopyValue value={o.order_reference} label="مرجع الطلب" dir="ltr" />
+                </OrderDetailCell>
+              ) : null}
               <OrderDetailCell label="تاريخ الطلب">{fmtDate(o.occurred_at)}</OrderDetailCell>
               <OrderDetailCell label="المستفيد">
                 <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
@@ -552,7 +565,7 @@ function OrdersPage() {
     if (status === "due" ? o.settlement_status !== "due" : status === "closed" ? o.settlement_status !== "closed" : status && o.status !== status) return false;
     if (agentF && o.agent_id !== agentF) return false;
     if (merchantF && o.merchant_id !== merchantF) return false;
-    if (q.trim() && !`${o.order_no} ${o.beneficiaries?.name ?? ""} ${o.delivery_zones?.name ?? ""} ${o.agents?.name ?? ""}`.includes(q.trim())) return false;
+    if (q.trim() && !`${o.order_no} ${o.order_reference ?? ""} ${o.beneficiaries?.name ?? ""} ${o.delivery_zones?.name ?? ""} ${o.agents?.name ?? ""}`.includes(q.trim())) return false;
     return true;
   });
 
@@ -818,7 +831,7 @@ function AssignDialog({ order, agents, onClose }: { order: Order | null; agents:
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>إسناد الطلب{order ? ` #${order.order_no}` : ""} لمندوب</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>إسناد الطلب{order ? ` #${order.order_no}${order.order_reference ? ` · مرجع ${order.order_reference}` : ""}` : ""} لمندوب</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <select className={selectCls} value={agent} onChange={(e) => setAgent(e.target.value)}>
             <option value="">اختار المندوب/الشركة</option>
@@ -956,7 +969,7 @@ function OrderActions({ order, onClose, agents, onDeliver, onReceive }: { order:
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>طلب #{order?.order_no} — {order && ORDER_STATUS[order.status]}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>طلب #{order?.order_no}{order?.order_reference ? ` · مرجع ${order.order_reference}` : ""} — {order && ORDER_STATUS[order.status]}</DialogTitle></DialogHeader>
         {order && (
           <div className="space-y-4">
             <DetailGrid>
@@ -1040,7 +1053,7 @@ function Deliver({ order, onClose }: { order: Order | null; onClose: () => void 
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>تسليم طلب #{order?.order_no}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>تسليم طلب #{order?.order_no}{order?.order_reference ? ` · مرجع ${order.order_reference}` : ""}</DialogTitle></DialogHeader>
         <MobileCards>
           {rows.map((r) => (
             <CardItem key={r.order_item_id}>

@@ -109,6 +109,7 @@ export type Zone = {
 export type Order = {
   id: string;
   order_no: number;
+  order_reference: string | null;
   beneficiary_id: string;
   zone_id: string | null;
   agent_id: string | null;

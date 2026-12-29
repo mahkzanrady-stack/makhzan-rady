@@ -38,7 +38,7 @@ function ReturnsPage() {
     queryFn: async () => {
       const { data, error } = await db
         .from("order_returns")
-        .select("*, orders(order_no, beneficiaries!orders_beneficiary_id_fkey(name)), agents(name)")
+        .select("*, orders(order_no, order_reference, beneficiaries!orders_beneficiary_id_fkey(name)), agents(name)")
         .is("voided_at", null)
         .order("occurred_at", { ascending: false })
         .limit(1000);

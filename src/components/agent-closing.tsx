@@ -148,7 +148,7 @@ export function AgentClosing({ agentId, history }: { agentId: string; history: C
                 {eligible.map((o) => (
                   <TableRow key={o.id}>
                     <TableCell><input type="checkbox" checked={sel.has(o.id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(o.id); else n.delete(o.id); setSel(n); }} /></TableCell>
-                    <TableCell>#{o.order_no}</TableCell><TableCell>{fmtDate(o.occurred_at)}</TableCell><TableCell>{o.beneficiaries?.name}</TableCell>
+                    <TableCell>#{o.order_no}{o.order_reference ? <span className="block text-xs text-muted-foreground">مرجع: {o.order_reference}</span> : null}</TableCell><TableCell>{fmtDate(o.occurred_at)}</TableCell><TableCell>{o.beneficiaries?.name}</TableCell>
                     <TableCell>{o.delivery_zones?.name}</TableCell><TableCell>{ORDER_STATUS[o.status]}</TableCell>
                     <TableCell><b>{fmtEGP(Number(fin?.get(o.id)?.open_net ?? 0))}</b> <span className="text-xs text-muted-foreground">(منتجات {fmtEGP(o.total_amount)})</span></TableCell>
                   </TableRow>

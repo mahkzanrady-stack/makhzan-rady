@@ -14,7 +14,7 @@ import { AccordionCard, AccordionList, CardField, DetailGrid, EmptyState } from 
 import { fmtEGP, fmtDate } from "@/lib/dafter";
 import { ORDER_STATUS, dafterRpc, newKey, selectCls, useOrders, useProductNames, useProgress, useRefreshAll } from "@/lib/delivery";
 
-export type Ret = { id: string; return_no: number; occurred_at: string; orders?: { order_no: number; beneficiaries?: { name: string } | null } | null; agents?: { name: string } | null; notes?: string | null; source: string; return_value: number; return_shipping: number; agent_shipping_share: number; receipt_status?: string };
+export type Ret = { id: string; return_no: number; occurred_at: string; orders?: { order_no: number; order_reference?: string | null; beneficiaries?: { name: string } | null } | null; agents?: { name: string } | null; notes?: string | null; source: string; return_value: number; return_shipping: number; agent_shipping_share: number; receipt_status?: string };
 
 export function AgentReturns({ agentId, history, hideHistory }: { agentId: string; history: Ret[]; hideHistory?: boolean }) {
   const { data: orders } = useOrders();
@@ -96,15 +96,15 @@ export function AgentReturns({ agentId, history, hideHistory }: { agentId: strin
           {benId && <div><Label>الطلب</Label>
             <select className={selectCls} value={orderId} onChange={(e) => { setOrderId(e.target.value); setQty({}); }}>
               <option value="">اختار الطلب</option>
-              {benOrders.map((o) => <option key={o.id} value={o.id}>#{o.order_no} · {fmtDate(o.occurred_at)} · {fmtEGP(o.total_amount)} · {ORDER_STATUS[o.status]} · {o.beneficiaries?.name}</option>)}
+              {benOrders.map((o) => <option key={o.id} value={o.id}>#{o.order_no}{o.order_reference ? ` · مرجع ${o.order_reference}` : ""} · {fmtDate(o.occurred_at)} · {fmtEGP(o.total_amount)} · {ORDER_STATUS[o.status]} · {o.beneficiaries?.name}</option>)}
             </select>
             {!agentOrders.length && <p className="mt-1 text-xs text-muted-foreground">لا توجد طلبات مستلمة مع هذا المندوب</p>}
           </div>}
-          {order && <Button onClick={() => setOpen(true)}>فتح نافذة المرتجع للطلب #{order.order_no}</Button>}
+          {order && <Button onClick={() => setOpen(true)}>فتح نافذة المرتجع للطلب #{order.order_no}{order.order_reference ? ` · مرجع ${order.order_reference}` : ""}</Button>}
           {order && (
             <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto" dir="rtl">
-              <DialogHeader><DialogTitle>مرتجع طلب #{order.order_no} · {order.beneficiaries?.name}</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>مرتجع طلب #{order.order_no}{order.order_reference ? ` · مرجع ${order.order_reference}` : ""} · {order.beneficiaries?.name}</DialogTitle></DialogHeader>
               <div className="space-y-4">
               <div><Label>مصدر المرتجع</Label>
                 <select className={selectCls} value={source} onChange={(e) => { setSource(e.target.value as typeof source); setQty({}); }}>
@@ -173,7 +173,7 @@ export function ReturnsHistory({ rows, showAgent }: { rows: Ret[]; showAgent?: b
         <AccordionCard
           key={r.id}
           icon={<Undo2 className="size-4" />}
-          title={`مرتجع #${r.return_no} · طلب #${r.orders?.order_no ?? "—"}`}
+          title={`مرتجع #${r.return_no} · طلب #${r.orders?.order_no ?? "—"}${r.orders?.order_reference ? ` · مرجع ${r.orders.order_reference}` : ""}`}
           subtitle={`${fmtDate(r.occurred_at)} · ${r.source === "custody" ? "من العهدة" : "بعد التسليم"}${showAgent && r.agents?.name ? ` · ${r.agents.name}` : ""}`}
           badge={<ReceiptBadge status={r.receipt_status} />}
           value={fmtEGP(r.return_value)}
@@ -181,7 +181,7 @@ export function ReturnsHistory({ rows, showAgent }: { rows: Ret[]; showAgent?: b
         >
           <DetailGrid>
             {showAgent && <CardField label="المندوب">{r.agents?.name ?? "—"}</CardField>}
-            <CardField label="الطلب">#{r.orders?.order_no ?? "—"}</CardField>
+            <CardField label="الطلب">#{r.orders?.order_no ?? "—"}{r.orders?.order_reference ? ` · مرجع ${r.orders.order_reference}` : ""}</CardField>
             {r.orders?.beneficiaries?.name ? <CardField label="العميل">{r.orders.beneficiaries.name}</CardField> : null}
             <CardField label="المصدر">{r.source === "custody" ? "من العهدة" : "بعد التسليم"}</CardField>
             <CardField label="قيمة المرتجع">{fmtEGP(r.return_value)}</CardField>

@@ -448,7 +448,7 @@ describe("handleTraderUpserted (real handler)", () => {
 describe("listV1Orders (real handler, DB canonical RPC)", () => {
   const ordersDb = {
     orders: [
-      { id: "o1", user_id: "user-1", modrator_order_id: "m1", status: "delivered", return_state: "pending_full", shipping_cost: 30, shipping_cost_confirmed: true, updated_at: "2026-12-27T03:00:00Z" },
+      { id: "o1", user_id: "user-1", order_no: 101, order_reference: "MOD-1042", modrator_order_id: "m1", status: "delivered", return_state: "pending_full", shipping_cost: 30, shipping_cost_confirmed: true, updated_at: "2026-12-27T03:00:00Z" },
       { id: "o2", user_id: "user-1", modrator_order_id: "m2", status: "returned_full", return_state: null, shipping_cost: 30, shipping_cost_confirmed: true, updated_at: "2026-12-27T02:00:00Z" },
       { id: "o3", user_id: "user-1", modrator_order_id: "m3", status: "delivered", return_state: null, shipping_cost: 30, shipping_cost_confirmed: true, updated_at: "2026-12-27T01:00:00Z" },
     ],
@@ -461,6 +461,7 @@ describe("listV1Orders (real handler, DB canonical RPC)", () => {
     const r = await listV1Orders({ userId: "user-1", limit: 50, offset: 0 });
     expect(mocks.rpc.mock.calls.some((c: any[]) => c[0] === "get_order_canonical_status")).toBe(true);
     expect(r.orders.map((o) => o.canonical_status)).toEqual(["returned", "returned", "delivered"]);
+    expect(r.orders[0]).toMatchObject({ order_no: 101, order_reference: "MOD-1042" });
     expect(r.total).toBe(3);
   });
 

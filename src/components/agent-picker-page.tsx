@@ -18,7 +18,7 @@ export function AgentPickerPage({ mode }: { mode: "returns" | "closings" }) {
     queryKey: ["agent_account", agentId, mode],
     enabled: !!agentId,
     queryFn: async () => {
-      const q = mode === "returns" ? db.from(table).select("*, orders(order_no)") : db.from(table).select("*");
+      const q = mode === "returns" ? db.from(table).select("*, orders(order_no, order_reference)") : db.from(table).select("*");
       const { data, error } = await q.eq("agent_id", agentId).order("occurred_at", { ascending: false });
       if (error) throw error;
       return data ?? [];

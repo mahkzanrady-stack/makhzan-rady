@@ -181,6 +181,8 @@ function baseDb(extra: Record<string, Row[]> = {}): Record<string, Row[]> {
       {
         id: "order-1",
         user_id: USER,
+        order_no: 101,
+        order_reference: "MOD-1042",
         modrator_order_id: "mod-order-1",
         status: "delivered",
         return_state: null,
@@ -292,6 +294,7 @@ describe("v1 routes (real handlers): auth & headers", () => {
     const body = await res.json();
     expect(body.orders).toHaveLength(1);
     expect(body.orders[0].canonical_status).toBe("delivered");
+    expect(body.orders[0]).toMatchObject({ order_no: 101, order_reference: "MOD-1042" });
     expect(body.total).toBe(1);
     expect(body.orders[0].operating_cost.total_operating_cost).toBe(
       body.orders[0].operating_cost.actual_total,

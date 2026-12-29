@@ -48,7 +48,7 @@ function useAgentData(agentId: string) {
       const [led, rec, ret, clo, cus, pay, adj, itm, ror, rit, dlv, rat, his] = await Promise.all([
         db.from("agent_ledger").select("*, agent_payments!agent_ledger_payment_id_fkey(notes)").eq("agent_id", agentId).is("superseded_at", null).order("occurred_at", { ascending: true }),
         db.from("agent_receipts").select("*").eq("agent_id", agentId).order("occurred_at", { ascending: false }),
-        db.from("order_returns").select("*, orders(order_no)").eq("agent_id", agentId).order("occurred_at", { ascending: false }),
+        db.from("order_returns").select("*, orders(order_no, order_reference)").eq("agent_id", agentId).order("occurred_at", { ascending: false }),
         db.from("agent_closings").select("*").eq("agent_id", agentId).order("occurred_at", { ascending: false }),
         db.from("inventory_agent_custody").select("product_id, qty").eq("agent_id", agentId),
         db.from("agent_payments").select("id, payment_no").eq("agent_id", agentId),
@@ -59,13 +59,13 @@ function useAgentData(agentId: string) {
         db
           .from("order_deliveries")
           .select(
-            "*, orders(order_no, beneficiaries!orders_beneficiary_id_fkey(name)), " +
+            "*, orders(order_no, order_reference, beneficiaries!orders_beneficiary_id_fkey(name)), " +
               "order_delivery_items(order_item_id, quantity, value)",
           )
           .eq("agent_id", agentId)
           .order("occurred_at", { ascending: false }),
         db.from("shipping_rates").select("*, delivery_zones(name)").eq("agent_id", agentId).order("valid_from", { ascending: false }),
-        db.from("order_status_history").select("*, orders!inner(order_no, agent_id)").eq("orders.agent_id", agentId).order("created_at", { ascending: false }).limit(2000),
+        db.from("order_status_history").select("*, orders!inner(order_no, order_reference, agent_id)").eq("orders.agent_id", agentId).order("created_at", { ascending: false }).limit(2000),
       ]);
       for (const r of [led, rec, ret, clo, cus, pay, adj, dlv]) if (r.error) throw r.error;
       const custody = new Map<string, number>();
@@ -274,7 +274,7 @@ function OrdersTable({ rows: all }: { rows: any[] }) {
     (!st || o.status === st) &&
     (!from || String(o.occurred_at).slice(0, 10) >= from) &&
     (!to || String(o.occurred_at).slice(0, 10) <= to) &&
-    (!q || `${o.order_no} ${o.beneficiaries?.name ?? ""} ${o.id}`.toLowerCase().includes(q.toLowerCase())));
+    (!q || `${o.order_no} ${o.order_reference ?? ""} ${o.beneficiaries?.name ?? ""} ${o.id}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <Card>
       <CardContent className="overflow-x-auto pt-6">
@@ -292,7 +292,7 @@ function OrdersTable({ rows: all }: { rows: any[] }) {
           <TableBody>
             {rows.map((o) => (
               <TableRow key={o.id}>
-                <TableCell>#{o.order_no}</TableCell><TableCell>{fmtDate(o.occurred_at)}</TableCell><TableCell>{o.beneficiaries?.name}</TableCell><TableCell>{o.delivery_zones?.name}</TableCell>
+                <TableCell>#{o.order_no}{o.order_reference ? <span className="block text-xs text-muted-foreground">مرجع: {o.order_reference}</span> : null}</TableCell><TableCell>{fmtDate(o.occurred_at)}</TableCell><TableCell>{o.beneficiaries?.name}</TableCell><TableCell>{o.delivery_zones?.name}</TableCell>
                 <TableCell className="max-w-56 text-xs">{o.products || "—"}</TableCell>
                 <TableCell>{fmtEGP(o.total_amount)}</TableCell><TableCell>{fmtEGP(o.shipping)}</TableCell><TableCell className="font-semibold">{fmtEGP(o.net)}</TableCell>
                 <TableCell>{ORDER_STATUS[o.status]}{o.is_postponed ? " · مؤجل" : ""}</TableCell><TableCell>{SETTLE_STATUS[o.settlement_status]}</TableCell>
@@ -385,7 +385,7 @@ function DeliveriesList({ rows, pName }: { rows: any[]; pName: (orderItemId: str
       <Table><TableHeader><TableRow><TableHead>رقم التسليم</TableHead><TableHead>التاريخ</TableHead><TableHead>الطلب</TableHead><TableHead>المستفيد</TableHead><TableHead>الأصناف المسلّمة</TableHead><TableHead>القيمة</TableHead><TableHead>ملاحظات</TableHead></TableRow></TableHeader>
         <TableBody>
           {rows.map((d) => (
-            <TableRow key={d.id}><TableCell>#{d.delivery_no}</TableCell><TableCell>{fmtDate(d.occurred_at)}</TableCell><TableCell>#{d.orders?.order_no}</TableCell><TableCell>{d.orders?.beneficiaries?.name ?? "—"}</TableCell>
+            <TableRow key={d.id}><TableCell>#{d.delivery_no}</TableCell><TableCell>{fmtDate(d.occurred_at)}</TableCell><TableCell>#{d.orders?.order_no}{d.orders?.order_reference ? <span className="block text-xs text-muted-foreground">مرجع: {d.orders.order_reference}</span> : null}</TableCell><TableCell>{d.orders?.beneficiaries?.name ?? "—"}</TableCell>
               {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
               <TableCell className="text-xs">{(d.order_delivery_items ?? []).map((i: any) => `${pName(i.order_item_id)} × ${i.quantity}`).join("، ") || "—"}</TableCell>
               <TableCell>{fmtEGP(d.value)}</TableCell><TableCell className="text-xs">{d.notes ?? "—"}</TableCell></TableRow>
@@ -465,7 +465,7 @@ function HistoryTable({ rows }: { rows: any[] }) {
         <Table><TableHeader><TableRow><TableHead>التاريخ</TableHead><TableHead>الطلب</TableHead><TableHead>الحالة</TableHead><TableHead>التسوية</TableHead><TableHead>حالة المرتجع</TableHead><TableHead>المصدر</TableHead><TableHead>بواسطة</TableHead><TableHead>السبب</TableHead></TableRow></TableHeader>
           <TableBody>
             {rows.map((h) => (
-              <TableRow key={h.id}><TableCell className="whitespace-nowrap text-xs">{time(h.created_at)}</TableCell><TableCell>#{h.orders?.order_no}</TableCell>
+              <TableRow key={h.id}><TableCell className="whitespace-nowrap text-xs">{time(h.created_at)}</TableCell><TableCell>#{h.orders?.order_no}{h.orders?.order_reference ? <span className="block text-xs text-muted-foreground">مرجع: {h.orders.order_reference}</span> : null}</TableCell>
                 <TableCell>{st(h.old_status)} ← {st(h.new_status)}</TableCell><TableCell>{se(h.old_settlement)} ← {se(h.new_settlement)}</TableCell>
                 <TableCell>{rs(h.old_return_state)} ← {rs(h.new_return_state)}</TableCell><TableCell className="text-xs">{HIST_SOURCE[h.source] ?? h.source}</TableCell>
                 <TableCell className="text-xs">{names?.get(h.changed_by ?? h.user_id) || "—"}</TableCell><TableCell className="text-xs">{h.reason ?? "—"}</TableCell></TableRow>

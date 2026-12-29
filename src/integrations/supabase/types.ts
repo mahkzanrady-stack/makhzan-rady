@@ -4393,6 +4393,7 @@ export type Database = {
           notes: string | null
           occurred_at: string
           order_no: number
+          order_reference: string | null
           postponed_until: string | null
           return_state: string
           settlement_status: Database["public"]["Enums"]["order_settlement_status"]
@@ -4426,6 +4427,7 @@ export type Database = {
           notes?: string | null
           occurred_at?: string
           order_no?: never
+          order_reference?: string | null
           postponed_until?: string | null
           return_state?: string
           settlement_status?: Database["public"]["Enums"]["order_settlement_status"]
@@ -4458,6 +4460,7 @@ export type Database = {
           notes?: string | null
           occurred_at?: string
           order_no?: never
+          order_reference?: string | null
           postponed_until?: string | null
           return_state?: string
           settlement_status?: Database["public"]["Enums"]["order_settlement_status"]
