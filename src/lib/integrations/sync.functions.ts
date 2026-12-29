@@ -58,9 +58,12 @@ export const getIntegrationSyncFn = createServerFn({ method: "GET" })
         .order("updated_at", { ascending: false })
         .limit(50),
       db
-        .from("dafter_modrator_installations")
-        .select("installation_id,status,updated_at")
+        .from("integration_installations")
+        .select("installation_id,status,environment,scopes,updated_at,integration_apps!inner(slug,is_active)")
         .eq("user_id", context.userId)
+        .eq("environment", "live")
+        .eq("integration_apps.slug", "modrator")
+        .eq("integration_apps.is_active", true)
         .order("updated_at", { ascending: false })
         .limit(50),
       db

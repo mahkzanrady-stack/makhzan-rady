@@ -48,12 +48,15 @@ export async function authenticateModratorRequest(
   if (requiresInstallation) {
     if (!tokenRow.installation_id) return { userId: null, error: "insufficient_scope" };
     const { data: installation, error: installationError } = await supabaseAdmin
-      .from("dafter_modrator_installations")
-      .select("installation_id")
+      .from("integration_installations")
+      .select("installation_id,integration_apps!inner(slug,is_active)")
       .eq("installation_id", tokenRow.installation_id)
       .eq("user_id", tokenRow.user_id)
       .eq("client_id", tokenRow.client_id)
+      .eq("environment", "live")
       .eq("status", "active")
+      .eq("integration_apps.slug", "modrator")
+      .eq("integration_apps.is_active", true)
       .maybeSingle();
     if (installationError || !installation) return { userId: null, error: "invalid_bearer_token" };
   }

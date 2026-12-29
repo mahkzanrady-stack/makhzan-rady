@@ -66,9 +66,12 @@ function isCatalogEvent(eventType: string) {
 async function activeInstallations(userId: string | null) {
   const db = supabaseAdmin as any;
   let query = db
-    .from("dafter_modrator_installations")
-    .select("installation_id,user_id,client_id")
-    .eq("status", "active");
+    .from("integration_installations")
+    .select("installation_id,user_id,client_id,integration_apps!inner(slug,is_active)")
+    .eq("status", "active")
+    .eq("environment", "live")
+    .eq("integration_apps.slug", "modrator")
+    .eq("integration_apps.is_active", true);
   if (userId) query = query.eq("user_id", userId);
   const { data: installations, error } = await query.order("created_at").limit(500);
   if (error) throw new Error("modrator_installations_lookup_failed");
@@ -335,7 +338,10 @@ export async function dispatchModratorOutboxBounded(
       dispatchModratorOutbox(userId, limit),
       new Promise((resolve) => setTimeout(resolve, budgetMs)),
     ]);
-  } catch {
-    /* the outbox retry schedule covers what this attempt could not deliver */
+  } catch (error) {
+    console.warn("[modrator-dispatch] bounded dispatch did not complete", {
+      userId,
+      error: error instanceof Error ? error.message : "dispatch_failed",
+    });
   }
 }
