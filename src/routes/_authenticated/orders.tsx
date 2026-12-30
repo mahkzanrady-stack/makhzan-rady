@@ -16,7 +16,7 @@ import { OrderReturnReceive } from "@/components/order-return-receive";
 import { toast } from "sonner";
 import { fmtEGP, fmtDate } from "@/lib/dafter";
 import {
-  ORDER_STATUS, RETURN_STATE, SETTLE_STATUS, dafterRpc, newKey, selectCls, useAgents, useBeneficiaryList, useMerchantList, useOrders, useProductList, useProductNames, useProgress, useRefreshAll, useZones, type Order, type Zone,
+  ORDER_STATUS, RETURN_STATE, SETTLE_STATUS, dafterRpc, newKey, selectCls, useAgents, useBeneficiaryList, useMerchantList, useOrders, useProductList, useProductNames, useProgress, useRefreshAll, useZones, orderDisplayCode, orderCopyValue, type Order, type Zone,
 } from "@/lib/delivery";
 
 export const Route = createFileRoute("/_authenticated/orders")({
@@ -233,8 +233,7 @@ function OrderCard({
         ? ` · ${RETURN_STATE[order.return_state] ?? order.return_state}`
         : "";
     const lines = [
-      `رقم الطلب: #${order.order_no}`,
-      ...(order.order_reference ? [`مرجع الطلب: ${order.order_reference}`] : []),
+      `رقم الطلب: ${orderDisplayCode(order)}`,
       `اسم العميل: ${order.beneficiaries?.name ?? "—"}`,
       `الهاتف: ${order.beneficiaries?.phone ?? "—"}`,
       `المحافظة: ${orderGovernorate}`,
@@ -271,8 +270,8 @@ function OrderCard({
           dir="ltr"
           className="inline-flex h-9 items-center rounded-full border border-[#D8E4EB] bg-[#EEF3F6] px-3.5 text-[13px] font-extrabold text-[#17708A]"
         >
-          <CopyValue value={o.order_no} label="رقم الطلب" dir="ltr">
-            #{o.order_no}
+          <CopyValue value={orderCopyValue(o)} label="رقم الطلب" dir="ltr">
+            {orderDisplayCode(o)}
           </CopyValue>
         </span>
         {o.order_reference ? (
@@ -403,15 +402,10 @@ function OrderCard({
           >
             <div dir="rtl" className="min-w-0 space-y-3">
               <OrderDetailCell label="كود الطلب">
-                <CopyValue value={o.order_no} label="كود الطلب" dir="ltr">
-                  #{o.order_no}
+                <CopyValue value={orderCopyValue(o)} label="كود الطلب" dir="ltr">
+                  {orderDisplayCode(o)}
                 </CopyValue>
               </OrderDetailCell>
-              {o.order_reference ? (
-                <OrderDetailCell label="مرجع الطلب">
-                  <CopyValue value={o.order_reference} label="مرجع الطلب" dir="ltr" />
-                </OrderDetailCell>
-              ) : null}
               <OrderDetailCell label="تاريخ الطلب">{fmtDate(o.occurred_at)}</OrderDetailCell>
               <OrderDetailCell label="المستفيد">
                 <CopyValue value={o.beneficiaries?.name} label="اسم العميل" />
@@ -555,7 +549,7 @@ function OrdersPage() {
   async function backToNew(o: Order) {
     try {
       await dafterRpc("dafter_order_action", { p_order_id: o.id, p_action: "unassign", p_agent_id: null, p_postponed_until: null });
-      toast.success(`الطلب #${o.order_no} رجع لحالة جديد`);
+      toast.success(`الطلب ${orderDisplayCode(o)} رجع لحالة جديد`);
       refresh();
     } catch { /* toast */ }
   }
@@ -565,7 +559,7 @@ function OrdersPage() {
     if (status === "due" ? o.settlement_status !== "due" : status === "closed" ? o.settlement_status !== "closed" : status && o.status !== status) return false;
     if (agentF && o.agent_id !== agentF) return false;
     if (merchantF && o.merchant_id !== merchantF) return false;
-    if (q.trim() && !`${o.order_no} ${o.order_reference ?? ""} ${o.beneficiaries?.name ?? ""} ${o.delivery_zones?.name ?? ""} ${o.agents?.name ?? ""}`.includes(q.trim())) return false;
+    if (q.trim() && !`${orderCopyValue(o)} ${o.order_no} ${o.order_reference ?? ""} ${o.beneficiaries?.name ?? ""} ${o.delivery_zones?.name ?? ""} ${o.agents?.name ?? ""}`.includes(q.trim())) return false;
     return true;
   });
 
@@ -824,14 +818,14 @@ function AssignDialog({ order, agents, onClose }: { order: Order | null; agents:
     setBusy(true);
     try {
       await dafterRpc("dafter_order_action", { p_order_id: order.id, p_action: "assign", p_agent_id: agent, p_postponed_until: null });
-      toast.success(`تم إسناد الطلب #${order.order_no}`);
+      toast.success(`تم إسناد الطلب ${orderDisplayCode(order)}`);
       refresh(); onClose();
     } catch { /* toast */ } finally { setBusy(false); }
   }
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>إسناد الطلب{order ? ` #${order.order_no}${order.order_reference ? ` · مرجع ${order.order_reference}` : ""}` : ""} لمندوب</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>إسناد الطلب{order ? ` ${orderDisplayCode(order)}` : ""} لمندوب</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <select className={selectCls} value={agent} onChange={(e) => setAgent(e.target.value)}>
             <option value="">اختار المندوب/الشركة</option>

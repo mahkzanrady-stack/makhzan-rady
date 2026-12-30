@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 
 const KASSEBNI = "kassebni";
 
@@ -66,15 +67,15 @@ export const syncAllIntegrationsFn = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { dispatchModratorOutbox } = await import("./modrator-dispatcher.server");
     const { dispatchAllIntegrationOutboxEvents } = await import("./integration-dispatcher.server");
-    let modrator: Record<string, unknown>;
-    let apps: Record<string, unknown> = {};
+    let modrator: Json;
+    let apps: Json = {};
     try {
-      modrator = await dispatchModratorOutbox(context.userId, 50);
+      modrator = (await dispatchModratorOutbox(context.userId, 50)) as Json;
     } catch (error) {
       modrator = { error: error instanceof Error ? error.message : "sync_failed" };
     }
     try {
-      apps = await dispatchAllIntegrationOutboxEvents({ userId: context.userId, limit: 50 });
+      apps = (await dispatchAllIntegrationOutboxEvents({ userId: context.userId, limit: 50 })) as Json;
     } catch (error) {
       apps = { error: error instanceof Error ? error.message : "sync_failed" };
     }

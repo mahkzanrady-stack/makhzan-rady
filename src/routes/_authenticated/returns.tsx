@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Label } from "@/components/ui/label";
-import { selectCls, useAgents } from "@/lib/delivery";
+import { orderCopyValue, selectCls, useAgents } from "@/lib/delivery";
 import { AgentReturns, ReturnsHistory, type Ret } from "@/components/agent-returns";
 import { ListToolbar } from "@/components/data-cards";
 
@@ -52,7 +52,7 @@ function ReturnsPage() {
     if (source && r.source !== source) return false;
     if (receipt === "pending" && r.receipt_status !== "pending_receipt") return false;
     if (receipt === "received" && r.receipt_status === "pending_receipt") return false;
-    if (q.trim() && !`${r.return_no} ${r.orders?.order_no ?? ""} ${r.agents?.name ?? ""} ${r.orders?.beneficiaries?.name ?? ""}`.includes(q.trim())) return false;
+    if (q.trim() && !`${r.return_no} ${orderCopyValue(r.orders)} ${r.orders?.order_no ?? ""} ${r.orders?.order_reference ?? ""} ${r.agents?.name ?? ""} ${r.orders?.beneficiaries?.name ?? ""}`.includes(q.trim())) return false;
     return true;
   });
 

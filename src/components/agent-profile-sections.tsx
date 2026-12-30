@@ -11,7 +11,7 @@ import { OrderPendingReturns } from "@/components/return-receipt";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtDate, fmtEGP } from "@/lib/dafter";
-import { AGENT_KIND, LEDGER_TYPE, ORDER_STATUS, dafterRpc, newKey, selectCls, useRefreshAll, useZones } from "@/lib/delivery";
+import { AGENT_KIND, LEDGER_TYPE, ORDER_STATUS, dafterRpc, newKey, orderDisplayCode, selectCls, useRefreshAll, useZones } from "@/lib/delivery";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -348,7 +348,7 @@ function OrderItem({ o }: { o: Any }) {
         onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen((v) => !v); } }}
         className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-0.5 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <p className="truncate text-sm font-bold">{o.beneficiaries?.name ?? "عميل"}{o.order_reference ? <span className="ms-2 text-xs font-medium text-muted-foreground">مرجع: {o.order_reference}</span> : null}</p>
+        <p className="truncate text-sm font-bold">{orderDisplayCode(o)} · {o.beneficiaries?.name ?? "عميل"}</p>
         <span className="whitespace-nowrap text-sm font-extrabold text-primary">{fmtEGP(o.total_amount)}</span>
         <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
           <Select value={currentStatus} onValueChange={(v) => change(v as DisplayStatus)} disabled={busy}>
@@ -378,8 +378,7 @@ function OrderItem({ o }: { o: Any }) {
           <p className="text-muted-foreground">{STATUS_NOTE[o.status] ?? ORDER_STATUS[o.status]}</p>
           <Line k="اسم العميل" v={o.beneficiaries?.name ?? "—"} />
           <Line k="رقم الهاتف" v={o.beneficiaries?.phone ? <a href={`tel:${o.beneficiaries.phone}`} dir="ltr" className="text-primary">{o.beneficiaries.phone}</a> : "غير مسجل"} />
-          <Line k="رقم الطلب" v={`#${o.order_no}`} />
-          {o.order_reference ? <Line k="مرجع الطلب" v={o.order_reference} /> : null}
+          <Line k="رقم الطلب" v={orderDisplayCode(o)} />
           <Line k="معرّف الطلب" v={<span dir="ltr" className="font-mono text-[10px]">{o.id}</span>} />
           {o.delivery_zones?.name && <Line k="المنطقة" v={o.delivery_zones.name} />}
           {o.address && <Line k="العنوان" v={o.address} />}
@@ -462,7 +461,7 @@ function ClosingBox({ agentId, orders, ledger }: { agentId: string; orders: Any[
           return (
             <div key={o.id} className="space-y-1 py-2.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold">#{o.order_no} · {o.beneficiaries?.name ?? "عميل"}{o.order_reference ? <span className="ms-2 text-xs font-medium text-muted-foreground">مرجع: {o.order_reference}</span> : null}</p>
+                <p className="text-sm font-bold">{orderDisplayCode(o)} · {o.beneficiaries?.name ?? "عميل"}</p>
                 <StatusPill status={ds} />
               </div>
               <Line k="قيمة منتجات الطلب" v={fmtEGP(o.total_amount)} />
