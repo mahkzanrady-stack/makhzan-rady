@@ -74,7 +74,7 @@ export function HubAdditionsCard({ appSlug }: { appSlug: string }) {
         ? message.slice("integration_secret_url_invalid:".length)
         : "";
       if (invalidName) {
-        const field = app.externalFields.find((item) => item.name === invalidName);
+        const field = app?.externalFields.find((item) => item.name === invalidName);
         toast.error(`الرابط غير صالح في الحقل: ${field?.label ?? invalidName}`);
       } else if (message === "integration_vault_upsert_failed") {
         toast.error("تعذر تحديث القيمة في Vault. جرّب حذف القيمة القديمة أولًا.");

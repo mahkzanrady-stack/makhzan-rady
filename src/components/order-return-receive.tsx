@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { fmtEGP } from "@/lib/dafter";
 import { ReceiptStatusPicker, type ReceiptStatus } from "@/components/return-receipt";
-import { dafterRpc, newKey, useProductNames, useProgress, useRefreshAll, type Order } from "@/lib/delivery";
+import { dafterRpc, newKey, useProductNames, useProgress, orderDisplayCode, useRefreshAll, type Order } from "@/lib/delivery";
 
 /**
  * استلام مرتجع من عهدة المندوب (كلي أو جزئي).
@@ -81,7 +81,7 @@ export function OrderReturnReceive({ order, mode, onClose }: { order: Order | nu
   return (
     <Dialog open={!!order} onOpenChange={(o) => { if (!o) { reset(); onClose(); } }}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto" dir="rtl">
-        <DialogHeader><DialogTitle>{mode === "full" ? "تم استلام المرتجع الكلي" : "تم استلام المرتجع الجزئي"} — طلب #{order?.order_no}{order?.order_reference ? ` · مرجع ${order.order_reference}` : ""}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{mode === "full" ? "تم استلام المرتجع الكلي" : "تم استلام المرتجع الجزئي"} — طلب {orderDisplayCode(order)}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <Table>
             <TableHeader><TableRow>

@@ -9,6 +9,7 @@ import {
   getLovableAiGatewayRunId,
   withLovableAiGatewayRunIdHeader,
 } from "@/lib/ai-gateway.server";
+import { orderDisplayCode } from "@/lib/order-display";
 
 type ChatRequestBody = { messages?: unknown; threadId?: unknown };
 
@@ -81,7 +82,7 @@ export const Route = createFileRoute("/api/chat")({
         const [agentsR, balR, ordersR, returnsR, custR] = await Promise.all([
           sb.from("agents").select("id, name, kind, phone, is_active"),
           sb.from("agent_balances").select("agent_id, balance"),
-          sb.from("orders").select("id, order_no, status, settlement_status, return_state, total_amount, occurred_at, agent_id, beneficiary_id").order("occurred_at", { ascending: false }).limit(200),
+          sb.from("orders").select("id, order_no, order_reference, status, settlement_status, return_state, total_amount, occurred_at, agent_id, beneficiary_id").order("occurred_at", { ascending: false }).limit(200),
           sb.from("order_returns").select("return_no, order_id, agent_id, source, return_value, return_shipping, agent_shipping_share, occurred_at").order("occurred_at", { ascending: false }).limit(200),
           sb.from("inventory_effects").select("agent_id, product_id, quantity_delta, products(name)").eq("location", "agent_custody").limit(20000),
         ]);
@@ -90,7 +91,7 @@ export const Route = createFileRoute("/api/chat")({
         const agentName = (id: string | null) => agentsL.find((a) => a.id === id)?.name ?? "—";
         const balMap = new Map<string, number>((balR.data ?? []).map((b: AnyRow) => [b.agent_id, Number(b.balance)]));
         const ordersL: AnyRow[] = ordersR.data ?? [];
-        const orderNoOf = (id: string) => ordersL.find((o) => o.id === id)?.order_no ?? "?";
+        const orderNoOf = (id: string) => orderDisplayCode(ordersL.find((o) => o.id === id));
         const custody = new Map<string, number>();
         for (const c of (custR.data ?? []) as AnyRow[]) {
           const k = `${agentName(c.agent_id)} | ${c.products?.name ?? c.product_id}`;
@@ -100,9 +101,9 @@ export const Route = createFileRoute("/api/chat")({
           `المناديب/شركات الشحن (${agentsL.length}) — الرصيد موجب = على المندوب، سالب = له:`,
           agentsL.map((a) => `${a.name} (${a.kind}${a.is_active ? "" : "، موقوف"}) رصيد ${balMap.get(a.id) ?? 0}`).join("\n") || "لا يوجد",
           `الطلبات (آخر ${ordersL.length}):`,
-          ordersL.map((o) => `#${o.order_no} | ${String(o.occurred_at).slice(0, 10)} | ${o.status} | تسوية ${o.settlement_status} | مرتجع ${o.return_state} | ${o.total_amount} | مندوب ${agentName(o.agent_id)}`).join("\n") || "لا يوجد",
+          ordersL.map((o) => `${orderDisplayCode(o)} | ${String(o.occurred_at).slice(0, 10)} | ${o.status} | تسوية ${o.settlement_status} | مرتجع ${o.return_state} | ${o.total_amount} | مندوب ${agentName(o.agent_id)}`).join("\n") || "لا يوجد",
           `المرتجعات (آخر ${(returnsR.data ?? []).length}):`,
-          ((returnsR.data ?? []) as AnyRow[]).map((r) => `مرتجع #${r.return_no} | ${String(r.occurred_at).slice(0, 10)} | طلب #${orderNoOf(r.order_id)} | ${r.source === "custody" ? "من العهدة" : "بعد التسليم"} | قيمة ${r.return_value} | شحن ${r.return_shipping} | على المندوب ${r.agent_shipping_share} | ${agentName(r.agent_id)}`).join("\n") || "لا يوجد",
+          ((returnsR.data ?? []) as AnyRow[]).map((r) => `مرتجع #${r.return_no} | ${String(r.occurred_at).slice(0, 10)} | طلب ${orderNoOf(r.order_id)} | ${r.source === "custody" ? "من العهدة" : "بعد التسليم"} | قيمة ${r.return_value} | شحن ${r.return_shipping} | على المندوب ${r.agent_shipping_share} | ${agentName(r.agent_id)}`).join("\n") || "لا يوجد",
           "عهدة المناديب الحالية (مندوب | منتج | كمية):",
           [...custody.entries()].filter(([, q]) => Math.abs(q) > 0.0001).map(([k, q]) => `${k} | ${q}`).join("\n") || "لا يوجد",
         ].join("\n");

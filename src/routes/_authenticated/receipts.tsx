@@ -11,7 +11,7 @@ import type { Order } from "@/lib/delivery";
 import { AccordionCard, AccordionList, CardField, DetailGrid, EmptyState, ListToolbar, StatusPill } from "@/components/data-cards";
 import { toast } from "sonner";
 import { fmtEGP, fmtDate } from "@/lib/dafter";
-import { ORDER_STATUS, currentRate, dafterRpc, newKey, selectCls, useAgents, useOrders, useRates, useRefreshAll } from "@/lib/delivery";
+import { ORDER_STATUS, currentRate, dafterRpc, newKey, orderDisplayCode, selectCls, useAgents, useOrders, useRates, useRefreshAll } from "@/lib/delivery";
 
 export const Route = createFileRoute("/_authenticated/receipts")({
   head: () => ({
@@ -188,9 +188,8 @@ function ReceiptOrderCard({ order: o, products, rate, checked, onCheck }: { orde
   return (
     <div className={`rounded-2xl border bg-card p-3 ${checked ? "border-primary ring-1 ring-primary" : "border-border"}`}>
       <div className="flex items-start gap-3">
-        <input type="checkbox" aria-label={`تحديد الطلب #${o.order_no}`} className="mt-1 size-5 shrink-0 accent-primary" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
+        <input type="checkbox" aria-label={`تحديد الطلب ${orderDisplayCode(o)}`} className="mt-1 size-5 shrink-0 accent-primary" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
         <div className="min-w-0 flex-1 space-y-1 text-sm">
-          <p className="truncate text-xs text-muted-foreground">طلب #{o.order_no}{o.order_reference ? ` · مرجع ${o.order_reference}` : ""}</p>
           <p className="truncate font-bold">{products.length ? products.join("، ") : "—"}</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
             <span>{gov} · {area}</span>
@@ -204,8 +203,7 @@ function ReceiptOrderCard({ order: o, products, rate, checked, onCheck }: { orde
       {open && (
         <div className="mt-3 border-t pt-3">
           <DetailGrid>
-            <CardField label="رقم الطلب">#{o.order_no}</CardField>
-            {o.order_reference ? <CardField label="مرجع الطلب">{o.order_reference}</CardField> : null}
+            <CardField label="رقم الطلب">{orderDisplayCode(o)}</CardField>
             <CardField label="المستفيد">{o.beneficiaries?.name ?? "—"}</CardField>
             <CardField label="الهاتف">{o.beneficiaries?.phone ?? "—"}</CardField>
             <CardField label="العنوان">{o.address ?? "—"}</CardField>

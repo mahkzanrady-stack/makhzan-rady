@@ -700,7 +700,7 @@ function OverviewPage() {
         queryClient.invalidateQueries({ queryKey: ["partner-integrations-sync"] }),
       ]);
       const modrator = result.modrator as Record<string, unknown>;
-      const apps = Object.values(result.apps).filter((value): value is Record<string, unknown> => typeof value === "object" && value !== null);
+      const apps = Object.values((result.apps ?? {}) as Record<string, unknown>).filter((value): value is Record<string, unknown> => typeof value === "object" && value !== null);
       const failed = Number(modrator["failed"] ?? 0) + Number(modrator["deadLetter"] ?? 0) + apps.reduce((total, app) => total + Number(app["failed"] ?? 0) + Number(app["deadLetter"] ?? 0), 0);
       const delivered = Number(modrator["delivered"] ?? 0) + apps.reduce((total, app) => total + Number(app["delivered"] ?? 0), 0);
       const message = `تمت المزامنة: أُرسل ${delivered}، وفشل أو عُزل ${failed}.`;

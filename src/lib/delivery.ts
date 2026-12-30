@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+export { orderDisplayCode, orderCopyValue } from "@/lib/order-display";
 
 export const ORDER_STATUS: Record<string, string> = {
   new: "جديد",
